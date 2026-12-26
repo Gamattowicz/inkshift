@@ -227,16 +227,16 @@ W próbie strona zajmowała ok. 1–2 s na CPU, więc zeszyt powinien zająć ok
 
 #### Automated
 
-- [x] 1.1 Testy stron przechodzą: `uv run pytest tests/test_cbz.py`
-- [x] 1.2 Sprawdzanie typów przechodzi: `uv run mypy src`
+- [x] 1.1 Testy stron przechodzą: `uv run pytest tests/test_cbz.py` — 421c57d
+- [x] 1.2 Sprawdzanie typów przechodzi: `uv run mypy src` — 421c57d
 
 ### Phase 2: Dymki i odczyt tekstu
 
 #### Automated
 
-- [ ] 2.1 Testy dymków przechodzą: `uv run pytest tests/test_bubbles.py`
-- [ ] 2.2 Sprawdzanie typów przechodzi: `uv run mypy src`
-- [ ] 2.3 Model pobiera się i przechodzi kontrolę sumy: `uv run python -c "from inkshift.bubbles import ensure_model; print(ensure_model())"`
+- [x] 2.1 Testy dymków przechodzą: `uv run pytest tests/test_bubbles.py`
+- [x] 2.2 Sprawdzanie typów przechodzi: `uv run mypy src`
+- [x] 2.3 Model pobiera się i przechodzi kontrolę sumy: `uv run python -c "from inkshift.bubbles import ensure_model; print(ensure_model())"`
 
 ### Phase 3: Komenda i sprawdzenie na prawdziwym komiksie
 
