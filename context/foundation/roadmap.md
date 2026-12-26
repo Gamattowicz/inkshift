@@ -29,7 +29,7 @@ Właściciel kolekcji komiksów ma je na dysku po angielsku, a swobodniej czyta 
 
 | ID | Change ID | Outcome (user can …) | Prerequisites | PRD refs | Status |
 | --- | --- | --- | --- | --- | --- |
-| S-01 | read-bubble-text | użytkownik może wskazać plik CBZ i zobaczyć angielski tekst odczytany ze zwykłych dymków, strona po stronie, z widocznym postępem | — | US-01, FR-001, FR-002, NFR (postęp) | ready |
+| S-01 | read-bubble-text | użytkownik może wskazać plik CBZ i zobaczyć angielski tekst odczytany ze zwykłych dymków, strona po stronie, z widocznym postępem | — | US-01, FR-001, FR-002, NFR (postęp) | done |
 | S-02 | polish-cbz-output | użytkownik może wskazać angielski plik CBZ i dostać obok niego `<tytuł>-PL.cbz` z polskim tekstem w zwykłych dymkach, kompletem stron i nietkniętym oryginałem | S-01 | US-01, FR-003, FR-004, FR-005, NFR (czas przetwarzania, koszt) | proposed |
 | S-03 | cbr-input | użytkownik może wskazać plik CBR i dostać taki sam polski CBZ jak dla wejścia CBZ | S-02 | US-01, FR-001 | proposed |
 | S-04 | text-fit-and-report | użytkownik może przeczytać polski tekst dopasowany do dymków, a na końcu zobaczyć raport dymków nieodczytanych i takich, w których tekst się nie zmieścił | S-02 | FR-002, FR-004, NFR (raport) | proposed |
@@ -64,7 +64,7 @@ Brak osobnych prac przygotowawczych. Żadna brakująca warstwa nie blokuje S-01,
   - Jakim sposobem odczytywać tekst z dymków? — Rozstrzygnięte: lokalnie, dwoma darmowymi modelami (wykrywanie dymków i RapidOCR); ramki narratora są traktowane jak zwykłe dymki.
   - Na których komiksach sprawdzamy odczyt? — Rozstrzygnięte: na nowoczesnym, cyfrowym komiksie w CBZ; próg to 9 z 10 dymków w pełni zrozumiałych.
 - **Risk:** Odczyt liternictwa komiksowego jest najmniej pewną częścią produktu; jeśli zawiedzie, lepiej wiedzieć o tym przed budową tłumaczenia i podmiany dymków.
-- **Status:** ready
+- **Status:** done
 
 ### S-02: Polski CBZ z podmienionymi dymkami
 
@@ -145,4 +145,4 @@ Brak osobnych prac przygotowawczych. Żadna brakująca warstwa nie blokuje S-01,
 
 ## Done
 
-(Puste. Wpisy dodaje `/10x-archive`.)
+- **S-01: użytkownik może wskazać plik CBZ i zobaczyć angielski tekst odczytany ze zwykłych dymków, strona po stronie, z widocznym postępem** — Archived 2026-12-26 → `context/archive/2026-12-26-read-bubble-text/`. Lesson: —.
