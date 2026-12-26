@@ -61,8 +61,8 @@ Brak osobnych prac przygotowawczych. Żadna brakująca warstwa nie blokuje S-01,
 - **Parallel with:** —
 - **Blockers:** —
 - **Unknowns:**
-  - Jakim sposobem odczytywać tekst z dymków? — Owner: użytkownik, w trakcie `/10x-plan`. Block: no.
-  - Na których komiksach sprawdzamy odczyt? Kolekcja to głównie CBR, a ten etap przyjmuje CBZ, więc potrzebny jest co najmniej jeden angielski CBZ. — Owner: użytkownik. Block: no.
+  - Jakim sposobem odczytywać tekst z dymków? — Rozstrzygnięte: lokalnie, dwoma darmowymi modelami (wykrywanie dymków i RapidOCR); ramki narratora są traktowane jak zwykłe dymki.
+  - Na których komiksach sprawdzamy odczyt? — Rozstrzygnięte: na nowoczesnym, cyfrowym komiksie w CBZ; próg to 9 z 10 dymków w pełni zrozumiałych.
 - **Risk:** Odczyt liternictwa komiksowego jest najmniej pewną częścią produktu; jeśli zawiedzie, lepiej wiedzieć o tym przed budową tłumaczenia i podmiany dymków.
 - **Status:** ready
 
@@ -131,8 +131,8 @@ Brak osobnych prac przygotowawczych. Żadna brakująca warstwa nie blokuje S-01,
 
 ## Open Roadmap Questions
 
-1. **Jaki jest maksymalny dopuszczalny koszt przetłumaczenia jednego zeszytu (kwota w zł)?** — Owner: użytkownik. Block: niczego teraz; do ustalenia przed implementacją S-02, a jeśli odczyt tekstu będzie płatny, to przed implementacją S-01.
-2. **Czy strony lub tekst komiksu mogą być wysyłane do zewnętrznej usługi?** PRD mówi, że aplikacja działa lokalnie, a notatki wspominają o LLM. — Owner: użytkownik. Block: niczego teraz; odpowiedź wpływa na wybór sposobu odczytu (S-01) i tłumaczenia (S-02).
+1. **Jaki jest maksymalny dopuszczalny koszt przetłumaczenia jednego zeszytu (kwota w zł)?** — Owner: użytkownik. Block: niczego teraz; do ustalenia przed implementacją S-02. Odczyt tekstu (S-01) jest lokalny i darmowy.
+2. **Czy tekst komiksu może być wysyłany do zewnętrznej usługi w celu tłumaczenia?** PRD mówi, że aplikacja działa lokalnie, a notatki wspominają o LLM. Odczyt (S-01) jest lokalny, więc pytanie dotyczy już tylko tłumaczenia. — Owner: użytkownik. Block: niczego teraz; odpowiedź wpływa na wybór sposobu tłumaczenia (S-02).
 
 ## Parked
 

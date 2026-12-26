@@ -234,20 +234,20 @@ W próbie strona zajmowała ok. 1–2 s na CPU, więc zeszyt powinien zająć ok
 
 #### Automated
 
-- [x] 2.1 Testy dymków przechodzą: `uv run pytest tests/test_bubbles.py`
-- [x] 2.2 Sprawdzanie typów przechodzi: `uv run mypy src`
-- [x] 2.3 Model pobiera się i przechodzi kontrolę sumy: `uv run python -c "from inkshift.bubbles import ensure_model; print(ensure_model())"`
+- [x] 2.1 Testy dymków przechodzą: `uv run pytest tests/test_bubbles.py` — 6ca296c
+- [x] 2.2 Sprawdzanie typów przechodzi: `uv run mypy src` — 6ca296c
+- [x] 2.3 Model pobiera się i przechodzi kontrolę sumy: `uv run python -c "from inkshift.bubbles import ensure_model; print(ensure_model())"` — 6ca296c
 
 ### Phase 3: Komenda i sprawdzenie na prawdziwym komiksie
 
 #### Automated
 
-- [ ] 3.1 Wszystkie testy przechodzą: `uv run pytest`
-- [ ] 3.2 Sprawdzanie typów przechodzi: `uv run mypy src`
-- [ ] 3.3 Brak pliku kończy się kodem 2 i czytelnym komunikatem: `uv run inkshift nie-ma.cbz`
+- [x] 3.1 Wszystkie testy przechodzą: `uv run pytest`
+- [x] 3.2 Sprawdzanie typów przechodzi: `uv run mypy src`
+- [x] 3.3 Brak pliku kończy się kodem 2 i czytelnym komunikatem: `uv run inkshift nie-ma.cbz`
 
 #### Manual
 
-- [ ] 3.4 Na prawdziwym komiksie CBZ co najmniej 9 z 10 dymków ma w pełni zrozumiały tekst
-- [ ] 3.5 Postęp jest widoczny przez cały czas pracy, a zeszyt ok. 25 stron kończy się w mniej niż 15 minut
-- [ ] 3.6 Plik z jedną uszkodzoną stroną: pozostałe strony są odczytane, a uszkodzona jest w podsumowaniu
+- [x] 3.4 Na prawdziwym komiksie CBZ co najmniej 9 z 10 dymków ma w pełni zrozumiały tekst
+- [x] 3.5 Postęp jest widoczny przez cały czas pracy, a zeszyt ok. 25 stron kończy się w mniej niż 15 minut
+- [x] 3.6 Plik z jedną uszkodzoną stroną: pozostałe strony są odczytane, a uszkodzona jest w podsumowaniu

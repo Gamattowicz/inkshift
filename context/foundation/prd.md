@@ -58,7 +58,7 @@ MVP flow:
 
 - FR-001: Użytkownik może wskazać aplikacji ścieżkę do pliku komiksu w formacie CBR, CBZ lub PDF. Priority: must-have
   > Socrates: Kontrargument rozważony: „pliki w kolekcji mają różne formaty; samo CBR/CBZ nie wystarczy”. Rozstrzygnięcie: v1 obsługuje na wejściu CBR, CBZ i PDF.
-- FR-002: Aplikacja odczytuje angielski tekst ze zwykłych dymków na każdej stronie; dymek, którego nie odczyta, zostaje po angielsku i jest zgłoszony w raporcie. Priority: must-have
+- FR-002: Aplikacja odczytuje angielski tekst ze zwykłych dymków na każdej stronie (ramki narratora są traktowane jak zwykłe dymki); dymek, którego nie odczyta, zostaje po angielsku i jest zgłoszony w raporcie. Priority: must-have
   > Socrates: Rozważone kontrargumenty (zawodny odczyt liternictwa komiksowego; kolejność dymków). Rozstrzygnięcie: brak kontrargumentu — zostaje bez zmian.
 - FR-003: Aplikacja tłumaczy odczytany tekst na polski. Priority: must-have
   > Socrates: Rozważone kontrargumenty (utrata kontekstu przy tłumaczeniu dymek po dymku; polski tekst dłuższy od angielskiego). Rozstrzygnięcie: brak kontrargumentu — zostaje bez zmian.
