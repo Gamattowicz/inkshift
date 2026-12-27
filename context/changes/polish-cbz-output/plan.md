@@ -299,13 +299,13 @@ Odczyt zeszytu zajął w próbie ok. 53 s, tłumaczenie 118–141 s, a zapis Web
 
 #### Automated
 
-- [x] 2.1 Testy malowania przechodzą: `uv run pytest tests/test_paint.py`
-- [x] 2.2 Testy stron i zapisu przechodzą: `uv run pytest tests/test_cbz.py`
-- [x] 2.3 Sprawdzanie typów przechodzi: `uv run mypy src`
+- [x] 2.1 Testy malowania przechodzą: `uv run pytest tests/test_paint.py` — 5f0b83d
+- [x] 2.2 Testy stron i zapisu przechodzą: `uv run pytest tests/test_cbz.py` — 5f0b83d
+- [x] 2.3 Sprawdzanie typów przechodzi: `uv run mypy src` — 5f0b83d
 
 #### Manual
 
-- [x] 2.4 Na jednej stronie prawdziwego komiksu litery są usunięte, kontury całe, a polski tekst czytelny
+- [x] 2.4 Na jednej stronie prawdziwego komiksu litery są usunięte, kontury całe, a polski tekst czytelny — 5f0b83d
 
 ### Phase 3: Komenda, raport i ocena
 
