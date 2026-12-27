@@ -1,4 +1,5 @@
 import json
+import re
 from collections.abc import Sequence
 from http.client import HTTPException
 from typing import Any
@@ -9,6 +10,7 @@ MODEL = "SpeakLeash/bielik-11b-v3.2-instruct:Q8_0"
 OLLAMA_URL = "http://127.0.0.1:11434"
 CHECK_TIMEOUT = 10  # seconds; WSL can leave a connection to a closed port hanging for over two minutes
 TIMEOUT = 600  # the first translation also loads the model
+RETRIES = 2  # for a bubble that came back in English
 
 PROMPT = """\
 Jesteś tłumaczem komiksów z angielskiego na polski. Dostajesz ponumerowane teksty dymków z jednej strony, w kolejności czytania.
@@ -21,6 +23,7 @@ Zasady:
 - To komiks dla dorosłego czytelnika. Przekleństwa tłumacz bez cenzury i bez łagodzenia, z tą samą siłą co w oryginale. Skala: "hell", "damn" to "cholera", "do diabła"; "ass", "bastard", "shit" to "dupa", "drań", "gówno"; "fuck", "motherfucker" to "kurwa", "pierdolić", "skurwysyn". Łagodnych zdań nie zaostrzaj.
 - Jeśli przekleństwo jest zapisane symbolami, np. #@%&, przepisz te symbole.
 - Nie dodawaj treści, których nie ma w oryginale. Używaj tylko prawdziwych polskich słów i poprawnej odmiany.
+- Przetłumacz każdy dymek, także krótki. Nie przepisuj angielskiego tekstu; bez zmian zostają tylko same imiona i nazwy własne.
 - Jeżeli tekstu nie da się zrozumieć, zwróć pusty napis.
 Zwróć JSON: numer dymku -> polski tekst."""
 
@@ -49,6 +52,10 @@ def _send(path: str, payload: dict[str, Any] | None = None) -> Any:
         ) from error
 
 
+def _question(texts: Sequence[str]) -> str:
+    return "\n".join(f"{number}. {text}" for number, text in enumerate(texts, start=1))
+
+
 def _parse(content: str, count: int) -> list[str] | None:
     """Return one text per bubble, or None when the answer is not the requested JSON object."""
     try:
@@ -61,6 +68,12 @@ def _parse(content: str, count: int) -> list[str] | None:
     return [" ".join(value.split()) if isinstance(value, str) else "" for value in values]
 
 
+def _copied(text: str, translated: str) -> bool:
+    """Tell whether the model gave the English words back; bare symbols such as #@%& may stay the same."""
+    english, polish = (re.sub(r"\W+", "", value).casefold() for value in (text, translated))
+    return english != "" and english == polish
+
+
 class Translator:
     def __init__(self) -> None:
         names = {model["name"].casefold() for model in _send("/api/tags")["models"]}
@@ -69,16 +82,42 @@ class Translator:
         self._previous: list[dict[str, str]] = []
 
     def translate(self, texts: Sequence[str]) -> list[str]:
-        """Translate the bubbles of one page; an empty string means there is no translation."""
+        """Translate the bubbles of one page; an empty string means there is no translation.
+
+        That includes text which stays the same in Polish, such as a lone name.
+        """
         if not texts:
             return []
+        translated = self._ask(texts, self._previous)
+        if translated is None:
+            return [""] * len(texts)
+        # The model sometimes copies the English of a bubble or of the whole end of a page. Asked alone, it rarely does.
+        for index, text in enumerate(texts):
+            for _ in range(RETRIES):
+                if not _copied(text, translated[index]):
+                    break
+                translated[index] = (self._ask([text], []) or [""])[0]
+            if _copied(text, translated[index]):
+                translated[index] = ""
+        # Copied English must not become an example for the next page.
+        answer = {str(number): text for number, text in enumerate(translated, start=1)}
+        self._previous = [
+            {"role": "user", "content": _question(texts)},
+            {"role": "assistant", "content": json.dumps(answer, ensure_ascii=False)},
+        ]
+        return translated
+
+    def _ask(self, texts: Sequence[str], context: list[dict[str, str]]) -> list[str] | None:
         keys = [str(number) for number in range(1, len(texts) + 1)]
-        question = {"role": "user", "content": "\n".join(f"{key}. {text}" for key, text in zip(keys, texts))}
         answer = _send(
             "/api/chat",
             {
                 "model": MODEL,
-                "messages": [{"role": "system", "content": PROMPT}, *self._previous, question],
+                "messages": [
+                    {"role": "system", "content": PROMPT},
+                    *context,
+                    {"role": "user", "content": _question(texts)},
+                ],
                 "stream": False,
                 "format": {
                     "type": "object",
@@ -88,9 +127,4 @@ class Translator:
                 "options": {"temperature": 0.3, "num_ctx": 8192, "num_predict": 4096},
             },
         )
-        content: str = answer["message"]["content"]
-        translated = _parse(content, len(texts))
-        if translated is None:
-            return [""] * len(texts)
-        self._previous = [question, {"role": "assistant", "content": content}]
-        return translated
+        return _parse(answer["message"]["content"], len(texts))

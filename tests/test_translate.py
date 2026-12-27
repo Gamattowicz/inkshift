@@ -67,6 +67,24 @@ def test_only_previous_page_is_context(ollama: FakeOllama) -> None:
     ]
 
 
+def test_copied_english_is_asked_again_alone(ollama: FakeOllama) -> None:
+    ollama.answers = ['{"1": "Hej", "2": "Where is he?"}', '{"1": "WHERE IS HE"}', '{"1": "Gdzie on jest?"}', '{"1": "Tu"}']
+    translator = Translator()
+
+    assert translator.translate(["HEY", "WHERE IS HE?"]) == ["Hej", "Gdzie on jest?"]
+    assert [message["content"] for message in ollama.payloads[1]["messages"][1:]] == ["1. WHERE IS HE?"]
+
+    translator.translate(["HERE"])
+    assert ollama.payloads[3]["messages"][2]["content"] == '{"1": "Hej", "2": "Gdzie on jest?"}'
+
+
+def test_text_still_in_english_counts_as_untranslated(ollama: FakeOllama) -> None:
+    ollama.answers = ['{"1": "Peter!", "2": "#@%&!"}', '{"1": "Peter!"}', '{"1": "PETER"}']
+
+    assert Translator().translate(["PETER!", "#@%&!"]) == ["", "#@%&!"]
+    assert len(ollama.payloads) == 3
+
+
 def test_missing_model_names_the_command(ollama: FakeOllama) -> None:
     ollama.models = ["other:latest"]
 

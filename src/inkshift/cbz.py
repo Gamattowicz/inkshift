@@ -1,8 +1,14 @@
+import os
 import re
-from collections.abc import Iterator
+from collections import Counter
+from collections.abc import Iterator, Mapping
 from dataclasses import dataclass
+from io import BytesIO
+from itertools import count
 from pathlib import Path, PurePosixPath
-from zipfile import BadZipFile, ZipFile
+from posixpath import splitext
+from tempfile import TemporaryDirectory
+from zipfile import ZIP_STORED, BadZipFile, ZipFile, ZipInfo
 
 from PIL import Image
 
@@ -10,10 +16,11 @@ from PIL import Image
 IMAGE_SUFFIXES = {
     ".avif", ".bmp", ".gif", ".jfif", ".jpeg", ".jpg", ".jxl", ".png", ".tif", ".tiff", ".webp",
 }  # fmt: skip
+MAX_WEBP_SIDE = 16383
 
 
 class CbzError(Exception):
-    """The file cannot be read as a comic; the message is meant for the user."""
+    """The comic cannot be read or saved; the message is meant for the user."""
 
 
 @dataclass(frozen=True)
@@ -69,8 +76,90 @@ def iter_pages(path: Path) -> Iterator[Page]:
         for number, info in enumerate(entries, start=1):
             image: Image.Image | None
             try:
-                with archive.open(info) as data, Image.open(data) as source:
+                # Reading the whole entry first checks its checksum, exactly as save_comic does.
+                with Image.open(BytesIO(archive.read(info))) as source:
                     image = source.convert("RGB")  # decodes the pixels, so damage surfaces here
             except Exception:  # zip and image decoders raise many types; the caller reports the page
                 image = None
             yield Page(number, len(entries), info.filename, image)
+
+
+def check_writable(source: Path) -> None:
+    """Raise CbzError when no new file can be created next to the comic."""
+    try:
+        with TemporaryDirectory(dir=source.parent):
+            pass
+    except OSError as error:
+        raise CbzError(f"Nie można zapisać pliku w folderze: {source.parent} ({error.strerror})") from error
+
+
+def encode_page(image: Image.Image) -> tuple[str, bytes]:
+    """Return the file extension and the losslessly compressed RGB page."""
+    profile = image.info.get("icc_profile") or b""
+    metadata = {
+        "exif": image.info.get("exif") or b"",
+        "icc_profile": profile if profile[16:20] == b"RGB " else b"",  # e.g. CMYK no longer fits the pixels
+    }
+    buffer = BytesIO()
+    if max(image.size) > MAX_WEBP_SIDE:
+        image.save(buffer, "PNG", **metadata)
+        return ".png", buffer.getvalue()
+    image.save(buffer, "WEBP", lossless=True, quality=50, method=2, **metadata)
+    return ".webp", buffer.getvalue()
+
+
+def _write_entries(original: ZipFile, result: ZipFile, edited: Mapping[str, tuple[str, bytes]]) -> None:
+    entries = original.infolist()
+    stems = Counter(splitext(info.filename)[0].casefold() for info in entries)
+    for info in entries:
+        name = info.filename
+        page = edited.get(name)
+        if page is None:
+            try:
+                data = original.read(info)
+            except OSError:  # the disk failed, not the page
+                raise
+            except Exception:  # damaged, encrypted or in an unknown compression
+                if not _is_page(name):
+                    continue
+                page = encode_page(Image.new("RGB", (1000, 1500), "white"))
+        if page is None:
+            entry = ZipInfo(name, info.date_time)
+            entry.compress_type = info.compress_type
+            entry.external_attr = info.external_attr
+        else:
+            suffix, data = page
+            stem = splitext(name)[0]
+            # With 1.jpg next to 1.png, 1.jpg.webp avoids a clash and keeps the page order.
+            entry = ZipInfo((stem if stems[stem.casefold()] == 1 else name) + suffix, info.date_time)
+            entry.compress_type = ZIP_STORED
+        result.writestr(entry, data)
+
+
+def save_comic(source: Path, edited: Mapping[str, tuple[str, bytes]]) -> Path:
+    """Write <title>-PL.cbz next to the comic and return its path; no existing file is ever overwritten.
+
+    `edited` maps Page.name to the result of encode_page; every other entry is copied unchanged.
+    """
+    # ponytail: edited pages wait in memory, about 150 MB per issue; write them as they come if that is too much
+    try:
+        with TemporaryDirectory(dir=source.parent) as folder:
+            partial = Path(folder) / "comic.cbz"
+            with ZipFile(source) as original, ZipFile(partial, "w") as result:
+                _write_entries(original, result, edited)
+            for number in count(1):
+                suffix = "-PL.cbz" if number == 1 else f"-PL ({number}).cbz"
+                target = source.with_name(source.stem + suffix)
+                try:
+                    target.touch(exist_ok=False)  # claims the name, so the replace below hits only our file
+                except FileExistsError:
+                    continue
+                break
+            try:
+                os.replace(partial, target)
+            except BaseException:
+                target.unlink()
+                raise
+            return target
+    except (OSError, BadZipFile) as error:
+        raise CbzError(f"Nie udało się zapisać polskiej wersji komiksu: {error}") from error

@@ -287,25 +287,25 @@ Odczyt zeszytu zajął w próbie ok. 53 s, tłumaczenie 118–141 s, a zapis Web
 
 #### Automated
 
-- [x] 1.1 Testy tłumacza przechodzą: `uv run pytest tests/test_translate.py`
-- [x] 1.2 Sprawdzanie typów przechodzi: `uv run mypy src`
+- [x] 1.1 Testy tłumacza przechodzą: `uv run pytest tests/test_translate.py` — c93d343
+- [x] 1.2 Sprawdzanie typów przechodzi: `uv run mypy src` — c93d343
 
 #### Manual
 
-- [x] 1.3 Użytkownik wybrał model na podstawie strony z porównaniem
-- [x] 1.4 Ollama jest zainstalowana i ma wybrany model, a krótkie zdanie próbne wraca po polsku
+- [x] 1.3 Użytkownik wybrał model na podstawie strony z porównaniem — c93d343
+- [x] 1.4 Ollama jest zainstalowana i ma wybrany model, a krótkie zdanie próbne wraca po polsku — c93d343
 
 ### Phase 2: Polska strona i nowy plik
 
 #### Automated
 
-- [ ] 2.1 Testy malowania przechodzą: `uv run pytest tests/test_paint.py`
-- [ ] 2.2 Testy stron i zapisu przechodzą: `uv run pytest tests/test_cbz.py`
-- [ ] 2.3 Sprawdzanie typów przechodzi: `uv run mypy src`
+- [x] 2.1 Testy malowania przechodzą: `uv run pytest tests/test_paint.py`
+- [x] 2.2 Testy stron i zapisu przechodzą: `uv run pytest tests/test_cbz.py`
+- [x] 2.3 Sprawdzanie typów przechodzi: `uv run mypy src`
 
 #### Manual
 
-- [ ] 2.4 Na jednej stronie prawdziwego komiksu litery są usunięte, kontury całe, a polski tekst czytelny
+- [x] 2.4 Na jednej stronie prawdziwego komiksu litery są usunięte, kontury całe, a polski tekst czytelny
 
 ### Phase 3: Komenda, raport i ocena
 

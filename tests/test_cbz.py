@@ -1,11 +1,12 @@
 from io import BytesIO
 from pathlib import Path
-from zipfile import ZipFile
+from zipfile import ZIP_DEFLATED, ZipFile
 
 import pytest
 from PIL import Image
 
-from inkshift.cbz import CbzError, iter_pages
+from inkshift import cbz
+from inkshift.cbz import CbzError, check_writable, encode_page, iter_pages, save_comic
 
 
 def png() -> bytes:
@@ -86,3 +87,92 @@ def test_archive_without_images(tmp_path: Path) -> None:
 
     with pytest.raises(CbzError, match="żadnych obrazów"):
         next(iter_pages(comic))
+
+
+def test_saves_every_page_in_order(tmp_path: Path) -> None:
+    files = {"b/2.png": png(), "ComicInfo.xml": b"<x/>", "b/10.jpg": png(), "b/1.png": png()[:200]}
+    comic = make_cbz(tmp_path / "a.cbz", files)
+    with ZipFile(comic, "a") as archive:
+        archive.writestr("b/3.png", files["b/2.png"], ZIP_DEFLATED)
+    before = comic.read_bytes()
+    page = Image.effect_noise((50, 70), 90).convert("RGB")
+
+    result = save_comic(comic, {"b/10.jpg": encode_page(page)})
+
+    assert result == tmp_path / "a-PL.cbz"
+    assert comic.read_bytes() == before
+    assert sorted(tmp_path.iterdir()) == [result, comic]
+    with ZipFile(result) as archive:
+        assert archive.namelist() == ["b/2.png", "ComicInfo.xml", "b/10.webp", "b/1.png", "b/3.png"]
+        assert archive.read("ComicInfo.xml") == b"<x/>"
+        assert archive.read("b/1.png") == files["b/1.png"]
+        assert archive.read("b/2.png") == archive.read("b/3.png") == files["b/2.png"]
+    saved = {page.name: page.image for page in iter_pages(result)}
+    image = saved["b/10.webp"]
+    assert image is not None and image.tobytes() == page.tobytes()
+
+
+def test_clashing_names_keep_all_pages_in_order(tmp_path: Path) -> None:
+    comic = make_cbz(tmp_path / "a.cbz", {"1.jpg": png(), "1.png": png(), "1.WEBP": png(), "2.webp": png()})
+    page = encode_page(Image.new("RGB", (5, 5)))
+
+    result = save_comic(comic, {"1.jpg": page, "1.png": page, "2.webp": page})
+
+    assert [page.name for page in iter_pages(result)] == ["1.jpg.webp", "1.png.webp", "1.WEBP", "2.webp"]
+
+
+def test_page_unreadable_in_the_archive_becomes_blank(tmp_path: Path) -> None:
+    data = png()
+    comic = make_cbz(tmp_path / "a.cbz", {"1.png": data, "2.png": png()})
+    comic.write_bytes(comic.read_bytes().replace(data, data[:-1] + b"x"))  # the checksum no longer matches
+
+    assert [page.image is None for page in iter_pages(comic)] == [True, False]
+    pages = list(iter_pages(save_comic(comic, {})))
+
+    assert [page.name for page in pages] == ["1.webp", "2.png"]
+    assert pages[0].image is not None and pages[0].image.getcolors() == [(1_500_000, (255, 255, 255))]
+
+
+def test_existing_result_is_never_overwritten(tmp_path: Path) -> None:
+    comic = make_cbz(tmp_path / "a.cbz", {"1.png": png()})
+    (tmp_path / "a-PL.cbz").write_bytes(b"mine")
+
+    assert save_comic(comic, {}).name == "a-PL (2).cbz"
+    assert save_comic(comic, {}).name == "a-PL (3).cbz"
+    assert (tmp_path / "a-PL.cbz").read_bytes() == b"mine"
+
+
+@pytest.mark.parametrize("broken", ["ZipFile.writestr", "os.replace"])
+def test_failed_save_leaves_nothing(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, broken: str) -> None:
+    comic = make_cbz(tmp_path / "a.cbz", {"1.png": png()})
+
+    def fail(*args: object) -> None:
+        raise OSError("disk full")
+
+    monkeypatch.setattr(f"inkshift.cbz.{broken}", fail)
+
+    with pytest.raises(CbzError, match="disk full"):
+        save_comic(comic, {})
+    assert list(tmp_path.iterdir()) == [comic]
+
+
+def test_folder_without_write_access(tmp_path: Path) -> None:
+    check_writable(tmp_path / "a.cbz")
+    assert list(tmp_path.iterdir()) == []
+
+    with pytest.raises(CbzError, match="Nie można zapisać"):
+        check_writable(tmp_path / "nie-ma" / "a.cbz")
+
+
+def test_metadata_and_very_long_pages() -> None:
+    page = Image.new("RGB", (4, 4))
+    rgb, cmyk = b"\0" * 16 + b"RGB " + b"\0" * 108, b"\0" * 16 + b"CMYK" + b"\0" * 108
+    page.info = {"exif": b"Exif\0\0II*\0\x08\0\0\0\0\0\0\0\0\0", "icc_profile": rgb}
+
+    with Image.open(BytesIO(encode_page(page)[1])) as saved:
+        assert saved.info["icc_profile"] == rgb
+        assert "exif" in saved.info
+    page.info["icc_profile"] = cmyk
+    with Image.open(BytesIO(encode_page(page)[1])) as saved:
+        assert "icc_profile" not in saved.info
+    assert encode_page(Image.new("RGB", (1, cbz.MAX_WEBP_SIDE + 1)))[0] == ".png"
