@@ -41,7 +41,7 @@ Komenda wypisuje adres, pod którym jest lista komiksów CBZ z folderu i podfold
 Przycisk „Przetłumacz” na liście robi to samo co komenda `inkshift <plik>.cbz` i tak samo potrzebuje Ollamy.
 
 - Naraz tłumaczy się jeden komiks. W tym czasie można czytać inne, odświeżyć stronę albo zamknąć kartę.
-- „Przerwij” kończy pracę po bieżącej stronie i polski plik nie powstaje. Tak samo działa Ctrl+C w terminalu; drugie Ctrl+C kończy od razu.
+- „Przerwij” kończy pracę po bieżącej stronie i polski plik nie powstaje. Tak samo działa Ctrl+C w terminalu; drugie Ctrl+C kończy od razu. Podczas przygotowania modeli przerwanie czeka, aż się załadują (przy pierwszym uruchomieniu także na pobranie detektora).
 - „Przetłumacz ponownie” tworzy kolejny plik, a dotychczasowy zostaje.
 - Przycisk „Raport” w czytniku otwiera raport obok stron. Kliknięcie pozycji pokazuje stronę z ramką wokół dymku, a spacja porównuje go z oryginałem.
 

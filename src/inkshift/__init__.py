@@ -48,8 +48,13 @@ def _run_reader(arguments: Sequence[str]) -> int:
             server.serve_forever()
         except KeyboardInterrupt:
             if server.job and server.job.active:
-                # Ending in the middle would leave a hidden folder with the unfinished comic.
-                print("\nKończę bieżącą stronę tłumaczenia. Ctrl+C jeszcze raz kończy od razu.", flush=True)
+                # Ending during the save would leave a hidden folder with the unfinished file; pages are kept in memory until then.
+                step = (
+                    "przygotowanie modeli" if server.job.state == "preparing"
+                    else "zapisywanie polskiego pliku" if server.job.saving
+                    else "bieżącą stronę tłumaczenia"
+                )
+                print(f"\nKończę {step}. Ctrl+C jeszcze raz kończy od razu.", flush=True)
                 server.job.stop()
                 try:
                     server.job.wait()

@@ -13,6 +13,7 @@ from urllib.request import Request, urlopen
 import pytest
 from PIL import Image
 
+import inkshift.comic
 from inkshift.bubbles import Bubble
 from inkshift.translate import TranslatorError
 from inkshift.web import MAX_BODY, ReaderServer, list_comics, page_views
@@ -261,11 +262,13 @@ def test_only_one_of_many_simultaneous_starts_wins(server: ReaderServer, gate: G
 @pytest.mark.parametrize("pages", [1, 2])  # stopped before saving, and before the next page
 def test_stopped_translation_leaves_nothing(server: ReaderServer, gate: Gate, pages: int) -> None:
     comic = make_cbz(server.folder / "a.cbz", {f"{number}.png": png() for number in range(pages)})
-    assert post(server, "/api/stop", {}) == 202  # nothing to stop yet
+    assert post(server, "/api/stop", {"path": "a.cbz"}) == 202  # nothing to stop yet
     assert post(server, "/api/translate", {"path": "a.cbz"}) == 202
     assert gate.entered.wait(10)
 
-    assert post(server, "/api/stop", {}) == 202
+    assert post(server, "/api/stop", {"path": "b.cbz"}) == 202  # a late stop meant for another comic
+    assert get_json(server, "/api/job")["stopping"] is False
+    assert post(server, "/api/stop", {"path": "a.cbz"}) == 202
     assert get_json(server, "/api/job")["stopping"] is True
     gate.opened.set()
 
@@ -274,6 +277,27 @@ def test_stopped_translation_leaves_nothing(server: ReaderServer, gate: Gate, pa
     assert list(server.folder.iterdir()) == [comic]
     assert post(server, "/api/translate", {"path": "a.cbz"}) == 202
     assert finished_job(server)["state"] == "done"
+
+
+def test_stop_is_not_offered_while_saving(server: ReaderServer, monkeypatch: pytest.MonkeyPatch) -> None:
+    make_cbz(server.folder / "a.cbz", {"1.png": png()})
+    gate, save = Gate(), inkshift.comic.save_comic
+
+    def held_save(*args: Any) -> Any:
+        gate.entered.set()
+        assert gate.opened.wait(10)
+        return save(*args)
+
+    monkeypatch.setattr("inkshift.comic.save_comic", held_save)
+    assert post(server, "/api/translate", {"path": "a.cbz"}) == 202
+    assert gate.entered.wait(10)
+    assert post(server, "/api/stop", {"path": "a.cbz"}) == 202
+    job = get_json(server, "/api/job")
+    assert (job["saving"], job["stopping"]) == (True, False)
+    gate.opened.set()
+
+    assert finished_job(server)["state"] == "done"
+    assert sorted(path.name for path in server.folder.iterdir()) == ["a-PL.cbz", "a.cbz"]
 
 
 @pytest.mark.parametrize(
@@ -310,5 +334,6 @@ def test_wrong_posts_start_nothing(server: ReaderServer) -> None:
     assert post(server, "/api/nie-ma", content) == 404
     for wrong in (b"", b"{", b"\xff", b"[" * 60_000, [], {}, {"path": 1}):
         assert post(server, "/api/translate", wrong) == 400
+        assert post(server, "/api/stop", wrong) == 400
     assert post(server, "/api/translate", b" " * (MAX_BODY + 1)) == 413
     assert server.job is None

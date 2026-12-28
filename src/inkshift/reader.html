@@ -18,7 +18,7 @@
   [hidden] { display: none !important; }
   body { margin: 0; font: 700 1rem/1.4 "Comic Neue", sans-serif; color: var(--ink); background: var(--board); }
   button { font: inherit; color: inherit; background: none; border: 0; padding: .3rem .6rem; border-radius: 4px; cursor: pointer; }
-  button:disabled { cursor: default; opacity: .4; }
+  button:disabled, button[aria-disabled="true"] { cursor: default; opacity: .4; }
   :focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 
   #list { max-width: 60rem; margin: 0 auto; padding: 3rem 1.5rem; }
@@ -30,7 +30,7 @@
   li a:hover { background: var(--paper); }
   li span { flex: none; font-size: .9rem; }
   .action { background: var(--paper); border: 2px solid var(--ink); padding: .25rem .9rem; }
-  .action:enabled:hover { background: var(--caption); }
+  .action:enabled:not([aria-disabled="true"]):hover { background: var(--caption); }
   #job { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; padding: .25rem 0 .9rem; }
   #job span { flex: 0 1 auto; font-size: 1rem; }
   #job progress { flex: 1 1 12rem; height: .8rem; accent-color: var(--ink); }
@@ -353,7 +353,7 @@
   // One box with the state of the translation; it moves to the row of its comic.
   const jobText = element("span", { role: "status" });
   const jobProgress = element("progress", { ariaLabel: "Postęp tłumaczenia" });
-  const jobStop = element("button", { className: "action", onclick: () => command("/api/stop", {}) }, "Przerwij");
+  const jobStop = element("button", { className: "action", onclick: () => command("/api/stop", { path: job.path }) }, "Przerwij");
   const jobReport = element("a");
   const jobBox = element("div", { id: "job" }, jobText, jobProgress, jobStop, jobReport);
   const rows = new Map(); // comic path -> its row and button on the list
@@ -377,6 +377,7 @@
   }
 
   function translate(item) {
+    if (active()) return;
     const question = `„${item.title}” ma już polską wersję. Powstanie kolejny plik, a dotychczasowy zostanie. Przetłumaczyć ponownie?`;
     if (item.versions.length === 1 || confirm(question)) command("/api/translate", { path: item.path });
   }
@@ -384,12 +385,14 @@
   function drawJob() {
     for (const { button } of rows.values()) {
       if (!button) continue;
-      button.disabled = active();
+      button.ariaDisabled = String(active()); // stays focusable, so the reason in title can be read
       button.title = active() ? `Trwa tłumaczenie: ${job.title}` : "";
     }
     if (job.state === "idle") return jobBox.remove();
-    jobText.textContent = job.stopping
-      ? "Przerywam po bieżącej stronie…"
+    jobText.textContent = job.saving
+      ? "Zapisuję polski plik…"
+      : job.stopping
+      ? (job.state === "preparing" ? "Przerywam po przygotowaniu modeli…" : "Przerywam po bieżącej stronie…")
       : {
           preparing: "Przygotowuję modele…",
           running: `Strona ${job.page} z ${job.pages}`,
@@ -402,7 +405,7 @@
       jobProgress.max = job.pages;
       jobProgress.value = job.page - 1; // the current page is not ready yet
     } else jobProgress.removeAttribute("value");
-    jobStop.hidden = !active() || job.stopping;
+    jobStop.hidden = !active() || job.stopping || job.saving;
     jobReport.hidden = job.state !== "done";
     jobReport.href = `#${encodeURIComponent(job.path)}&raport`;
     jobReport.textContent = job.findings ? `Pozycje w raporcie: ${job.findings}` : "Raport";

@@ -2,6 +2,7 @@ from collections.abc import Sequence
 from io import BytesIO
 from pathlib import Path
 from socket import create_server
+from typing import Any
 from zipfile import ZipFile
 
 import pytest
@@ -173,3 +174,32 @@ def test_reader_stops_on_ctrl_c(
 
     assert inkshift.main() == 0
     assert "http://127.0.0.1:" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("again", [False, True])  # the job ends on its own, or a second Ctrl+C ends the wait
+def test_reader_stops_the_translation_on_ctrl_c(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], again: bool
+) -> None:
+    class FakeJob:
+        active, state, saving, stopped = True, "running", False, False
+
+        def stop(self) -> None:
+            self.stopped = True
+
+        def wait(self) -> None:
+            if again:
+                raise KeyboardInterrupt
+
+    job = FakeJob()
+
+    def interrupt(self: Any) -> None:
+        self.job = job
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr("inkshift.ReaderServer.serve_forever", interrupt)
+    monkeypatch.setattr(inkshift, "PORT", 0)
+    monkeypatch.setattr("sys.argv", ["inkshift", "gui", str(tmp_path)])
+
+    assert inkshift.main() == 0
+    assert job.stopped
+    assert "Kończę bieżącą stronę tłumaczenia" in capsys.readouterr().out

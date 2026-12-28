@@ -118,6 +118,7 @@ class Job:
         self.page = self.pages = 0
         self.findings = 0
         self.error = ""
+        self.saving = False
         self._stop = Event()
         # A daemon, so that a second Ctrl+C can end the program without waiting for the page.
         self._thread = Thread(target=self._run, daemon=True)
@@ -139,7 +140,8 @@ class Job:
     def describe(self) -> dict[str, Any]:
         return {
             "state": self.state,
-            "stopping": self.active and self._stop.is_set(),
+            "stopping": self.active and self._stop.is_set() and not self.saving,
+            "saving": self.saving,
             "path": self.comic.id,
             "title": self.comic.title,
             "page": self.page,
@@ -151,7 +153,7 @@ class Job:
     def _run(self) -> None:
         # Every exception must end the job: one left active would block all later translations.
         try:
-            _, report = translate_comic(self.comic.versions["en"], self._on_page, self._check)
+            _, report = translate_comic(self.comic.versions["en"], self._on_page, self._on_save)
             self.findings = len(report.findings)
             self.state = "done"
         except _Stopped:
@@ -168,6 +170,10 @@ class Job:
         self._check()
         self.page, self.pages = number, total
         self.state = "running"
+
+    def _on_save(self) -> None:
+        self._check()
+        self.saving = True  # from here on a stop would come too late, so it is no longer offered
 
     def _check(self) -> None:
         if self._stop.is_set():
@@ -287,7 +293,10 @@ class _Handler(BaseHTTPRequestHandler):
             else:
                 self._send_error(409, "Trwa już inne tłumaczenie.")
         elif self.path == "/api/stop":
-            if self.server.job:
+            if not isinstance(content, dict) or not isinstance(content.get("path"), str):
+                raise ValueError("no path")
+            # A late stop from one tab must not end a translation another tab has just started.
+            if self.server.job and self.server.job.comic.id == content["path"]:
                 self.server.job.stop()
             self._send_json(202, {})
         else:

@@ -128,13 +128,13 @@ def translate_comic(
             if bubble in too_close:
                 findings.append(Finding("touching", page.number, number, bubble.box))
 
-    report = Report(total, findings)
-    if len(report.of_kind("damaged")) == first.total:
-        raise CbzError(f"Żadnej strony nie dało się odczytać: {path}")
     # Pages sharing one name in the archive cannot be told apart when saving, so they are copied as they were.
     for name, numbers in numbers_by_name.items():
         if len(numbers) > 1:
             edited.pop(name, None)
             findings += [Finding("repeated", number, detail=name) for number in numbers]
+    report = Report(total, findings)
+    if len(report.of_kind("damaged")) == first.total:
+        raise CbzError(f"Żadnej strony nie dało się odczytać: {path}")
     on_save()
     return save_comic(path, edited, report.to_json()), report

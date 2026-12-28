@@ -273,6 +273,18 @@ Pliki `-PL.cbz` sprzed zmiany nie mają raportu; czytnik po prostu nie pokazuje 
 - Poprzedni etap: `context/archive/2026-12-28-web-reader/plan.md`
 - Kod: `src/inkshift/__init__.py` (`_translate_comic`, `_run_reader`), `src/inkshift/cbz.py` (`save_comic`, `_write_entries`), `src/inkshift/web.py` (`ReaderServer`)
 
+## Addendum (impl review 2026-12-28)
+
+Różnice między planem a wykonaniem, uzupełnione po przeglądzie (`reviews/impl-review.md`):
+
+- `translate_comic` ma trzeci parametr `on_save`, wywoływany przed zapisem; tak działa przerwanie przed zapisem pliku.
+- `GET /api/job` podaje też `stopping` (przerwanie zlecone) i `saving` (trwa zapis; przerwanie nie jest już oferowane, „Przerwij” znika).
+- `POST /api/stop` wymaga `{"path": …}` i przerywa tylko zadanie tego komiksu; bez `path` to 400. Nadal 202, gdy nic nie trwa.
+- Raport większy niż 5 MB jest traktowany jak brak raportu.
+- Napis w trakcie przerywania to „Przerywam po bieżącej stronie…” (w czasie przygotowania: „Przerywam po przygotowaniu modeli…”).
+- `tests/test_cli.py`: jedna asercja pomija wpis raportu przy porównaniu zawartości archiwum, bo nowy plik go zawiera.
+- Nieaktywne „Przetłumacz” ma `aria-disabled` zamiast `disabled`, żeby powód w `title` był osiągalny z klawiatury.
+
 ## Progress
 
 > Convention: `- [ ]` pending, `- [x]` done. Append ` — <commit sha>` when a step lands. Do not rename step titles. See `references/progress-format.md`.
@@ -300,13 +312,13 @@ Pliki `-PL.cbz` sprzed zmiany nie mają raportu; czytnik po prostu nie pokazuje 
 
 #### Automated
 
-- [x] 3.1 Wszystkie testy przechodzą: `uv run pytest`
-- [x] 3.2 Sprawdzanie typów przechodzi: `uv run mypy src`
+- [x] 3.1 Wszystkie testy przechodzą: `uv run pytest` — 5b42903
+- [x] 3.2 Sprawdzanie typów przechodzi: `uv run mypy src` — 5b42903
 
 #### Manual
 
-- [x] 3.3 Komiks z prób tłumaczy się z przeglądarki do końca w mniej niż 15 minut, z widocznym postępem, a w tym czasie można czytać inny
-- [x] 3.4 Po odświeżeniu strony w trakcie postęp nadal jest widoczny
-- [x] 3.5 „Przerwij” kończy pracę po bieżącej stronie i nie zostawia pliku
-- [x] 3.6 Kliknięcie co najmniej 5 pozycji raportu, w tym na rozkładówce, zaznacza właściwy dymek
-- [x] 3.7 Obsługa jest dla użytkownika wygodna
+- [x] 3.3 Komiks z prób tłumaczy się z przeglądarki do końca w mniej niż 15 minut, z widocznym postępem, a w tym czasie można czytać inny — 5b42903
+- [x] 3.4 Po odświeżeniu strony w trakcie postęp nadal jest widoczny — 5b42903
+- [x] 3.5 „Przerwij” kończy pracę po bieżącej stronie i nie zostawia pliku — 5b42903
+- [x] 3.6 Kliknięcie co najmniej 5 pozycji raportu, w tym na rozkładówce, zaznacza właściwy dymek — 5b42903
+- [x] 3.7 Obsługa jest dla użytkownika wygodna — 5b42903
