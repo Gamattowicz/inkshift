@@ -4,12 +4,14 @@ import os
 import re
 import shutil
 import subprocess
+import time
 from collections import defaultdict
 from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 from threading import Lock
+from typing import Any
 
 from inkshift.cbz import natural_key
 
@@ -27,6 +29,10 @@ class PickerError(LibraryError):
 
 def config_dir() -> Path:
     return Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "inkshift"
+
+
+def data_dir() -> Path:
+    return Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local" / "share") / "inkshift"
 
 
 def write_json(file: Path, content: object) -> None:
@@ -77,6 +83,44 @@ class Folders:
             write_json(self.file, [str(folder) for folder in folders])
         except OSError as error:
             raise LibraryError(f"Nie udało się zapisać listy folderów: {error}") from error
+
+
+class Progress:
+    """Where the reading of each comic stopped, by its identifier, with no limit on the number of comics."""
+
+    def __init__(self) -> None:
+        self.file = data_dir() / "progress.json"
+        self._lock = Lock()  # a page turn in one tab may come with one in another
+        try:
+            saved = json.loads(self.file.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            saved = {}
+        self._saved: dict[str, dict[str, Any]] = {
+            id: entry for id, entry in (saved.items() if isinstance(saved, dict) else []) if _valid(entry)
+        }
+
+    def get(self, id: str) -> dict[str, Any] | None:
+        return self._saved.get(id)
+
+    def save(self, id: str, page: int, pages: int, finished: bool) -> None:
+        """Remember the page; a comic once read to the end stays read when the reader goes back."""
+        with self._lock:
+            finished = finished or bool(self._saved.get(id, {}).get("finished"))
+            self._saved[id] = {"page": page, "pages": pages, "finished": finished, "opened": time.time()}
+            try:
+                write_json(self.file, self._saved)
+            except OSError as error:
+                raise LibraryError(f"Nie udało się zapisać postępu czytania: {error}") from error
+
+
+def _valid(entry: object) -> bool:
+    return (
+        isinstance(entry, dict)
+        and type(entry.get("page")) is int
+        and type(entry.get("pages")) is int
+        and type(entry.get("finished")) is bool
+        and type(entry.get("opened")) in (int, float)
+    )
 
 
 @dataclass(frozen=True)

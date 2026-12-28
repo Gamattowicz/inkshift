@@ -346,26 +346,26 @@ Pierwsze wejście na listę czyta raporty wszystkich wersji PL; kolejne korzysta
 
 #### Automated
 
-- [x] 1.1 Wszystkie testy przechodzą: `uv run pytest`
-- [x] 1.2 Sprawdzanie typów przechodzi: `uv run mypy src`
-- [x] 1.3 Po `uv run pytest` w `~/.config/inkshift` nie ma nowych plików
+- [x] 1.1 Wszystkie testy przechodzą: `uv run pytest` — 0ba1e71
+- [x] 1.2 Sprawdzanie typów przechodzi: `uv run mypy src` — 0ba1e71
+- [x] 1.3 Po `uv run pytest` w `~/.config/inkshift` nie ma nowych plików — 0ba1e71
 
 #### Manual
 
-- [x] 1.4 Dodanie dwóch folderów z sekcji „Foldery” (w tym jednego z `/mnt/c`) pokazuje je jako osobne grupy; usunięcie z listy zostawia pliki
-- [x] 1.5 Tłumaczenie i raport działają dla komiksu z drugiego folderu
+- [x] 1.4 Dodanie dwóch folderów z sekcji „Foldery” (w tym jednego z `/mnt/c`) pokazuje je jako osobne grupy; usunięcie z listy zostawia pliki — 0ba1e71
+- [x] 1.5 Tłumaczenie i raport działają dla komiksu z drugiego folderu — 0ba1e71
 
 ### Phase 2: Postęp czytania
 
 #### Automated
 
-- [ ] 2.1 Wszystkie testy przechodzą: `uv run pytest`
-- [ ] 2.2 Sprawdzanie typów przechodzi: `uv run mypy src`
+- [x] 2.1 Wszystkie testy przechodzą: `uv run pytest`
+- [x] 2.2 Sprawdzanie typów przechodzi: `uv run mypy src`
 
 #### Manual
 
-- [ ] 2.3 Po przeczytaniu kilku stron, restarcie serwera i otwarciu w innej przeglądarce komiks otwiera się na tej samej stronie
-- [ ] 2.4 Dojście do końca w widoku dwóch stron oznacza komiks jako przeczytany, a „Czytasz teraz” pokazuje właściwe komiksy
+- [x] 2.3 Po przeczytaniu kilku stron, restarcie serwera i otwarciu w innej przeglądarce komiks otwiera się na tej samej stronie
+- [x] 2.4 Dojście do końca w widoku dwóch stron oznacza komiks jako przeczytany, a „Czytasz teraz” pokazuje właściwe komiksy
 
 ### Phase 3: Okładki i siatka
 

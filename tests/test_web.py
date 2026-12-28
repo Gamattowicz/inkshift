@@ -85,7 +85,7 @@ def test_both_versions_of_a_page_are_served_unchanged(server: ReaderServer, fold
     [group] = get_json(server, "/api/comics")["folders"]
     [comic] = group.pop("comics")
     assert group == {"path": str(folder), "name": "komiksy", "available": True}
-    assert comic == {"path": str(folder / "ą & b.cbz"), "title": "ą & b", "versions": ["pl", "en"], "subfolder": ""}
+    assert comic == {"path": str(folder / "ą & b.cbz"), "title": "ą & b", "versions": ["pl", "en"], "subfolder": "", "progress": None}
     assert get_json(server, "/api/comic", path=comic["path"]) == {
         "title": "ą & b",
         "pages": 3,
@@ -94,6 +94,7 @@ def test_both_versions_of_a_page_are_served_unchanged(server: ReaderServer, fold
         "versions": ["pl", "en"],
         "problem": "",
         "report": False,
+        "page": 1,
     }
     for language, pages in (("en", english), ("pl", polish)):
         for number, data in enumerate(pages, start=1):
@@ -402,3 +403,28 @@ def test_folder_is_picked_in_the_windows_dialog(
     status, answer = post_json(server, "/api/folders", {"pick": True})
     assert status == 502 and "okna wyboru" in answer["error"]
     assert post(server, "/api/folders", {"pick": True}, "text/plain") == 415
+
+
+def test_reading_progress_is_kept_on_the_server(server: ReaderServer, folder: Path) -> None:
+    make_cbz(folder / "a.cbz", {f"{number}.png": png() for number in range(3)})
+    comic = str(folder / "a.cbz")
+
+    assert post(server, "/api/progress", {"path": comic, "page": 3, "pages": 3, "finished": True}) == 200
+    assert post(server, "/api/progress", {"path": comic, "page": 2, "pages": 3, "finished": False}) == 200
+
+    [item] = get_json(server, "/api/comics")["folders"][0]["comics"]
+    assert {key: item["progress"][key] for key in ("page", "pages", "finished")} == {"page": 2, "pages": 3, "finished": True}
+    assert get_json(server, "/api/comic", path=comic)["page"] == 2
+    with ReaderServer(server.folders, 0) as restarted:
+        assert restarted.progress.get(comic) == server.progress.get(comic)
+
+
+def test_wrong_progress_is_refused(server: ReaderServer, folder: Path) -> None:
+    make_cbz(folder / "a.cbz", {"1.png": png()})
+    good = {"path": str(folder / "a.cbz"), "page": 1, "pages": 1, "finished": False}
+
+    assert post(server, "/api/progress", good | {"path": str(folder / "b.cbz")}) == 404
+    for wrong in ({"page": 0}, {"page": 2}, {"page": "1"}, {"pages": 1.0}, {"finished": 1}, {"path": 1}):
+        assert post(server, "/api/progress", good | wrong) == 400
+    assert post(server, "/api/progress", good, "application/x-www-form-urlencoded") == 415
+    assert server.progress.get(str(folder / "a.cbz")) is None

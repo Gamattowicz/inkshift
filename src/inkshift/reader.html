@@ -30,6 +30,26 @@
   li a { font-size: 1.15rem; display: flex; justify-content: space-between; align-items: center; gap: 1.5rem; padding: .6rem .75rem; margin: 0 -.75rem; border-radius: 4px; color: inherit; text-decoration: none; overflow-wrap: anywhere; }
   li a:hover { background: var(--paper); }
   li span { flex: none; font-size: .9rem; }
+  .meta { display: flex; align-items: center; gap: 1rem; }
+  /* The reading progress has a slot of its own, so the flags stay in one column. */
+  .meta .mark { position: relative; display: flex; justify-content: flex-end; align-items: center; width: 4.5rem; }
+  /* The tooltip of the bar and the tick, under the mouse or the keyboard focus on the row. */
+  .mark:has(.progress:hover, .read:hover)::after, a:focus-visible .mark[data-tip]::after {
+    content: attr(data-tip); position: absolute; z-index: 1; right: 0; bottom: calc(100% + .55rem);
+    padding: .25rem .65rem; border-radius: 4px; background: var(--ink); color: var(--on-ink);
+    font-size: .85rem; white-space: nowrap; pointer-events: none; animation: tip .15s ease-out;
+  }
+  .mark:has(.progress:hover, .read:hover)::before, a:focus-visible .mark[data-tip]::before {
+    content: ""; position: absolute; right: 1.9rem; bottom: calc(100% + .2rem); border: .35rem solid transparent; border-bottom: 0; border-top-color: var(--ink); animation: tip .15s ease-out;
+  }
+  .mark[role="img"]::before { right: .35rem !important; } /* over the middle of the tick, not of the bar */
+  @keyframes tip { from { opacity: 0; translate: 0 .25rem; } }
+  .progress { width: 100%; height: .5rem; border-radius: 99px; background: color-mix(in srgb, var(--ink) 15%, transparent); overflow: hidden; }
+  .meta .progress span { display: block; width: calc(var(--value) * 100%); height: 100%; border-radius: inherit; background: var(--ink); animation: fill .8s cubic-bezier(.2, .8, .2, 1); }
+  @keyframes fill { from { width: 0; } }
+  .read { width: 1.4rem; height: 1.4rem; color: var(--ink); animation: pop .4s cubic-bezier(.3, 1.6, .5, 1); }
+  @keyframes pop { from { transform: scale(.3); opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { .meta .progress span, .read, .mark::before, .mark::after { animation: none !important; } }
   .flags { display: flex; gap: .4rem; }
   .flags svg { width: 1.6rem; height: 1rem; box-shadow: 0 0 0 1px var(--ink); border-radius: 1px; }
   .action { background: var(--paper); border: 2px solid var(--ink); padding: .25rem .9rem; }
@@ -112,6 +132,7 @@
 
 <!-- Flags drawn here: Windows shows no flag emoji. -->
 <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+  <symbol id="icon-read" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="currentColor"/><path d="M7 12.5l3.2 3.2L17 9" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="flag-pl" viewBox="0 0 16 10"><rect width="16" height="10" fill="#fff"/><rect y="5" width="16" height="5" fill="#dc143c"/></symbol>
   <symbol id="flag-en" viewBox="0 0 60 30" preserveAspectRatio="xMidYMid slice">
     <clipPath id="flag-en-clip"><path d="M30 15h30v15zv15H0zH0V0zV0h30z"/></clipPath>
@@ -182,24 +203,32 @@
   const LANGUAGES = { pl: "Po polsku", en: "Oryginał" };
   const stage = $("stage");
 
-  // A cookie, not localStorage: editors forward the server under a changing port, and cookies ignore ports.
-  // ponytail: one cookie holds 4 KB, about 30 comics; keep the positions on the server if that is too few
-  function load() {
+  // The view in a cookie, not localStorage: editors forward the server under a changing port, and cookies ignore ports.
+  function loadMode() {
     try {
-      const saved = JSON.parse(decodeURIComponent(document.cookie.match(/(?:^|; )inkshift=([^;]*)/)[1]));
-      return { mode: saved.mode, pages: saved.pages || {} };
+      return JSON.parse(decodeURIComponent(document.cookie.match(/(?:^|; )inkshift=([^;]*)/)[1])).mode;
     } catch {
-      return { pages: {} };
+      return undefined;
     }
   }
   function save() {
-    const { pages } = load(); // another tab may have saved its own comic
-    delete pages[path];
-    pages[path] = page; // the most recent comic goes last
-    let value;
-    while ((value = encodeURIComponent(JSON.stringify({ mode, pages }))).length > 3500 && Object.keys(pages).length > 1)
-      delete pages[Object.keys(pages)[0]];
-    document.cookie = `inkshift=${value}; path=/; max-age=31536000; SameSite=Strict`;
+    document.cookie = `inkshift=${encodeURIComponent(JSON.stringify({ mode }))}; path=/; max-age=31536000; SameSite=Strict`;
+    const all = views();
+    sendProgress({ path, page, pages: comic.pages, finished: current() === all.length - 1 });
+  }
+
+  // The page is kept on the server; one request at a time, so an older page never arrives after a newer one.
+  let sending = null, waiting = null;
+  function sendProgress(content) {
+    waiting = content;
+    sending ||= (async () => {
+      while (waiting) {
+        const next = waiting;
+        waiting = null;
+        await post("/api/progress", next).catch(() => {}); // reading goes on without it
+      }
+      sending = null;
+    })();
   }
 
   let comic = null, path = "", page = 1, language = "pl", mode = "two";
@@ -488,17 +517,56 @@
   }
 
   let picker = false; // the server can open the Windows folder dialog
+  // A picture drawn by a symbol at the top of the page.
+  function symbol(id, className = "") {
+    const picture = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    const use = document.createElementNS("http://www.w3.org/2000/svg", "use");
+    use.setAttribute("href", `#${id}`);
+    if (className) picture.setAttribute("class", className);
+    picture.append(use);
+    return picture;
+  }
+
   // One flag per version of the comic; the words are for the tooltip and screen readers.
   function flags(versions, label) {
     const box = element("span", { className: "flags", title: label, role: "img", ariaLabel: label });
-    for (const version of versions) {
-      const flag = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-      const use = document.createElementNS("http://www.w3.org/2000/svg", "use");
-      use.setAttribute("href", `#flag-${version}`);
-      flag.append(use);
-      box.append(flag);
-    }
+    box.append(...versions.map((version) => symbol(`flag-${version}`)));
     return box;
+  }
+
+  // A bar for a comic being read, a tick for one read to the end; the words are in the tooltip.
+  function progressMark(progress) {
+    const mark = element("span", { className: "mark" });
+    if (progress?.finished) {
+      mark.dataset.tip = "Przeczytany do końca";
+      mark.role = "img";
+      mark.ariaLabel = "Przeczytany";
+      mark.append(symbol("icon-read", "read"));
+    } else if (progress) {
+      const text = `Przeczytane ${progress.page} z ${progress.pages} stron`; // a bar has at least 2 pages
+      mark.dataset.tip = text;
+      const bar = element("span", { className: "progress", role: "progressbar", ariaLabel: "Postęp czytania" });
+      Object.assign(bar, { ariaValueMin: "1", ariaValueMax: String(progress.pages), ariaValueNow: String(progress.page), ariaValueText: text });
+      bar.style.setProperty("--value", progress.page / progress.pages);
+      bar.append(element("span"));
+      mark.append(bar);
+    }
+    return mark;
+  }
+
+  function drawItem(item, withButton) {
+    const both = item.versions.length === 2;
+    const state = both ? "Po polsku i oryginał" : item.versions[0] === "pl" ? "Tylko po polsku" : "Tylko po angielsku";
+    const meta = element("span", { className: "meta" }, progressMark(item.progress), flags(item.versions, state));
+    const link = element("a", { href: "#" + encodeURIComponent(item.path) }, item.title, meta);
+    const button =
+      withButton &&
+      item.versions.includes("en") &&
+      element("button", { className: "action", onclick: () => translate(item) }, both ? "Przetłumacz ponownie" : "Przetłumacz");
+    if (button) button.ariaLabel = `${button.textContent}: ${item.title}`;
+    const row = element("li", {}, link, ...(button ? [button] : []));
+    if (withButton) rows.set(item.path, { row, button });
+    return row;
   }
 
   function drawList({ folders, picker: canPick }) {
@@ -506,6 +574,12 @@
     rows.clear();
     drawFolders(folders);
     const parts = [];
+    const reading = folders
+      .flatMap((folder) => folder.comics)
+      .filter((item) => item.progress && !item.progress.finished)
+      .sort((a, b) => b.progress.opened - a.progress.opened)
+      .slice(0, 6);
+    if (reading.length) parts.push(element("h2", {}, "Czytasz teraz"), element("ul", {}, ...reading.map((item) => drawItem(item, false))));
     if (!folders.length)
       parts.push(
         element("p", {}, "Biblioteka jest pusta. "),
@@ -526,20 +600,7 @@
       for (const [subfolder, items] of subfolders) {
         if (!items.length) continue;
         if (subfolder) parts.push(element("h3", {}, subfolder));
-        const list = element("ul");
-        for (const item of items) {
-          const both = item.versions.length === 2;
-          const state = both ? "Po polsku i oryginał" : item.versions[0] === "pl" ? "Tylko po polsku" : "Tylko po angielsku";
-          const link = element("a", { href: "#" + encodeURIComponent(item.path) }, item.title, flags(item.versions, state));
-          const button =
-            item.versions.includes("en") &&
-            element("button", { className: "action", onclick: () => translate(item) }, both ? "Przetłumacz ponownie" : "Przetłumacz");
-          if (button) button.ariaLabel = `${button.textContent}: ${item.title}`;
-          const row = element("li", {}, link, ...(button ? [button] : []));
-          rows.set(item.path, { row, button });
-          list.append(row);
-        }
-        parts.push(list);
+        parts.push(element("ul", {}, ...items.map((item) => drawItem(item, true))));
       }
     }
     $("comics").replaceChildren(...parts);
@@ -661,6 +722,7 @@
     comic = opened;
     if (!comic) {
       try {
+        await sending; // the list shows the page just left
         drawList(await get("/api/comics"));
         await watch();
       } catch (problem) {
@@ -674,10 +736,10 @@
     document.title = comic ? comic.title : "inkshift";
     if (!comic) return;
 
-    const saved = load();
+    const saved = loadMode();
     path = wanted;
-    page = Math.min(Math.max(Math.trunc(saved.pages[path]) || 1, 1), comic.pages);
-    mode = ["two", "one", "width"].includes(saved.mode) ? saved.mode : "two";
+    page = Math.min(Math.max(Math.trunc(comic.page) || 1, 1), comic.pages);
+    mode = ["two", "one", "width"].includes(saved) ? saved : "two";
     $("title").textContent = comic.title;
     $("problem").textContent = comic.problem;
     $("problem").hidden = !comic.problem;

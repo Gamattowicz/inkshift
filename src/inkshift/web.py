@@ -18,6 +18,7 @@ from inkshift.library import (
     Folders,
     LibraryError,
     PickerError,
+    Progress,
     can_pick,
     list_comics,
     list_directory,
@@ -158,6 +159,7 @@ class ReaderServer(ThreadingHTTPServer):
     def __init__(self, folders: Folders, port: int = PORT) -> None:
         super().__init__(("127.0.0.1", port), _Handler)
         self.folders = folders
+        self.progress = Progress()
         self.picker = can_pick()  # once: under WSL the search goes through slow Windows folders
         self.comics: dict[str, Comic] = {}
         self.job: Job | None = None
@@ -189,6 +191,7 @@ class ReaderServer(ThreadingHTTPServer):
                             "title": comic.title,
                             "versions": list(comic.versions),
                             "subfolder": comic.subfolder,
+                            "progress": self.progress.get(comic.id),
                         }
                         for comic in comics
                         if comic.folder == folder
@@ -255,7 +258,9 @@ class _Handler(BaseHTTPRequestHandler):
             self._send_json(200, self.server.scan())
         elif url.path == "/api/comic":
             # A translation may have been added since the list was shown.
-            self._send_json(200, describe(self.server.refresh(self._comic(query["path"]))))
+            comic = self.server.refresh(self._comic(query["path"]))
+            saved = self.server.progress.get(comic.id)
+            self._send_json(200, describe(comic) | {"page": saved["page"] if saved else 1})
         elif url.path == "/api/dirs":
             try:
                 folder, parent, names = list_dirs(Path(query.get("path") or Path.home()))
@@ -311,6 +316,15 @@ class _Handler(BaseHTTPRequestHandler):
             if self.server.job and self.server.job.comic.id == content["path"]:
                 self.server.job.stop()
             self._send_json(202, {})
+        elif self.path == "/api/progress":
+            if not isinstance(content, dict) or not isinstance(content.get("path"), str):
+                raise ValueError("no path")
+            comic = self._comic(content["path"])
+            page, pages, finished = content.get("page"), content.get("pages"), content.get("finished")
+            if type(page) is not int or type(pages) is not int or type(finished) is not bool or not 1 <= page <= pages:
+                raise ValueError("wrong page")
+            self.server.progress.save(comic.id, page, pages, finished)
+            self._send_json(200, {})
         elif self.path == "/api/folders":
             if not isinstance(content, dict):
                 raise ValueError("no folder")

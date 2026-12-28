@@ -5,7 +5,7 @@ from typing import Any
 
 import pytest
 
-from inkshift.library import Folders, LibraryError, PickerError, list_comics, list_dirs, pick_folder
+from inkshift.library import Folders, LibraryError, PickerError, Progress, list_comics, list_dirs, pick_folder
 
 
 def test_original_is_joined_with_its_newest_polish_version(tmp_path: Path) -> None:
@@ -133,3 +133,23 @@ def test_missing_windows_dialog_is_an_error(monkeypatch: pytest.MonkeyPatch) -> 
     monkeypatch.setattr("subprocess.run", run)
     with pytest.raises(PickerError, match="okna wyboru folderu"):
         pick_folder()
+
+
+def test_progress_is_kept_and_a_read_comic_stays_read() -> None:
+    progress = Progress()
+    progress.save("/a.cbz", 30, 30, True)
+    progress.save("/a.cbz", 1, 30, False)  # back to the cover
+
+    saved = Progress().get("/a.cbz")
+    assert saved is not None
+    assert (saved["page"], saved["pages"], saved["finished"]) == (1, 30, True)
+    assert Progress().get("/b.cbz") is None
+
+
+@pytest.mark.parametrize("content", ["{", "[]", '{"/a.cbz": {"page": "1"}}'])
+def test_damaged_progress_is_empty(content: str) -> None:
+    progress = Progress()
+    progress.file.parent.mkdir(parents=True)
+    progress.file.write_text(content)
+
+    assert Progress().get("/a.cbz") is None
