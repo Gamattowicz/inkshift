@@ -211,14 +211,14 @@ W pamięci przeglądarki są najwyżej trzy widoki w dwóch wersjach, czyli do 1
 
 #### Automated
 
-- [x] 2.1 Wszystkie testy przechodzą: `uv run pytest`
-- [x] 2.2 Sprawdzanie typów przechodzi: `uv run mypy src`
-- [x] 2.3 Zbudowana paczka zawiera `reader.html`: `uv build --wheel -o <folder tymczasowy>` i lista plików w paczce
+- [x] 2.1 Wszystkie testy przechodzą: `uv run pytest` — 0e471a1
+- [x] 2.2 Sprawdzanie typów przechodzi: `uv run mypy src` — 0e471a1
+- [x] 2.3 Zbudowana paczka zawiera `reader.html`: `uv build --wheel -o <folder tymczasowy>` i lista plików w paczce — 0e471a1
 
 #### Manual
 
-- [x] 2.4 W widoku dwóch stron kolejność na komiksie z prób to 1, 2-3, …, 20-21, 22, 23, 24-25, …, 30
-- [x] 2.5 Spacja i przycisk przełączają obie widoczne strony bez mignięcia i przesunięcia obrazu
-- [x] 2.6 W „Szerokość okna” przełączenie zachowuje miejsce przewinięcia
-- [x] 2.7 Po zamknięciu karty i ponownym uruchomieniu serwera komiks otwiera się na ostatniej stronie
-- [x] 2.8 Czytanie i przełączanie jest dla użytkownika wygodne
+- [x] 2.4 W widoku dwóch stron kolejność na komiksie z prób to 1, 2-3, …, 20-21, 22, 23, 24-25, …, 30 — 0e471a1
+- [x] 2.5 Spacja i przycisk przełączają obie widoczne strony bez mignięcia i przesunięcia obrazu — 0e471a1
+- [x] 2.6 W „Szerokość okna” przełączenie zachowuje miejsce przewinięcia — 0e471a1
+- [x] 2.7 Po zamknięciu karty i ponownym uruchomieniu serwera komiks otwiera się na ostatniej stronie — 0e471a1
+- [x] 2.8 Czytanie i przełączanie jest dla użytkownika wygodne — 0e471a1
