@@ -1,6 +1,6 @@
 # Repository Guidelines
 
-inkshift is a local, single-user Python 3.13 CLI, managed with `uv`, that turns an English comic file into a Polish CBZ. `inkshift <file>.cbz` works end to end; CBR and PDF input do not exist yet. `inkshift gui <folder>` reads finished comics in the browser and switches between Polish and the original.
+inkshift is a local, single-user Python 3.13 CLI, managed with `uv`, that turns an English comic file into a Polish CBZ. `inkshift <file>.cbz` works end to end; CBR and PDF input do not exist yet. `inkshift gui <folder>` opens a reader in the browser that switches between Polish and the original, translates one comic at a time and shows its report.
 
 ## Hard Rules
 
@@ -15,14 +15,14 @@ inkshift is a local, single-user Python 3.13 CLI, managed with `uv`, that turns 
 
 - `uv sync`: create `.venv` and install the locked dependencies.
 - `uv run inkshift <file>.cbz`: run the CLI (entry point `inkshift:main`). It needs a running Ollama with the model from `translate.py` (`ollama pull SpeakLeash/bielik-11b-v3.2-instruct:Q8_0`). The first run downloads a 170 MB detector to `~/.cache/inkshift/`.
-- `uv run inkshift gui <folder>`: serve the reader on `127.0.0.1:8765`. It needs neither Ollama nor the models. Editors may forward it under a changing port, so never depend on the port.
+- `uv run inkshift gui <folder>`: serve the reader on `127.0.0.1:8765`. Reading needs neither Ollama nor the models; translating needs both. Editors may forward it under a changing port, so never depend on the port. Requests that change something must be POST with `application/json`; that check keeps foreign websites out.
 - `uv run mypy src`: type-check.
 - `uv run pytest`: run tests. They need neither the network, nor Ollama, nor the downloaded models.
 - `uv add <pkg>` or `uv add --dev <pkg>`: add dependencies; commit `pyproject.toml` and `uv.lock` together.
 
 ## Project Structure
 
-- `src/inkshift/`: application package. `cbz.py` yields pages and saves the new CBZ, `bubbles.py` finds and reads bubbles, `translate.py` translates a page of bubbles, `paint.py` replaces the text in them, `comic.py` runs these steps for a whole comic and builds the report, `web.py` is the read-only server and `reader.html` its whole interface, `__init__.py` is the command and its report.
+- `src/inkshift/`: application package. `cbz.py` yields pages and saves the new CBZ, `bubbles.py` finds and reads bubbles, `translate.py` translates a page of bubbles, `paint.py` replaces the text in them, `comic.py` runs these steps for a whole comic and builds the report, `web.py` is the local server with one background translation (`Job`) and `reader.html` its whole interface, `__init__.py` is the command and its report.
 - `context/foundation/`: long-lived docs, edited in place. Read @context/foundation/prd.md for requirements (FR-001 to FR-006) and @context/foundation/tech-stack.md for stack decisions. Both are in Polish.
 - `context/changes/<change-id>/`: plans, research and reviews for one change; never put these in `foundation/`.
 - `context/archive/`: completed changes, read-only.

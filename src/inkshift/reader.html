@@ -25,34 +25,55 @@
   h1 { font-size: 2.6rem; line-height: 1.1; margin: 0 0 1.5rem; }
   h2 { font-size: 1.25rem; margin: 2rem 0 .25rem; }
   ul { list-style: none; margin: 0; padding: 0; }
+  li { display: grid; grid-template-columns: minmax(0, 1fr) 12.5rem; align-items: center; column-gap: 1.5rem; }
   li a { font-size: 1.15rem; display: flex; justify-content: space-between; align-items: center; gap: 1.5rem; padding: .6rem .75rem; margin: 0 -.75rem; border-radius: 4px; color: inherit; text-decoration: none; overflow-wrap: anywhere; }
   li a:hover { background: var(--paper); }
   li span { flex: none; font-size: .9rem; }
+  .action { background: var(--paper); border: 2px solid var(--ink); padding: .25rem .9rem; }
+  .action:enabled:hover { background: var(--caption); }
+  #job { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; padding: .25rem 0 .9rem; }
+  #job span { flex: 0 1 auto; font-size: 1rem; }
+  #job progress { flex: 1 1 12rem; height: .8rem; accent-color: var(--ink); }
+  #job a { display: inline; padding: 0; margin: 0; font-size: 1rem; text-decoration: underline; }
+  @media (max-width: 700px) { li { grid-template-columns: minmax(0, 1fr); } }
   #error { background: var(--caption); border: 2px solid var(--ink); padding: .6rem .9rem; margin: 0 0 1.5rem; }
 
-  #reader { height: 100vh; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; background: var(--ink); color: var(--on-ink); }
+  #reader { --panel: 0px; height: 100vh; display: grid; grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr) var(--panel); background: var(--ink); color: var(--on-ink); }
   #reader :focus-visible { outline-color: var(--caption); }
-  #problem { margin: 0; padding: .3rem .9rem; background: var(--caption); color: var(--ink); }
+  #reader:has(#report:not([hidden])) { --panel: min(22rem, 45vw); }
+  #problem { grid-column: 1 / -1; margin: 0; padding: .3rem .9rem; background: var(--caption); color: var(--ink); }
   #stage { grid-row: 2; container-type: size; overflow: hidden; }
   .view { display: none; }
   .view.current { display: flex; justify-content: center; align-items: center; min-height: 100%; }
   /* --ratio is the width of the whole view divided by its height, so the pages fit before they load. */
-  .page { position: relative; flex: none; height: min(100cqh, 100cqw / var(--ratio)); background: var(--ink-light); }
+  .page { position: relative; overflow: clip; flex: none; height: min(100cqh, 100cqw / var(--ratio)); background: var(--ink-light); }
   #stage[data-mode="width"] { overflow-y: auto; }
   #stage[data-mode="width"] .page { width: 100%; height: auto; }
   /* Both versions lie on each other and stay painted, so switching shows no flash. */
   .version { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; will-change: opacity; }
   #stage[data-lang="pl"] .en, #stage[data-lang="en"] .pl { opacity: 0; }
+  /* Around the reported bubble; yellow between two dark lines shows on any artwork. */
+  .frame { position: absolute; box-sizing: content-box; margin: -13px; padding: 7px; border: 6px solid var(--caption); outline: 2px solid var(--ink); box-shadow: inset 0 0 0 2px var(--ink); border-radius: 10px; pointer-events: none; }
   p.version { display: grid; place-items: center; margin: 0; padding: 1rem; text-align: center; }
 
-  #bar { grid-row: 3; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 1rem; padding: .35rem .75rem; }
+  #report { grid-area: 2 / 2; overflow-y: auto; padding: 1rem 1rem 4rem; background: var(--board); color: var(--ink); }
+  #reader #report :focus-visible { outline-color: var(--ink); }
+  #report p { margin: 0; }
+  #report h2 { font-size: 1rem; margin: 1.25rem 0 .25rem; }
+  #report li { display: block; }
+  #report li button { width: calc(100% + 1.2rem); margin: 0 -.6rem; text-align: left; overflow-wrap: anywhere; }
+  #report li button:hover { background: var(--paper); }
+  #report li button[aria-current="true"] { background: var(--caption); }
+  #report small { display: block; font-size: .85rem; }
+
+  #bar { grid-area: 3 / 1 / auto / -1; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 1rem; padding: .35rem .75rem; }
   #bar > div { display: flex; align-items: center; gap: .5rem; min-width: 0; }
   #bar > div:last-child { justify-content: flex-end; }
   #bar button:enabled:hover { background: var(--ink-light); }
   #title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   #position { min-width: 6.5rem; text-align: center; font-variant-numeric: tabular-nums; }
   #modes { display: flex; flex: none; }
-  #modes button, #fullscreen { flex: none; white-space: nowrap; }
+  #modes button, #fullscreen, #report-switch { flex: none; white-space: nowrap; }
   #bar button[aria-pressed="true"] { text-decoration: underline 3px; text-underline-offset: .3em; }
   /* The switch is a speech bubble in Polish and a narrator's box for the original. */
   #bar #switch { position: relative; flex: none; min-width: 10.5rem; padding: .3rem 1rem; color: var(--ink); background: var(--paper); border-radius: 1rem; opacity: 1; }
@@ -64,13 +85,13 @@
   :fullscreen #bar:hover, :fullscreen #bar:has(:focus-visible) { opacity: 1; }
   /* The marker is as wide as the empty margin beside the pages; without a margin only the page number is left. */
   #marker { display: none; }
-  :fullscreen #marker { display: block; position: fixed; left: 0; bottom: 3.5rem; width: max(6.5rem, (100vw - 100vh * var(--ratio)) / 2); container-type: inline-size; pointer-events: none; }
+  :fullscreen #marker { display: block; position: fixed; left: 0; bottom: 3.5rem; width: max(6.5rem, (100vw - var(--panel) - 100vh * var(--ratio)) / 2); container-type: inline-size; pointer-events: none; }
   #stage[data-mode="width"] + #marker { width: 6.5rem !important; }
   #marker p { margin: 0; padding: .2rem .9rem; max-width: 18rem; background: var(--ink); overflow-wrap: anywhere; }
   #marker p:last-child { font-size: 1.4rem; }
-  @container (max-width: 8rem) { #marker p:first-child { display: none; } #marker p:last-child { font-size: 1rem; } }
-  @media (max-width: 1500px) { #bar { grid-template-columns: minmax(0, 1fr) auto auto; } }
-  @media (max-width: 980px) { #title { display: none; } #bar { display: flex; flex-wrap: wrap; justify-content: center; } #bar > div:last-child { flex-wrap: wrap; justify-content: center; } }
+  @container (max-width: 8rem) { #marker p:first-child { display: none; } #marker p:last-child { font-size: 1rem; padding: .2rem .4rem; width: fit-content; } }
+  @media (max-width: 1640px) { #bar { grid-template-columns: minmax(0, 1fr) auto auto; } }
+  @media (max-width: 1080px) { #title { display: none; } #bar { display: flex; flex-wrap: wrap; justify-content: center; } #bar > div:last-child { flex-wrap: wrap; justify-content: center; } }
 </style>
 
 <main id="list" hidden>
@@ -83,6 +104,7 @@
   <p id="problem" hidden></p>
   <div id="stage"></div>
   <div id="marker" aria-hidden="true"><p></p><p></p></div>
+  <aside id="report" aria-label="Raport" hidden></aside>
   <div id="bar">
     <div><button id="back">Komiksy</button><span id="title"></span></div>
     <div>
@@ -96,6 +118,7 @@
         <button data-mode="one">Jedna strona</button>
         <button data-mode="width">Szerokość okna</button>
       </div>
+      <button id="report-switch" aria-pressed="false">Raport</button>
       <button id="fullscreen" aria-pressed="false" title="Klawisz F">Pełny ekran</button>
       <button id="switch"></button>
     </div>
@@ -129,12 +152,19 @@
   }
 
   let comic = null, path = "", page = 1, language = "pl", mode = "two";
+  let marked = null; // the finding of the report shown with a frame
   const drawn = new Map(); // view number -> element; only the current view and its neighbours
 
-  async function get(url) {
+  function element(tag, properties, ...children) {
+    const made = Object.assign(document.createElement(tag), properties);
+    made.append(...children);
+    return made;
+  }
+
+  async function get(url, options) {
     let response;
     try {
-      response = await fetch(url);
+      response = await fetch(url, options);
     } catch {
       throw new Error("Serwer nie odpowiada. Uruchom go ponownie poleceniem: inkshift gui <folder>");
     }
@@ -142,6 +172,10 @@
     if (!response.ok) throw new Error(answer.error);
     return answer;
   }
+
+  // The server accepts only JSON, which foreign websites cannot send.
+  const post = (url, content) =>
+    get(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(content) });
 
   const views = () => (mode === "two" ? comic.views : comic.sizes.map((_, index) => [index + 1]));
   const current = () => views().findIndex((pages) => pages.includes(page));
@@ -195,12 +229,74 @@
     $("previous").disabled = index === 0;
     $("next").disabled = index === all.length - 1;
     for (const button of $("modes").children) button.setAttribute("aria-pressed", button.dataset.mode === mode);
+    drawFrame();
     save();
+  }
+
+  function drawFrame() {
+    document.querySelector(".frame")?.remove();
+    for (const button of $("report").querySelectorAll("button")) button.setAttribute("aria-current", button.finding === marked);
+    const size = marked && comic.sizes[marked.page - 1];
+    if (!size || !marked.box) return; // a report on a whole page
+    const [left, top, right, bottom] = marked.box, [width, height] = size;
+    const frame = element("div", { className: "frame" });
+    Object.assign(frame.style, {
+      left: `${(left / width) * 100}%`,
+      top: `${(top / height) * 100}%`,
+      width: `${((right - left) / width) * 100}%`,
+      height: `${((bottom - top) / height) * 100}%`,
+    });
+    drawn.get(current()).children[views()[current()].indexOf(marked.page)].append(frame);
+  }
+
+  function showFinding(finding) {
+    if (finding.page < 1 || finding.page > comic.pages) return; // the report came from another file
+    marked = finding;
+    page = finding.page;
+    setLanguage(comic.versions[0]); // Polish comes first
+    show();
+    stage.scrollTop = 0;
+    if (mode === "width") document.querySelector(".frame")?.scrollIntoView({ block: "center" });
+  }
+
+  function closeReport() {
+    marked = null;
+    $("report").hidden = true;
+    $("report-switch").setAttribute("aria-pressed", false);
+    drawFrame();
+  }
+
+  async function openReport() {
+    const opened = comic;
+    let content;
+    try {
+      const { total, groups } = await get("/api/report?" + new URLSearchParams({ path }));
+      content = [element("p", {}, `Liczba dymków: ${total}`)];
+      if (!groups.length) content.push(element("p", {}, "Wszystkie są przetłumaczone, bez uwag."));
+      for (const { title, findings } of groups) {
+        const list = element("ul");
+        for (const finding of findings) {
+          const place = `Strona ${finding.page}` + (finding.bubble === null ? "" : `, dymek ${finding.bubble}`);
+          const button = element("button", { finding, onclick: () => showFinding(finding) }, place);
+          if (finding.detail) button.append(element("small", {}, finding.detail));
+          list.append(element("li", {}, button));
+        }
+        content.push(element("h2", {}, `${title}: ${findings.length}`), list);
+      }
+    } catch (problem) {
+      content = [element("p", {}, problem.message)];
+    }
+    if (comic !== opened) return; // the user has already gone elsewhere
+    $("report").replaceChildren(...content);
+    $("report").scrollTop = 0;
+    $("report").hidden = false;
+    $("report-switch").setAttribute("aria-pressed", true);
   }
 
   function turn(step) {
     const pages = views()[current() + step];
     if (!pages) return;
+    marked = null;
     page = pages[0];
     show();
     stage.scrollTop = 0;
@@ -254,7 +350,91 @@
     change.catch(() => {}); // the browser refused; everything else still works
   }
 
+  // One box with the state of the translation; it moves to the row of its comic.
+  const jobText = element("span", { role: "status" });
+  const jobProgress = element("progress", { ariaLabel: "Postęp tłumaczenia" });
+  const jobStop = element("button", { className: "action", onclick: () => command("/api/stop", {}) }, "Przerwij");
+  const jobReport = element("a");
+  const jobBox = element("div", { id: "job" }, jobText, jobProgress, jobStop, jobReport);
+  const rows = new Map(); // comic path -> its row and button on the list
+  let job = { state: "idle" }, timer = 0, lost = false;
+  const active = () => job.state === "preparing" || job.state === "running";
+
+  function showError(message) {
+    $("error").hidden = !message;
+    $("error").textContent = message;
+  }
+
+  async function command(url, content) {
+    let error = "";
+    try {
+      await post(url, content);
+    } catch (problem) {
+      error = problem.message;
+    }
+    await watch();
+    if (error) showError(error);
+  }
+
+  function translate(item) {
+    const question = `„${item.title}” ma już polską wersję. Powstanie kolejny plik, a dotychczasowy zostanie. Przetłumaczyć ponownie?`;
+    if (item.versions.length === 1 || confirm(question)) command("/api/translate", { path: item.path });
+  }
+
+  function drawJob() {
+    for (const { button } of rows.values()) {
+      if (!button) continue;
+      button.disabled = active();
+      button.title = active() ? `Trwa tłumaczenie: ${job.title}` : "";
+    }
+    if (job.state === "idle") return jobBox.remove();
+    jobText.textContent = job.stopping
+      ? "Przerywam po bieżącej stronie…"
+      : {
+          preparing: "Przygotowuję modele…",
+          running: `Strona ${job.page} z ${job.pages}`,
+          done: job.findings ? "Gotowe." : "Gotowe, bez uwag.",
+          stopped: "Przerwane, polski plik nie powstał.",
+          failed: job.error,
+        }[job.state];
+    jobProgress.hidden = !active();
+    if (job.state === "running") {
+      jobProgress.max = job.pages;
+      jobProgress.value = job.page - 1; // the current page is not ready yet
+    } else jobProgress.removeAttribute("value");
+    jobStop.hidden = !active() || job.stopping;
+    jobReport.hidden = job.state !== "done";
+    jobReport.href = `#${encodeURIComponent(job.path)}&raport`;
+    jobReport.textContent = job.findings ? `Pozycje w raporcie: ${job.findings}` : "Raport";
+    const place = rows.get(job.path)?.row || $("comics");
+    if (jobBox.parentNode !== place) place.append(jobBox);
+  }
+
+  // Ask for the state once, and then every second while a translation runs and the list is on the screen.
+  async function watch() {
+    clearTimeout(timer);
+    const was = active();
+    let delay = 1000;
+    try {
+      const answer = await get("/api/job");
+      if (comic) return;
+      job = answer;
+      if (was && !active()) drawList(await get("/api/comics")); // there may be a new Polish version
+      if (lost) showError("");
+      lost = false;
+    } catch (problem) {
+      showError(problem.message);
+      lost = true;
+      delay = 5000;
+    }
+    if (comic) return;
+    drawJob();
+    clearTimeout(timer); // another call may have set it in the meantime
+    if (active()) timer = setTimeout(watch, delay);
+  }
+
   function drawList(comics) {
+    rows.clear();
     const folders = new Map([["", []]]);
     for (const item of comics) {
       const folder = item.path.split("/").slice(0, -1).join("/");
@@ -266,15 +446,18 @@
       $("comics").textContent = "W tym folderze nie ma plików CBZ. Uruchom czytnik z innym folderem: inkshift gui <folder>";
     for (const [folder, items] of folders) {
       if (!items.length) continue;
-      if (folder) $("comics").append(Object.assign(document.createElement("h2"), { textContent: folder }));
-      const list = document.createElement("ul");
+      if (folder) $("comics").append(element("h2", {}, folder));
+      const list = element("ul");
       for (const item of items) {
-        const link = document.createElement("a"), state = document.createElement("span"), row = document.createElement("li");
-        link.href = "#" + encodeURIComponent(item.path);
-        link.textContent = item.title;
-        state.textContent = item.versions.length === 2 ? "Po polsku i oryginał" : item.versions[0] === "pl" ? "Tylko po polsku" : "Tylko po angielsku";
-        link.append(state);
-        row.append(link);
+        const both = item.versions.length === 2;
+        const state = both ? "Po polsku i oryginał" : item.versions[0] === "pl" ? "Tylko po polsku" : "Tylko po angielsku";
+        const link = element("a", { href: "#" + encodeURIComponent(item.path) }, item.title, element("span", {}, state));
+        const button =
+          item.versions.includes("en") &&
+          element("button", { className: "action", onclick: () => translate(item) }, both ? "Przetłumacz ponownie" : "Przetłumacz");
+        if (button) button.ariaLabel = `${button.textContent}: ${item.title}`;
+        const row = element("li", {}, link, ...(button ? [button] : []));
+        rows.set(item.path, { row, button });
         list.append(row);
       }
       $("comics").append(list);
@@ -283,9 +466,10 @@
 
   async function open() {
     const hash = location.hash;
+    const [name, flag] = hash.slice(1).split("&"); // "&raport" opens the report too
     let error = "", opened = null, wanted = "";
     try {
-      wanted = decodeURIComponent(hash.slice(1));
+      wanted = decodeURIComponent(name);
       if (wanted) opened = await get("/api/comic?" + new URLSearchParams({ path: wanted }));
     } catch (problem) {
       error = problem.message;
@@ -293,10 +477,14 @@
     if (location.hash !== hash) return; // the user has already gone elsewhere
     drawn.clear();
     stage.replaceChildren();
+    marked = null;
+    $("report").hidden = true;
+    $("report-switch").setAttribute("aria-pressed", false);
     comic = opened;
     if (!comic) {
       try {
         drawList(await get("/api/comics"));
+        await watch();
       } catch (problem) {
         error = problem.message;
       }
@@ -304,8 +492,7 @@
     }
     $("list").hidden = !!comic;
     $("reader").hidden = !comic;
-    $("error").hidden = !error;
-    $("error").textContent = error;
+    if (comic || error) showError(error);
     document.title = comic ? comic.title : "inkshift";
     if (!comic) return;
 
@@ -316,11 +503,14 @@
     $("title").textContent = comic.title;
     $("problem").textContent = comic.problem;
     $("problem").hidden = !comic.problem;
+    $("report-switch").hidden = !comic.report;
     setLanguage(comic.versions[0]); // Polish comes first
     show();
     stage.scrollTop = 0;
+    if (flag === "raport" && comic.report) openReport();
   }
 
+  $("report-switch").onclick = () => ($("report").hidden ? openReport() : closeReport());
   $("back").onclick = () => (location.hash = "");
   $("previous").onclick = () => turn(-1);
   $("next").onclick = () => turn(1);

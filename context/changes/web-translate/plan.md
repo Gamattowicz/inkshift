@@ -293,20 +293,20 @@ Pliki `-PL.cbz` sprzed zmiany nie mają raportu; czytnik po prostu nie pokazuje 
 
 #### Automated
 
-- [x] 2.1 Wszystkie testy przechodzą: `uv run pytest`
-- [x] 2.2 Sprawdzanie typów przechodzi: `uv run mypy src`
+- [x] 2.1 Wszystkie testy przechodzą: `uv run pytest` — 90778a3
+- [x] 2.2 Sprawdzanie typów przechodzi: `uv run mypy src` — 90778a3
 
 ### Phase 3: Interfejs
 
 #### Automated
 
-- [ ] 3.1 Wszystkie testy przechodzą: `uv run pytest`
-- [ ] 3.2 Sprawdzanie typów przechodzi: `uv run mypy src`
+- [x] 3.1 Wszystkie testy przechodzą: `uv run pytest`
+- [x] 3.2 Sprawdzanie typów przechodzi: `uv run mypy src`
 
 #### Manual
 
-- [ ] 3.3 Komiks z prób tłumaczy się z przeglądarki do końca w mniej niż 15 minut, z widocznym postępem, a w tym czasie można czytać inny
-- [ ] 3.4 Po odświeżeniu strony w trakcie postęp nadal jest widoczny
-- [ ] 3.5 „Przerwij” kończy pracę po bieżącej stronie i nie zostawia pliku
-- [ ] 3.6 Kliknięcie co najmniej 5 pozycji raportu, w tym na rozkładówce, zaznacza właściwy dymek
-- [ ] 3.7 Obsługa jest dla użytkownika wygodna
+- [x] 3.3 Komiks z prób tłumaczy się z przeglądarki do końca w mniej niż 15 minut, z widocznym postępem, a w tym czasie można czytać inny
+- [x] 3.4 Po odświeżeniu strony w trakcie postęp nadal jest widoczny
+- [x] 3.5 „Przerwij” kończy pracę po bieżącej stronie i nie zostawia pliku
+- [x] 3.6 Kliknięcie co najmniej 5 pozycji raportu, w tym na rozkładówce, zaznacza właściwy dymek
+- [x] 3.7 Obsługa jest dla użytkownika wygodna

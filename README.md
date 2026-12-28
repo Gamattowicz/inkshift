@@ -28,7 +28,7 @@ uv run inkshift "ścieżka/do/komiksu.cbz"
 uv run inkshift gui "ścieżka/do/folderu"
 ```
 
-Komenda wypisuje adres, pod którym jest lista komiksów CBZ z folderu i podfolderów (bez podanej ścieżki: z bieżącego folderu). Ctrl+C kończy pracę. Czytnik niczego nie zmienia, jest dostępny tylko z tego komputera i nie potrzebuje Ollamy.
+Komenda wypisuje adres, pod którym jest lista komiksów CBZ z folderu i podfolderów (bez podanej ścieżki: z bieżącego folderu). Ctrl+C kończy pracę. Czytnik jest dostępny tylko z tego komputera. Do samego czytania Ollama nie jest potrzebna.
 
 - **Spacja** albo przycisk w prawym dolnym rogu przełącza między polską wersją a oryginałem. Gdy są pliki `-PL.cbz`, `-PL (2).cbz` itd., pokazywany jest najnowszy.
 - **Kółko myszy** albo **strzałki w lewo i prawo** zmieniają stronę. W widoku „Szerokość okna” kółko i strzałki w górę i w dół przewijają stronę; na jej końcu kolejny ruch kółka przechodzi do następnej.
@@ -36,9 +36,18 @@ Komenda wypisuje adres, pod którym jest lista komiksów CBZ z folderu i podfold
 - **F** albo przycisk „Pełny ekran” włącza i wyłącza pełny ekran (wyłącza go też Esc). Pasek jest wtedy schowany i wraca po najechaniu myszą na dół ekranu, a tytuł i numer strony są po lewej.
 - Komiks otwiera się na ostatnio czytanej stronie. Pamięta ją przeglądarka, dla ok. 30 ostatnich komiksów.
 
+### Tłumaczenie w przeglądarce
+
+Przycisk „Przetłumacz” na liście robi to samo co komenda `inkshift <plik>.cbz` i tak samo potrzebuje Ollamy.
+
+- Naraz tłumaczy się jeden komiks. W tym czasie można czytać inne, odświeżyć stronę albo zamknąć kartę.
+- „Przerwij” kończy pracę po bieżącej stronie i polski plik nie powstaje. Tak samo działa Ctrl+C w terminalu; drugie Ctrl+C kończy od razu.
+- „Przetłumacz ponownie” tworzy kolejny plik, a dotychczasowy zostaje.
+- Przycisk „Raport” w czytniku otwiera raport obok stron. Kliknięcie pozycji pokazuje stronę z ramką wokół dymku, a spacja porównuje go z oryginałem.
+
 ### Raport tłumaczenia
 
-Na końcu jest raport z numerami stron i dymków:
+Raport jest zapisany w polskim pliku (`inkshift-report.json`), a komenda także go wypisuje. Pliki przetłumaczone starszą wersją inkshift go nie mają. Zawiera numery stron i dymków:
 
 - **Nieodczytane:** zostały po angielsku.
 - **Nieprzetłumaczone:** model oddał ten sam tekst albo żaden, albo zapytanie do Ollamy się nie udało (błąd jest wtedy wypisany), więc zostały po angielsku. Często to same imiona i nazwy.
