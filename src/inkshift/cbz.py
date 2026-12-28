@@ -10,7 +10,7 @@ from posixpath import splitext
 from tempfile import TemporaryDirectory
 from zipfile import ZIP_STORED, BadZipFile, ZipFile, ZipInfo
 
-from PIL import Image
+from PIL import Image, ImageCms
 
 # .jxl is not decodable by Pillow, but listing it gets the page reported instead of silently lost.
 IMAGE_SUFFIXES = {
@@ -78,10 +78,26 @@ def iter_pages(path: Path) -> Iterator[Page]:
             try:
                 # Reading the whole entry first checks its checksum, exactly as save_comic does.
                 with Image.open(BytesIO(archive.read(info))) as source:
-                    image = source.convert("RGB")  # decodes the pixels, so damage surfaces here
+                    image = _to_rgb(source)  # decodes the pixels, so damage surfaces here
             except Exception:  # zip and image decoders raise many types; the caller reports the page
                 image = None
             yield Page(number, len(entries), info.filename, image)
+
+
+def _to_rgb(source: Image.Image) -> Image.Image:
+    """Convert CMYK through its own colour profile, so an edited page keeps its colours outside the bubbles."""
+    profile = source.info.get("icc_profile")
+    if source.mode == "CMYK" and profile:
+        try:
+            converted = ImageCms.profileToProfile(
+                source, ImageCms.ImageCmsProfile(BytesIO(profile)), ImageCms.createProfile("sRGB"), outputMode="RGB"
+            )
+        except (OSError, ImageCms.PyCMSError):  # a broken profile must not make the page count as damaged
+            pass
+        else:
+            if converted is not None:
+                return converted
+    return source.convert("RGB")
 
 
 def check_writable(source: Path) -> None:
@@ -146,6 +162,7 @@ def save_comic(source: Path, edited: Mapping[str, tuple[str, bytes]]) -> Path:
         with TemporaryDirectory(dir=source.parent) as folder:
             partial = Path(folder) / "comic.cbz"
             with ZipFile(source) as original, ZipFile(partial, "w") as result:
+                result.comment = original.comment  # ComicBookInfo metadata lives here
                 _write_entries(original, result, edited)
             for number in count(1):
                 suffix = "-PL.cbz" if number == 1 else f"-PL ({number}).cbz"

@@ -33,6 +33,16 @@ def test_natural_order_also_in_folders(tmp_path: Path) -> None:
     assert all(page.image is not None and page.image.mode == "RGB" for page in pages)
 
 
+def test_cmyk_page_with_broken_profile_is_still_read(tmp_path: Path) -> None:
+    buffer = BytesIO()
+    Image.new("CMYK", (32, 32), (0, 255, 0, 0)).save(buffer, "JPEG", icc_profile=b"not a profile")
+    comic = make_cbz(tmp_path / "a.cbz", {"1.jpg": buffer.getvalue()})
+
+    [page] = iter_pages(comic)
+
+    assert page.image is not None and page.image.mode == "RGB"
+
+
 def test_skips_everything_but_pages(tmp_path: Path) -> None:
     files = {
         "ComicInfo.xml": b"<x/>",
@@ -110,6 +120,15 @@ def test_saves_every_page_in_order(tmp_path: Path) -> None:
     saved = {page.name: page.image for page in iter_pages(result)}
     image = saved["b/10.webp"]
     assert image is not None and image.tobytes() == page.tobytes()
+
+
+def test_archive_comment_is_kept(tmp_path: Path) -> None:
+    comic = make_cbz(tmp_path / "a.cbz", {"1.png": png()})
+    with ZipFile(comic, "a") as archive:
+        archive.comment = b'{"ComicBookInfo/1.0": {}}'
+
+    with ZipFile(save_comic(comic, {})) as result:
+        assert result.comment == b'{"ComicBookInfo/1.0": {}}'
 
 
 def test_clashing_names_keep_all_pages_in_order(tmp_path: Path) -> None:

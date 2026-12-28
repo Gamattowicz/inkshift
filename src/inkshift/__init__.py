@@ -1,5 +1,6 @@
 import argparse
 import sys
+from collections import defaultdict
 from itertools import chain
 from pathlib import Path
 
@@ -23,8 +24,10 @@ def _translate_comic(path: Path) -> int:
     uncertain: list[str] = []
     small: list[str] = []
     damaged: list[str] = []
+    numbers_by_name: defaultdict[str, list[int]] = defaultdict(list)
 
     for page in chain([first], pages):
+        numbers_by_name[page.name].append(page.number)
         header = f"Strona {page.number}/{page.total}"
         print(header, flush=True)
         if not sys.stdout.isatty():
@@ -55,6 +58,12 @@ def _translate_comic(path: Path) -> int:
 
     if len(damaged) == first.total:
         raise CbzError(f"Żadnej strony nie dało się odczytać: {path}")
+    # Pages sharing one name in the archive cannot be told apart when saving, so they are copied as they were.
+    repeated: list[str] = []
+    for name, numbers in numbers_by_name.items():
+        if len(numbers) > 1:
+            edited.pop(name, None)
+            repeated += [f"strona {number} ({name})" for number in numbers]
     result = save_comic(path, edited)
 
     print(f"\nGotowe: {result}\nLiczba dymków: {total}")
@@ -64,6 +73,7 @@ def _translate_comic(path: Path) -> int:
         ("Niepewny odczyt, przetłumaczone, ale warto sprawdzić", uncertain),
         ("Bardzo mały tekst", small),
         ("Uszkodzone strony", damaged),
+        ("Powtórzona nazwa w archiwum, zostały po angielsku", repeated),
     ):
         print(f"{title}: {len(places)}")
         for place in places:

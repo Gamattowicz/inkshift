@@ -1,5 +1,6 @@
 import json
 import re
+import sys
 from collections.abc import Sequence
 from http.client import HTTPException
 from typing import Any
@@ -46,6 +47,10 @@ def _send(path: str, payload: dict[str, Any] | None = None) -> Any:
         details = error.read().decode(errors="replace")
         raise TranslatorError(f"Ollama zgłosiła błąd {error.code}: {details}") from error
     except (OSError, HTTPException, ValueError) as error:
+        if isinstance(error, TimeoutError) or isinstance(getattr(error, "reason", None), TimeoutError):
+            raise TranslatorError(
+                f"Ollama nie odpowiedziała w ciągu {timeout} s. Jeśli nie działa, uruchom ją poleceniem: ollama serve"
+            ) from error
         raise TranslatorError(
             f"Brak połączenia z Ollamą ({error}). Zainstaluj ją z https://ollama.com "
             "albo, jeśli już jest, uruchom poleceniem: ollama serve"
@@ -60,7 +65,7 @@ def _parse(content: str, count: int) -> list[str] | None:
     """Return one text per bubble, or None when the answer is not the requested JSON object."""
     try:
         answer = json.loads(content)
-    except ValueError:
+    except (TypeError, ValueError):  # TypeError: content was not text at all
         return None
     if not isinstance(answer, dict):
         return None
@@ -76,7 +81,11 @@ def _copied(text: str, translated: str) -> bool:
 
 class Translator:
     def __init__(self) -> None:
-        names = {model["name"].casefold() for model in _send("/api/tags")["models"]}
+        models = _send("/api/tags")
+        try:
+            names = {model["name"].casefold() for model in models["models"]}
+        except (AttributeError, KeyError, TypeError) as error:
+            raise TranslatorError(f"Ollama dała nieoczekiwaną odpowiedź: {models!r:.200}") from error
         if MODEL.casefold() not in names:
             raise TranslatorError(f"Brakuje modelu do tłumaczenia. Pobierz go poleceniem: ollama pull {MODEL}")
         self._previous: list[dict[str, str]] = []
@@ -90,6 +99,7 @@ class Translator:
             return []
         translated = self._ask(texts, self._previous)
         if translated is None:
+            self._previous = []  # the page before this one is no longer the previous page
             return [""] * len(texts)
         # The model sometimes copies the English of a bubble or of the whole end of a page. Asked alone, it rarely does.
         for index, text in enumerate(texts):
@@ -109,22 +119,28 @@ class Translator:
 
     def _ask(self, texts: Sequence[str], context: list[dict[str, str]]) -> list[str] | None:
         keys = [str(number) for number in range(1, len(texts) + 1)]
-        answer = _send(
-            "/api/chat",
-            {
-                "model": MODEL,
-                "messages": [
-                    {"role": "system", "content": PROMPT},
-                    *context,
-                    {"role": "user", "content": _question(texts)},
-                ],
-                "stream": False,
-                "format": {
-                    "type": "object",
-                    "properties": {key: {"type": "string"} for key in keys},
-                    "required": keys,
-                },
-                "options": {"temperature": 0.3, "num_ctx": 8192, "num_predict": 4096},
+        payload = {
+            "model": MODEL,
+            "messages": [
+                {"role": "system", "content": PROMPT},
+                *context,
+                {"role": "user", "content": _question(texts)},
+            ],
+            "stream": False,
+            "format": {
+                "type": "object",
+                "properties": {key: {"type": "string"} for key in keys},
+                "required": keys,
             },
-        )
-        return _parse(answer["message"]["content"], len(texts))
+            "options": {"temperature": 0.3, "num_ctx": 8192, "num_predict": 4096},
+        }
+        try:
+            answer = _send("/api/chat", payload)
+        except TranslatorError as error:  # one failed request costs only these bubbles; they go into the report
+            print(error, file=sys.stderr)
+            return None
+        try:
+            content = answer["message"]["content"]
+        except (KeyError, TypeError):  # e.g. {"error": ...}: a bad answer, like broken JSON
+            return None
+        return _parse(content, len(texts))

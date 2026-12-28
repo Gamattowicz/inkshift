@@ -245,6 +245,25 @@ Kody wyjścia: 0 = plik powstał, 1 = plik powstał, ale są uszkodzone strony, 
 
 ---
 
+## Odstępstwa od planu
+
+Wprowadzone w trakcie implementacji:
+
+- **Polecenie:** dodana reguła „Przetłumacz każdy dymek, także krótki. Nie przepisuj angielskiego tekstu…”, bo w ocenie model czasem oddawał angielski.
+- **Ponowienie:** dymek, który wrócił po angielsku, jest pytany osobno, bez kontekstu, do `RETRIES = 2` razy. Jeśli nadal jest po angielsku, trafia do raportu jako nieprzetłumaczony. To do 2 dodatkowych zapytań na taki dymek.
+- **Rozmiar:** górna granica to `max(rozmiar angielskiego, próg czytelności)`, a nie sam rozmiar angielskiego. Dymek, który już po angielsku był poniżej progu, nie jest przez to zgłaszany (`paint.py`).
+- **Nazwa zmienionej strony:** rozszerzenie jest dopisywane do pełnej nazwy, gdy inny wpis ma ten sam rdzeń nazwy (np. `1.jpg` obok `1.xml`), a nie tylko gdy nowa nazwa już istnieje.
+- **Strona bez tłumaczeń:** jest kopiowana bajt w bajt, a nie kodowana na nowo.
+
+Po przeglądzie implementacji (`reviews/impl-review.md`):
+
+- **F1:** nieudane zapytanie do `/api/chat` (błąd HTTP, zerwane połączenie, przekroczony czas) nie kończy już pracy. Dymki tej strony trafiają do raportu jako nieprzetłumaczone, a błąd jest wypisany na stderr. Kończy ją tylko sprawdzenie Ollamy na starcie.
+- **F2:** nieoczekiwana odpowiedź Ollamy nie daje surowego wyjątku, a przekroczony czas ma osobny komunikat.
+- **F3:** strona CMYK jest zamieniana na sRGB przez własny profil kolorów; przy uszkodzonym profilu odbywa się zwykła zamiana.
+- **F4:** zła odpowiedź czyści kontekst, więc następna strona nie dostaje strony sprzed dwóch.
+- **F5:** strony o tej samej nazwie w archiwum są kopiowane bez zmian i zgłaszane w raporcie.
+- **F6:** komentarz archiwum (metadane ComicBookInfo) jest przenoszony do nowego pliku.
+
 ## Testing Strategy
 
 ### Unit Tests:
@@ -318,6 +337,6 @@ Odczyt zeszytu zajął w próbie ok. 53 s, tłumaczenie 118–141 s, a zapis Web
 #### Manual
 
 - [x] 3.4 Nowy CBZ otwiera się w czytniku użytkownika, ma komplet stron w tej samej kolejności, a oryginał ma tę samą sumę SHA-256 co przedtem — 4b37d55
-- [x] 3.5 Co najmniej 9 z 10 dymków ma poprawne i naturalne tłumaczenie — 4b37d55
-- [x] 3.6 Postęp jest stale widoczny, a zeszyt kończy się w mniej niż 15 minut — 4b37d55
+- [x] 3.5 Co najmniej 9 z 10 dymków ma poprawne i naturalne tłumaczenie — 4b37d55 (wynik: 33/33)
+- [x] 3.6 Postęp jest stale widoczny, a zeszyt kończy się w mniej niż 15 minut — 4b37d55 (zeszyt: 6 min 11 s)
 - [x] 3.7 Ponowne uruchomienie tworzy `<tytuł>-PL (2).cbz` i nie zmienia pierwszego wyniku — 4b37d55

@@ -1,5 +1,6 @@
 from collections.abc import Sequence
 from pathlib import Path
+from zipfile import ZipFile
 
 import pytest
 from PIL import Image
@@ -70,6 +71,25 @@ def test_every_problem_is_reported(
     ):
         assert out.split(title)[1].splitlines()[:2][-1] == f"  - {place}"
         assert out.split(title)[1].splitlines()[0].endswith(": 1")
+
+
+@pytest.mark.filterwarnings("ignore:Duplicate name")
+def test_pages_sharing_a_name_are_copied_and_reported(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    comic = tmp_path / "a.cbz"
+    pages = [png(), png()]
+    with ZipFile(comic, "w") as archive:
+        for data in pages:
+            archive.writestr("1.png", data)
+
+    assert run(comic, monkeypatch) == 0
+
+    with ZipFile(tmp_path / "a-PL.cbz") as result:
+        assert [result.read(info) for info in result.infolist()] == pages
+    assert "Powtórzona nazwa w archiwum, zostały po angielsku: 2\n  - strona 1 (1.png)\n  - strona 2 (1.png)" in (
+        capsys.readouterr().out
+    )
 
 
 def test_page_without_translation_is_copied(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

@@ -25,10 +25,11 @@ uv run inkshift "ścieżka/do/komiksu.cbz"
 Na końcu jest raport z numerami stron i dymków:
 
 - **Nieodczytane:** zostały po angielsku.
-- **Nieprzetłumaczone:** model oddał ten sam tekst albo żaden, więc zostały po angielsku. Często to same imiona i nazwy.
+- **Nieprzetłumaczone:** model oddał ten sam tekst albo żaden, albo zapytanie do Ollamy się nie udało (błąd jest wtedy wypisany), więc zostały po angielsku. Często to same imiona i nazwy.
 - **Niepewny odczyt:** przetłumaczone, ale angielski tekst mógł być źle odczytany.
 - **Bardzo mały tekst:** polski tekst zmieścił się dopiero poniżej progu czytelności.
 - **Uszkodzone strony:** nie dało się ich odczytać.
+- **Powtórzona nazwa w archiwum:** kilka stron ma tę samą nazwę pliku, więc są skopiowane bez zmian i zostały po angielsku.
 
 Kody wyjścia: 0 = plik powstał, 1 = plik powstał, ale są uszkodzone strony, 2 = plik nie powstał.
 
