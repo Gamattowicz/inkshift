@@ -32,7 +32,7 @@ Właściciel kolekcji komiksów ma je na dysku po angielsku, a swobodniej czyta 
 | S-01 | read-bubble-text | użytkownik może wskazać plik CBZ i zobaczyć angielski tekst odczytany ze zwykłych dymków, strona po stronie, z widocznym postępem | — | US-01, FR-001, FR-002, NFR (postęp) | done |
 | S-02 | polish-cbz-output | użytkownik może wskazać angielski plik CBZ i dostać obok niego `<tytuł>-PL.cbz` z polskim tekstem w zwykłych dymkach, kompletem stron i nietkniętym oryginałem | S-01 | US-01, FR-003, FR-004, FR-005, FR-006, NFR (czas przetwarzania, koszt, raport) | done |
 | S-03 | cbr-input | użytkownik może wskazać plik CBR i dostać taki sam polski CBZ jak dla wejścia CBZ | S-02 | US-01, FR-001 | proposed |
-| S-04 | text-fit-and-report | użytkownik może przeczytać polski tekst, który nie dotyka konturów dymków, a za małe litery są zgłaszane według progu ustalonego na prawdziwych stronach | S-02 | FR-004 | proposed |
+| S-04 | text-fit-and-report | użytkownik może przeczytać polski tekst, który nie dotyka konturów dymków, a za małe litery są zgłaszane według progu ustalonego na prawdziwych stronach | S-02 | FR-004 | done |
 | S-05 | pdf-input | użytkownik może wskazać komiks w pliku PDF i dostać polski CBZ z kompletem stron w tej samej kolejności | S-02 | FR-001 | proposed |
 
 ## Baseline
@@ -105,7 +105,7 @@ Brak osobnych prac przygotowawczych. Żadna brakująca warstwa nie blokuje S-01,
 - **Unknowns:**
   - Jaki najmniejszy rozmiar tekstu jest jeszcze czytelny? — Rozstrzygnięte: 1/140 wysokości strony, wybrane przez użytkownika na stronie próbnej oglądanej w całości na ekranie.
 - **Risk:** Raport i zmniejszanie fontu działają już od S-02. W próbie litery dotykały konturu w 33 z 224 dymków.
-- **Status:** proposed
+- **Status:** done
 
 ### S-05: Komiksy PDF
 
@@ -146,3 +146,4 @@ Brak osobnych prac przygotowawczych. Żadna brakująca warstwa nie blokuje S-01,
 
 - **S-01: użytkownik może wskazać plik CBZ i zobaczyć angielski tekst odczytany ze zwykłych dymków, strona po stronie, z widocznym postępem** — Archived 2026-12-26 → `context/archive/2026-12-26-read-bubble-text/`. Lesson: —.
 - **S-02: użytkownik może wskazać angielski plik CBZ i dostać obok niego `<tytuł>-PL.cbz` z polskim tekstem w zwykłych dymkach, kompletem stron i nietkniętym oryginałem** — Archived 2026-12-28 → `context/archive/2026-12-26-polish-cbz-output/`. Lesson: —.
+- **S-04: użytkownik może przeczytać polski tekst, który nie dotyka konturów dymków, a za małe litery są zgłaszane według progu ustalonego na prawdziwych stronach** — Archived 2026-12-28 → `context/archive/2026-12-28-text-fit-and-report/`. Lesson: —.
