@@ -1,10 +1,10 @@
 ---
 change_id: web-reader
 title: Czytnik w przeglądarce z przełącznikiem PL/EN
-status: implemented
+status: archived
 created: 2026-12-28
 updated: 2026-12-28
-archived_at: null
+archived_at: 2026-12-28T16:03:00Z
 ---
 
 ## Notes

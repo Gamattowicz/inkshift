@@ -34,10 +34,10 @@ Właściciel kolekcji komiksów ma je na dysku po angielsku, a swobodniej czyta 
 | S-03 | cbr-input | użytkownik może wskazać plik CBR i dostać taki sam polski CBZ jak dla wejścia CBZ | S-02 | US-01, FR-001 | proposed |
 | S-04 | text-fit-and-report | użytkownik może przeczytać polski tekst, który nie dotyka konturów dymków, a za małe litery są zgłaszane według progu ustalonego na prawdziwych stronach | S-02 | FR-004 | done |
 | S-05 | pdf-input | użytkownik może wskazać komiks w pliku PDF i dostać polski CBZ z kompletem stron w tej samej kolejności | S-02 | FR-001 | proposed |
-| S-06 | web-reader | użytkownik może otworzyć w przeglądarce komiks z listy i jednym przyciskiem przełączać stronę między polską wersją a oryginałem | S-02 | US-02, FR-007, FR-008 | planned |
+| S-06 | web-reader | użytkownik może otworzyć w przeglądarce komiks z listy i jednym przyciskiem przełączać stronę między polską wersją a oryginałem | S-02 | US-02, FR-007, FR-008 | done |
 | S-07 | web-translate | użytkownik może w przeglądarce uruchomić tłumaczenie komiksu, widzieć postęp i przejść z raportu do strony | S-06 | FR-009, NFR (postęp, raport) | proposed |
 
-Ustalona kolejność dalszych prac (2026-12-28): S-06, potem S-03, potem S-07. S-05 nie ma jeszcze miejsca w tej kolejności.
+Ustalona kolejność dalszych prac (2026-12-28): po S-06 najpierw S-07. S-03 i S-05 nie mają jeszcze ustalonej kolejności.
 
 ## Baseline
 
@@ -133,7 +133,7 @@ Brak osobnych prac przygotowawczych. Żadna brakująca warstwa nie blokuje S-01,
 - **Blockers:** —
 - **Unknowns:** —
 - **Risk:** Strony mają po kilka MB, więc przełączanie będzie natychmiastowe tylko wtedy, gdy obie wersje strony są wczytane wcześniej. Do czasu S-03 czytnik otwiera tylko CBZ.
-- **Status:** planned
+- **Status:** done
 
 ### S-07: Tłumaczenie z przeglądarki
 
@@ -156,8 +156,8 @@ Brak osobnych prac przygotowawczych. Żadna brakująca warstwa nie blokuje S-01,
 | S-03 | cbr-input | Obsługa plików CBR na wejściu | no | Czeka na S-02 |
 | S-04 | text-fit-and-report | Próg czytelności i tekst niedotykający konturów | no | Czeka na S-02 |
 | S-05 | pdf-input | Obsługa plików PDF na wejściu | no | Czeka na S-02 |
-| S-06 | web-reader | Czytnik w przeglądarce z przełącznikiem PL/EN | yes | Plan gotowy: `/10x-implement web-reader phase 1` |
-| S-07 | web-translate | Tłumaczenie z przeglądarki z postępem i raportem | no | Czeka na S-06 |
+| S-06 | web-reader | Czytnik w przeglądarce z przełącznikiem PL/EN | yes | Zrobione |
+| S-07 | web-translate | Tłumaczenie z przeglądarki z postępem i raportem | yes | Następny etap: `/10x-plan web-translate` |
 
 ## Open Roadmap Questions
 
@@ -178,3 +178,4 @@ Brak osobnych prac przygotowawczych. Żadna brakująca warstwa nie blokuje S-01,
 - **S-01: użytkownik może wskazać plik CBZ i zobaczyć angielski tekst odczytany ze zwykłych dymków, strona po stronie, z widocznym postępem** — Archived 2026-12-26 → `context/archive/2026-12-26-read-bubble-text/`. Lesson: —.
 - **S-02: użytkownik może wskazać angielski plik CBZ i dostać obok niego `<tytuł>-PL.cbz` z polskim tekstem w zwykłych dymkach, kompletem stron i nietkniętym oryginałem** — Archived 2026-12-28 → `context/archive/2026-12-26-polish-cbz-output/`. Lesson: —.
 - **S-04: użytkownik może przeczytać polski tekst, który nie dotyka konturów dymków, a za małe litery są zgłaszane według progu ustalonego na prawdziwych stronach** — Archived 2026-12-28 → `context/archive/2026-12-28-text-fit-and-report/`. Lesson: —.
+- **S-06: użytkownik może otworzyć w przeglądarce komiks z listy i jednym przyciskiem przełączać stronę między polską wersją a oryginałem** — Archived 2026-12-28 → `context/archive/2026-12-28-web-reader/`. Lesson: —.
