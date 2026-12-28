@@ -22,7 +22,7 @@ inkshift is a local, single-user Python 3.13 CLI, managed with `uv`, that turns 
 
 ## Project Structure
 
-- `src/inkshift/`: application package. `cbz.py` yields pages and saves the new CBZ, `bubbles.py` finds and reads bubbles, `translate.py` translates a page of bubbles, `paint.py` replaces the text in them, `web.py` is the read-only server and `reader.html` its whole interface, `__init__.py` is the command and its report.
+- `src/inkshift/`: application package. `cbz.py` yields pages and saves the new CBZ, `bubbles.py` finds and reads bubbles, `translate.py` translates a page of bubbles, `paint.py` replaces the text in them, `comic.py` runs these steps for a whole comic and builds the report, `web.py` is the read-only server and `reader.html` its whole interface, `__init__.py` is the command and its report.
 - `context/foundation/`: long-lived docs, edited in place. Read @context/foundation/prd.md for requirements (FR-001 to FR-006) and @context/foundation/tech-stack.md for stack decisions. Both are in Polish.
 - `context/changes/<change-id>/`: plans, research and reviews for one change; never put these in `foundation/`.
 - `context/archive/`: completed changes, read-only.

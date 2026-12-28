@@ -35,7 +35,7 @@ Właściciel kolekcji komiksów ma je na dysku po angielsku, a swobodniej czyta 
 | S-04 | text-fit-and-report | użytkownik może przeczytać polski tekst, który nie dotyka konturów dymków, a za małe litery są zgłaszane według progu ustalonego na prawdziwych stronach | S-02 | FR-004 | done |
 | S-05 | pdf-input | użytkownik może wskazać komiks w pliku PDF i dostać polski CBZ z kompletem stron w tej samej kolejności | S-02 | FR-001 | proposed |
 | S-06 | web-reader | użytkownik może otworzyć w przeglądarce komiks z listy i jednym przyciskiem przełączać stronę między polską wersją a oryginałem | S-02 | US-02, FR-007, FR-008 | done |
-| S-07 | web-translate | użytkownik może w przeglądarce uruchomić tłumaczenie komiksu, widzieć postęp i przejść z raportu do strony | S-06 | FR-009, NFR (postęp, raport) | proposed |
+| S-07 | web-translate | użytkownik może w przeglądarce uruchomić tłumaczenie komiksu, widzieć postęp i przejść z raportu do strony | S-06 | FR-009, NFR (postęp, raport) | planned |
 
 Ustalona kolejność dalszych prac (2026-12-28): po S-06 najpierw S-07. S-03 i S-05 nie mają jeszcze ustalonej kolejności.
 
@@ -145,7 +145,7 @@ Brak osobnych prac przygotowawczych. Żadna brakująca warstwa nie blokuje S-01,
 - **Blockers:** —
 - **Unknowns:** —
 - **Risk:** Tłumaczenie i wypisywanie raportu są dziś w jednej funkcji (`src/inkshift/__init__.py`); trzeba je rozdzielić bez zmiany działania komendy.
-- **Status:** proposed
+- **Status:** planned
 
 ## Backlog Handoff
 
@@ -157,7 +157,7 @@ Brak osobnych prac przygotowawczych. Żadna brakująca warstwa nie blokuje S-01,
 | S-04 | text-fit-and-report | Próg czytelności i tekst niedotykający konturów | no | Czeka na S-02 |
 | S-05 | pdf-input | Obsługa plików PDF na wejściu | no | Czeka na S-02 |
 | S-06 | web-reader | Czytnik w przeglądarce z przełącznikiem PL/EN | yes | Zrobione |
-| S-07 | web-translate | Tłumaczenie z przeglądarki z postępem i raportem | yes | Następny etap: `/10x-plan web-translate` |
+| S-07 | web-translate | Tłumaczenie z przeglądarki z postępem i raportem | yes | Plan gotowy: `/10x-implement web-translate phase 1` |
 
 ## Open Roadmap Questions
 

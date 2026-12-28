@@ -9,7 +9,7 @@ from itertools import count
 from pathlib import Path, PurePosixPath
 from posixpath import splitext
 from tempfile import TemporaryDirectory
-from zipfile import ZIP_STORED, BadZipFile, ZipFile, ZipInfo
+from zipfile import ZIP_DEFLATED, ZIP_STORED, BadZipFile, ZipFile, ZipInfo
 
 from PIL import Image, ImageCms
 
@@ -18,6 +18,8 @@ IMAGE_SUFFIXES = {
     ".avif", ".bmp", ".gif", ".jfif", ".jpeg", ".jpg", ".jxl", ".png", ".tif", ".tiff", ".webp",
 }  # fmt: skip
 MAX_WEBP_SIDE = 16383
+REPORT_NAME = "inkshift-report.json"  # not an image, so comic readers skip it
+MAX_REPORT_SIZE = 5_000_000  # a real one has some tens of kilobytes
 
 
 class CbzError(Exception):
@@ -122,6 +124,16 @@ def read_page(path: Path, number: int) -> tuple[str, bytes]:
         return suffix, data
 
 
+def read_report(path: Path) -> bytes | None:
+    """Return the report saved by save_comic, or None when there is none."""
+    try:
+        with ZipFile(path) as archive:
+            info = archive.getinfo(REPORT_NAME)
+            return archive.read(info) if info.file_size <= MAX_REPORT_SIZE else None
+    except Exception:  # as in iter_pages; a comic without a readable report is still a comic
+        return None
+
+
 def _to_rgb(source: Image.Image) -> Image.Image:
     """Convert CMYK through its own colour profile, so an edited page keeps its colours outside the bubbles."""
     profile = source.info.get("icc_profile")
@@ -163,7 +175,7 @@ def encode_page(image: Image.Image) -> tuple[str, bytes]:
 
 
 def _write_entries(original: ZipFile, result: ZipFile, edited: Mapping[str, tuple[str, bytes]]) -> None:
-    entries = original.infolist()
+    entries = [info for info in original.infolist() if info.filename != REPORT_NAME]  # it describes another file
     stems = Counter(splitext(info.filename)[0].casefold() for info in entries)
     for info in entries:
         name = info.filename
@@ -190,10 +202,11 @@ def _write_entries(original: ZipFile, result: ZipFile, edited: Mapping[str, tupl
         result.writestr(entry, data)
 
 
-def save_comic(source: Path, edited: Mapping[str, tuple[str, bytes]]) -> Path:
+def save_comic(source: Path, edited: Mapping[str, tuple[str, bytes]], report: bytes | None = None) -> Path:
     """Write <title>-PL.cbz next to the comic and return its path; no existing file is ever overwritten.
 
     `edited` maps Page.name to the result of encode_page; every other entry is copied unchanged.
+    `report` is added to the archive, where read_report finds it.
     """
     # ponytail: edited pages wait in memory, about 150 MB per issue; write them as they come if that is too much
     try:
@@ -203,6 +216,8 @@ def save_comic(source: Path, edited: Mapping[str, tuple[str, bytes]]) -> Path:
             with ZipFile(source) as original, ZipFile(partial, "w") as result:
                 result.comment = original.comment  # ComicBookInfo metadata lives here
                 _write_entries(original, result, edited)
+                if report is not None:
+                    result.writestr(REPORT_NAME, report, ZIP_DEFLATED)
             for number in count(1):
                 suffix = "-PL.cbz" if number == 1 else f"-PL ({number}).cbz"
                 target = source.with_name(source.stem + suffix)

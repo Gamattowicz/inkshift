@@ -6,7 +6,7 @@ import pytest
 from PIL import Image
 
 from inkshift import cbz
-from inkshift.cbz import CbzError, check_writable, encode_page, iter_pages, page_sizes, read_page, save_comic
+from inkshift.cbz import CbzError, check_writable, encode_page, iter_pages, page_sizes, read_page, read_report, save_comic
 
 
 def png(size: tuple[int, int] = (64, 64)) -> bytes:
@@ -135,6 +135,22 @@ def test_saves_every_page_in_order(tmp_path: Path) -> None:
     saved = {page.name: page.image for page in iter_pages(result)}
     image = saved["b/10.webp"]
     assert image is not None and image.tobytes() == page.tobytes()
+
+
+def test_report_travels_with_the_comic(tmp_path: Path) -> None:
+    comic = make_cbz(tmp_path / "a.cbz", {"1.png": png(), cbz.REPORT_NAME: b"someone else's"})
+
+    with_report, without = save_comic(comic, {}, b"ours"), save_comic(comic, {})
+
+    assert (read_report(with_report), read_report(without)) == (b"ours", None)
+    assert [page.name for page in iter_pages(with_report)] == ["1.png"]
+    assert read_report(tmp_path / "nie-ma.cbz") is None
+
+
+def test_oversized_report_is_ignored(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(cbz, "MAX_REPORT_SIZE", 3)
+
+    assert read_report(make_cbz(tmp_path / "a.cbz", {cbz.REPORT_NAME: b"1234"})) is None
 
 
 def test_archive_comment_is_kept(tmp_path: Path) -> None:

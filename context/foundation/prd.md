@@ -78,7 +78,8 @@ MVP flow:
   > Rozstrzygnięcie 2026-12-28: przeglądarka zamiast okienkowego GUI. Lista z folderu zamiast okna wyboru pliku, bo przeglądarka nie podaje ścieżki, a wynik ma powstać obok oryginału. Lista obejmuje podfoldery. W widoku dwóch stron pierwsza jest sama, potem 2-3, 4-5 itd.; strona szersza niż wyższa (gotowa rozkładówka) jest pokazywana sama.
 - FR-008: Użytkownik może w czytniku jednym przyciskiem lub klawiszem przełączyć widoczną stronę lub obie widoczne strony między polską wersją a angielskim oryginałem. Priority: nice-to-have
   > Rozstrzygnięcie 2026-12-28: przełączane są całe strony, nie pojedynczy dymek.
-- FR-009: Użytkownik może w przeglądarce uruchomić tłumaczenie jednego komiksu, widzieć postęp i raport, a z pozycji raportu przejść do danej strony. Komenda w terminalu nadal działa. Priority: nice-to-have
+- FR-009: Użytkownik może w przeglądarce uruchomić tłumaczenie jednego komiksu, widzieć postęp i raport, a z pozycji raportu przejść do danej strony, na której dymek jest zaznaczony ramką. Komenda w terminalu nadal działa. Priority: nice-to-have
+  > Rozstrzygnięcie 2026-12-28: raport jest zapisany w pliku `-PL.cbz`. Trwające tłumaczenie można przerwać; plik wtedy nie powstaje. Komiks z polską wersją można po potwierdzeniu przetłumaczyć ponownie, do kolejnego pliku.
 
 ## Non-Functional Requirements
 

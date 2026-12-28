@@ -9,7 +9,7 @@ from PIL import Image
 
 import inkshift
 from inkshift.bubbles import Bubble
-from inkshift.cbz import iter_pages
+from inkshift.cbz import REPORT_NAME, iter_pages
 from inkshift.translate import TranslatorError
 from test_cbz import make_cbz, png
 
@@ -31,8 +31,8 @@ class FakeTranslator:
 
 @pytest.fixture(autouse=True)
 def fake_models(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(inkshift, "BubbleReader", FakeReader)
-    monkeypatch.setattr(inkshift, "Translator", FakeTranslator)
+    monkeypatch.setattr("inkshift.comic.BubbleReader", FakeReader)
+    monkeypatch.setattr("inkshift.comic.Translator", FakeTranslator)
 
 
 def run(path: Path, monkeypatch: pytest.MonkeyPatch) -> int:
@@ -93,7 +93,7 @@ def test_pages_sharing_a_name_are_copied_and_reported(
     assert run(comic, monkeypatch) == 0
 
     with ZipFile(tmp_path / "a-PL.cbz") as result:
-        assert [result.read(info) for info in result.infolist()] == pages
+        assert [result.read(info) for info in result.infolist() if info.filename != REPORT_NAME] == pages
     assert "Powtórzona nazwa w archiwum, zostały po angielsku: 2\n  - strona 1 (1.png)\n  - strona 2 (1.png)" in (
         capsys.readouterr().out
     )
@@ -138,7 +138,7 @@ def test_translator_problem_saves_nothing(
     def unavailable() -> None:
         raise TranslatorError("ollama pull")
 
-    monkeypatch.setattr(inkshift, "Translator", unavailable)
+    monkeypatch.setattr("inkshift.comic.Translator", unavailable)
     comic = make_cbz(tmp_path / "a.cbz", {"1.png": png()})
 
     assert run(comic, monkeypatch) == 2
