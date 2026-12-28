@@ -3,7 +3,7 @@ project: inkshift
 version: 1
 status: draft
 created: 2026-12-26
-updated: 2026-12-26
+updated: 2026-12-27
 prd_version: 1
 main_goal: low-complexity
 top_blocker: decisions
@@ -30,9 +30,9 @@ Właściciel kolekcji komiksów ma je na dysku po angielsku, a swobodniej czyta 
 | ID | Change ID | Outcome (user can …) | Prerequisites | PRD refs | Status |
 | --- | --- | --- | --- | --- | --- |
 | S-01 | read-bubble-text | użytkownik może wskazać plik CBZ i zobaczyć angielski tekst odczytany ze zwykłych dymków, strona po stronie, z widocznym postępem | — | US-01, FR-001, FR-002, NFR (postęp) | done |
-| S-02 | polish-cbz-output | użytkownik może wskazać angielski plik CBZ i dostać obok niego `<tytuł>-PL.cbz` z polskim tekstem w zwykłych dymkach, kompletem stron i nietkniętym oryginałem | S-01 | US-01, FR-003, FR-004, FR-005, NFR (czas przetwarzania, koszt) | proposed |
+| S-02 | polish-cbz-output | użytkownik może wskazać angielski plik CBZ i dostać obok niego `<tytuł>-PL.cbz` z polskim tekstem w zwykłych dymkach, kompletem stron i nietkniętym oryginałem | S-01 | US-01, FR-003, FR-004, FR-005, FR-006, NFR (czas przetwarzania, koszt, raport) | proposed |
 | S-03 | cbr-input | użytkownik może wskazać plik CBR i dostać taki sam polski CBZ jak dla wejścia CBZ | S-02 | US-01, FR-001 | proposed |
-| S-04 | text-fit-and-report | użytkownik może przeczytać polski tekst dopasowany do dymków, a na końcu zobaczyć raport dymków nieodczytanych i takich, w których tekst się nie zmieścił | S-02 | FR-002, FR-004, NFR (raport) | proposed |
+| S-04 | text-fit-and-report | użytkownik może przeczytać polski tekst, który nie dotyka konturów dymków, a za małe litery są zgłaszane według progu ustalonego na prawdziwych stronach | S-02 | FR-004 | proposed |
 | S-05 | pdf-input | użytkownik może wskazać komiks w pliku PDF i dostać polski CBZ z kompletem stron w tej samej kolejności | S-02 | FR-001 | proposed |
 
 ## Baseline
@@ -70,15 +70,15 @@ Brak osobnych prac przygotowawczych. Żadna brakująca warstwa nie blokuje S-01,
 
 - **Outcome:** użytkownik może wskazać angielski plik CBZ i dostać obok niego `<tytuł>-PL.cbz` z polskim tekstem w zwykłych dymkach, kompletem stron i nietkniętym oryginałem
 - **Change ID:** polish-cbz-output
-- **PRD refs:** US-01, FR-003, FR-004, FR-005, NFR (czas przetwarzania, koszt)
+- **PRD refs:** US-01, FR-003, FR-004, FR-005, FR-006, NFR (czas przetwarzania, koszt, raport)
 - **Prerequisites:** S-01
 - **Parallel with:** —
 - **Blockers:** —
 - **Unknowns:**
-  - Jakim sposobem tłumaczyć tekst na naturalny polski? — Owner: użytkownik, w trakcie `/10x-plan`. Block: no.
-  - Jaki jest maksymalny koszt przetłumaczenia zeszytu? Kwotę trzeba ustalić przy planowaniu tego etapu, na podstawie szacunku kosztów, a przed implementacją. — Owner: użytkownik. Block: no.
-  - Co zrobić, gdy `<tytuł>-PL.cbz` już istnieje? — Owner: użytkownik. Block: no.
-- **Risk:** To pierwszy moment, w którym powstaje komiks do czytania; dopasowanie zbyt długiego tekstu dochodzi dopiero w S-04, więc część dymków może tu jeszcze wyglądać źle.
+  - Jakim sposobem tłumaczyć tekst na naturalny polski? — Rozstrzygnięte: lokalnie, modelem Bielik 11B v3.2 przez Ollamę.
+  - Jaki jest maksymalny koszt przetłumaczenia zeszytu? — Rozstrzygnięte: 3 zł; model lokalny nie ma opłat za zeszyt.
+  - Co zrobić, gdy `<tytuł>-PL.cbz` już istnieje? — Rozstrzygnięte: powstaje plik z kolejnym numerem, `<tytuł>-PL (2).cbz`.
+- **Risk:** To pierwszy moment, w którym powstaje komiks do czytania; próg czytelności jest tymczasowy, a litery mogą dotykać konturów do czasu S-04.
 - **Status:** proposed
 
 ### S-03: Komiksy CBR
@@ -94,17 +94,17 @@ Brak osobnych prac przygotowawczych. Żadna brakująca warstwa nie blokuje S-01,
 - **Risk:** Kolekcja to głównie CBR, więc ten etap jako pierwszy otwiera ją bez ręcznego przepakowywania; stoi po S-02, żeby format wejścia nie komplikował głównego przepływu.
 - **Status:** proposed
 
-### S-04: Dopasowanie tekstu i raport
+### S-04: Próg czytelności i kontury
 
-- **Outcome:** użytkownik może przeczytać polski tekst dopasowany do dymków, a na końcu zobaczyć raport dymków nieodczytanych i takich, w których tekst się nie zmieścił
+- **Outcome:** użytkownik może przeczytać polski tekst, który nie dotyka konturów dymków, a za małe litery są zgłaszane według progu ustalonego na prawdziwych stronach
 - **Change ID:** text-fit-and-report
-- **PRD refs:** FR-002, FR-004, NFR (raport)
+- **PRD refs:** FR-004
 - **Prerequisites:** S-02
 - **Parallel with:** S-03, S-05
 - **Blockers:** —
 - **Unknowns:**
   - Jaki najmniejszy rozmiar tekstu jest jeszcze czytelny? — Owner: użytkownik, na podstawie stron z S-02. Block: no.
-- **Risk:** Polski tekst bywa dłuższy od angielskiego; próg czytelności łatwiej ustalić na prawdziwych stronach z S-02 niż z góry.
+- **Risk:** Raport i zmniejszanie fontu działają już od S-02, z tymczasowym progiem 1/140 wysokości strony. W próbie litery dotykały konturu w 33 z 224 dymków.
 - **Status:** proposed
 
 ### S-05: Komiksy PDF
@@ -126,17 +126,16 @@ Brak osobnych prac przygotowawczych. Żadna brakująca warstwa nie blokuje S-01,
 | S-01 | read-bubble-text | Odczyt angielskiego tekstu z dymków w pliku CBZ | yes | Uruchom `/10x-plan read-bubble-text` |
 | S-02 | polish-cbz-output | Tłumaczenie komiksu CBZ na polski i zapis nowego pliku | no | Czeka na S-01 |
 | S-03 | cbr-input | Obsługa plików CBR na wejściu | no | Czeka na S-02 |
-| S-04 | text-fit-and-report | Dopasowanie tekstu do dymków i raport problemów | no | Czeka na S-02 |
+| S-04 | text-fit-and-report | Próg czytelności i tekst niedotykający konturów | no | Czeka na S-02 |
 | S-05 | pdf-input | Obsługa plików PDF na wejściu | no | Czeka na S-02 |
 
 ## Open Roadmap Questions
 
-1. **Jaki jest maksymalny dopuszczalny koszt przetłumaczenia jednego zeszytu (kwota w zł)?** — Owner: użytkownik. Block: niczego teraz; do ustalenia przed implementacją S-02. Odczyt tekstu (S-01) jest lokalny i darmowy.
-2. **Czy tekst komiksu może być wysyłany do zewnętrznej usługi w celu tłumaczenia?** PRD mówi, że aplikacja działa lokalnie, a notatki wspominają o LLM. Odczyt (S-01) jest lokalny, więc pytanie dotyczy już tylko tłumaczenia. — Owner: użytkownik. Block: niczego teraz; odpowiedź wpływa na wybór sposobu tłumaczenia (S-02).
+1. **Jaki jest maksymalny dopuszczalny koszt przetłumaczenia jednego zeszytu?** — Rozstrzygnięte: 3 zł; odczyt i tłumaczenie są lokalne i darmowe.
+2. **Czy tekst komiksu może być wysyłany do zewnętrznej usługi w celu tłumaczenia?** — Rozstrzygnięte: nie; tłumaczy lokalny model.
 
 ## Parked
 
-- **Font w stylu komiksowym (FR-006)** — nie jest konieczny (nice-to-have), a celem jest prostota. Pełny zestaw polskich znaków obowiązuje już od S-02.
 - **GitHub Actions** — zapisane w `tech-stack.md`, ale PRD tego nie wymaga; wraca, gdy będą testy do uruchamiania.
 - **Ręczna korekta i podgląd tłumaczeń** — PRD §Non-Goals.
 - **Wiele plików naraz oraz spójność imion i terminów między zeszytami** — PRD §Non-Goals.

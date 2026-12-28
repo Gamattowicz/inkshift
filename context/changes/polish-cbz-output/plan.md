@@ -311,13 +311,13 @@ Odczyt zeszytu zajął w próbie ok. 53 s, tłumaczenie 118–141 s, a zapis Web
 
 #### Automated
 
-- [ ] 3.1 Wszystkie testy przechodzą: `uv run pytest`
-- [ ] 3.2 Sprawdzanie typów przechodzi: `uv run mypy src`
-- [ ] 3.3 Brak pliku kończy się kodem 2 i czytelnym komunikatem: `uv run inkshift nie-ma.cbz`
+- [x] 3.1 Wszystkie testy przechodzą: `uv run pytest`
+- [x] 3.2 Sprawdzanie typów przechodzi: `uv run mypy src`
+- [x] 3.3 Brak pliku kończy się kodem 2 i czytelnym komunikatem: `uv run inkshift nie-ma.cbz`
 
 #### Manual
 
-- [ ] 3.4 Nowy CBZ otwiera się w czytniku użytkownika, ma komplet stron w tej samej kolejności, a oryginał ma tę samą sumę SHA-256 co przedtem
-- [ ] 3.5 Co najmniej 9 z 10 dymków ma poprawne i naturalne tłumaczenie
-- [ ] 3.6 Postęp jest stale widoczny, a zeszyt kończy się w mniej niż 15 minut
-- [ ] 3.7 Ponowne uruchomienie tworzy `<tytuł>-PL (2).cbz` i nie zmienia pierwszego wyniku
+- [x] 3.4 Nowy CBZ otwiera się w czytniku użytkownika, ma komplet stron w tej samej kolejności, a oryginał ma tę samą sumę SHA-256 co przedtem
+- [x] 3.5 Co najmniej 9 z 10 dymków ma poprawne i naturalne tłumaczenie
+- [x] 3.6 Postęp jest stale widoczny, a zeszyt kończy się w mniej niż 15 minut
+- [x] 3.7 Ponowne uruchomienie tworzy `<tytuł>-PL (2).cbz` i nie zmienia pierwszego wyniku

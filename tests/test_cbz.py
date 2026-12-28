@@ -9,9 +9,9 @@ from inkshift import cbz
 from inkshift.cbz import CbzError, check_writable, encode_page, iter_pages, save_comic
 
 
-def png() -> bytes:
+def png(size: tuple[int, int] = (64, 64)) -> bytes:
     buffer = BytesIO()
-    Image.effect_noise((64, 64), 50).save(buffer, "PNG")
+    Image.effect_noise(size, 50).save(buffer, "PNG")
     return buffer.getvalue()
 
 

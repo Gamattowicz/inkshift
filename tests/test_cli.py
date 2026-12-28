@@ -1,3 +1,4 @@
+from collections.abc import Sequence
 from pathlib import Path
 
 import pytest
@@ -5,19 +6,30 @@ from PIL import Image
 
 import inkshift
 from inkshift.bubbles import Bubble
+from inkshift.cbz import iter_pages
+from inkshift.translate import TranslatorError
 from test_cbz import make_cbz, png
 
-BOX = (0, 0, 10, 10)
+POLISH = {"HELLO": "Cześć", "W0RLD": "świecie", "TINY": "bardzo długi tekst " * 30, "PETER": ""}
 
 
 class FakeReader:
+    texts = [("HELLO", 0.99)]
+
     def read(self, image: Image.Image) -> list[Bubble]:
-        return [Bubble(BOX, "HELLO", 0.99), Bubble(BOX, "W0RLD", 0.5), Bubble(BOX, "", 0.0)]
+        return [Bubble((2, 2 + 12 * i, 60, 12 + 12 * i), *text) for i, text in enumerate(self.texts)]
+
+
+class FakeTranslator:
+    def translate(self, texts: Sequence[str]) -> list[str]:
+        assert all(texts)
+        return [POLISH[text] for text in texts]
 
 
 @pytest.fixture(autouse=True)
-def fake_reader(monkeypatch: pytest.MonkeyPatch) -> None:
+def fake_models(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(inkshift, "BubbleReader", FakeReader)
+    monkeypatch.setattr(inkshift, "Translator", FakeTranslator)
 
 
 def run(path: Path, monkeypatch: pytest.MonkeyPatch) -> int:
@@ -25,18 +37,46 @@ def run(path: Path, monkeypatch: pytest.MonkeyPatch) -> int:
     return inkshift.main()
 
 
-def test_prints_bubbles_and_summary(
+def test_makes_a_polish_comic(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     comic = make_cbz(tmp_path / "a.cbz", {"1.png": png(), "2.png": png()})
+    before = comic.read_bytes()
 
     assert run(comic, monkeypatch) == 0
 
+    result = tmp_path / "a-PL.cbz"
+    assert [page.name for page in iter_pages(result)] == ["1.webp", "2.webp"]
+    assert comic.read_bytes() == before
     out, err = capsys.readouterr()
-    assert "Strona 2/2\n  1. HELLO\n  2. (?) W0RLD\n  3. [nieodczytany]\n" in out
-    assert "Liczba dymków: 6\nNiepewne: 2\n  - strona 1, dymek 2\n  - strona 2, dymek 2\n" in out
-    assert "Nieodczytane: 2\n  - strona 1, dymek 3\n" in out
+    assert f"Strona 2/2\n\nGotowe: {result}\nLiczba dymków: 2\n" in out
     assert err == "Strona 1/2\nStrona 2/2\n"
+
+
+def test_every_problem_is_reported(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setattr(FakeReader, "texts", [("", 0.0), ("PETER", 0.99), ("W0RLD", 0.5), ("TINY", 0.99)])
+
+    # Tall enough for the legibility limit to be above the smallest possible font.
+    assert run(make_cbz(tmp_path / "a.cbz", {"1.png": png((64, 840))}), monkeypatch) == 0
+
+    out = capsys.readouterr().out
+    for title, place in (
+        ("Nieodczytane", "strona 1, dymek 1"),
+        ("Nieprzetłumaczone", "strona 1, dymek 2: PETER"),
+        ("Niepewny odczyt", "strona 1, dymek 3: W0RLD -> świecie"),
+        ("Bardzo mały tekst", "strona 1, dymek 4"),
+    ):
+        assert out.split(title)[1].splitlines()[:2][-1] == f"  - {place}"
+        assert out.split(title)[1].splitlines()[0].endswith(": 1")
+
+
+def test_page_without_translation_is_copied(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(FakeReader, "texts", [("PETER", 0.99)])
+
+    assert run(make_cbz(tmp_path / "a.cbz", {"1.png": png()}), monkeypatch) == 0
+    assert [page.name for page in iter_pages(tmp_path / "a-PL.cbz")] == ["1.png"]
 
 
 def test_damaged_page_is_reported(
@@ -46,11 +86,35 @@ def test_damaged_page_is_reported(
 
     assert run(comic, monkeypatch) == 1
 
-    out = capsys.readouterr().out
-    assert "Strona 3/3\n  1. HELLO" in out
-    assert "Uszkodzone strony: 1\n  - strona 2 (2.png)\n" in out
+    assert "Uszkodzone strony: 1\n  - strona 2 (2.png)\n" in capsys.readouterr().out
+    assert [page.name for page in iter_pages(tmp_path / "a-PL.cbz")] == ["1.webp", "2.png", "3.webp"]
+
+
+def test_nothing_is_saved_when_no_page_can_be_read(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    comic = make_cbz(tmp_path / "a.cbz", {"1.png": b"x"})
+
+    assert run(comic, monkeypatch) == 2
+    assert "Żadnej strony" in capsys.readouterr().err
+    assert list(tmp_path.iterdir()) == [comic]
 
 
 def test_missing_file(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
     assert run(tmp_path / "nie-ma.cbz", monkeypatch) == 2
     assert "Nie znaleziono pliku" in capsys.readouterr().err
+
+
+def test_translator_problem_saves_nothing(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    def unavailable() -> None:
+        raise TranslatorError("ollama pull")
+
+    monkeypatch.setattr(inkshift, "Translator", unavailable)
+    comic = make_cbz(tmp_path / "a.cbz", {"1.png": png()})
+
+    assert run(comic, monkeypatch) == 2
+    out, err = capsys.readouterr()
+    assert (out, err) == ("", "ollama pull\n")
+    assert list(tmp_path.iterdir()) == [comic]

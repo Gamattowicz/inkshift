@@ -1,45 +1,68 @@
 import argparse
 import sys
+from itertools import chain
 from pathlib import Path
 
 from inkshift.bubbles import BubbleReader, ModelError
-from inkshift.cbz import CbzError, iter_pages
+from inkshift.cbz import CbzError, check_writable, encode_page, iter_pages, save_comic
+from inkshift.paint import paint_page
+from inkshift.translate import Translator, TranslatorError
 
 
-def _read_comic(path: Path) -> int:
-    reader: BubbleReader | None = None
+def _translate_comic(path: Path) -> int:
+    pages = iter_pages(path)
+    first = next(pages)  # a wrong path is reported before anything else
+    check_writable(path)
+    translator = Translator()
+    reader = BubbleReader()
+
+    edited: dict[str, tuple[str, bytes]] = {}
     total = 0
-    uncertain: list[str] = []
     unread: list[str] = []
+    untranslated: list[str] = []
+    uncertain: list[str] = []
+    small: list[str] = []
     damaged: list[str] = []
 
-    for page in iter_pages(path):
+    for page in chain([first], pages):
         header = f"Strona {page.number}/{page.total}"
         print(header, flush=True)
         if not sys.stdout.isatty():
             print(header, file=sys.stderr, flush=True)
         if page.image is None:
-            print("  [strona uszkodzona, pominięta]")
             damaged.append(f"strona {page.number} ({page.name})")
             continue
 
-        reader = reader or BubbleReader()
-        for number, bubble in enumerate(reader.read(page.image), start=1):
-            total += 1
+        bubbles = reader.read(page.image)
+        total += len(bubbles)
+        translations = iter(translator.translate([bubble.text for bubble in bubbles if bubble.text]))
+        # Unread bubbles keep their place, so the numbers in the report match the page.
+        texts = [(bubble, next(translations) if bubble.text else "") for bubble in bubbles]
+        painted, too_small = paint_page(page.image, texts)
+        if any(polish for _, polish in texts):
+            edited[page.name] = encode_page(painted)
+
+        for number, (bubble, polish) in enumerate(texts, start=1):
             place = f"strona {page.number}, dymek {number}"
             if not bubble.text:
                 unread.append(place)
-                print(f"  {number}. [nieodczytany]")
+            elif not polish:
+                untranslated.append(f"{place}: {bubble.text}")
             elif bubble.uncertain:
-                uncertain.append(place)
-                print(f"  {number}. (?) {bubble.text}")
-            else:
-                print(f"  {number}. {bubble.text}")
+                uncertain.append(f"{place}: {bubble.text} -> {polish}")
+            if bubble in too_small:
+                small.append(place)
 
-    print(f"\nPodsumowanie\nLiczba dymków: {total}")
+    if len(damaged) == first.total:
+        raise CbzError(f"Żadnej strony nie dało się odczytać: {path}")
+    result = save_comic(path, edited)
+
+    print(f"\nGotowe: {result}\nLiczba dymków: {total}")
     for title, places in (
-        ("Niepewne", uncertain),
-        ("Nieodczytane", unread),
+        ("Nieodczytane, zostały po angielsku", unread),
+        ("Nieprzetłumaczone, zostały po angielsku (często to same nazwy)", untranslated),
+        ("Niepewny odczyt, przetłumaczone, ale warto sprawdzić", uncertain),
+        ("Bardzo mały tekst", small),
         ("Uszkodzone strony", damaged),
     ):
         print(f"{title}: {len(places)}")
@@ -50,12 +73,12 @@ def _read_comic(path: Path) -> int:
 
 def main() -> int:
     parser = argparse.ArgumentParser(
-        prog="inkshift", description="Wypisuje angielski tekst z dymków komiksu, strona po stronie."
+        prog="inkshift", description="Tłumaczy dymki angielskiego komiksu i zapisuje obok polską wersję w CBZ."
     )
     parser.add_argument("plik", type=Path, help="ścieżka do komiksu w formacie CBZ")
     path: Path = parser.parse_args().plik
     try:
-        return _read_comic(path)
-    except (CbzError, ModelError) as error:
+        return _translate_comic(path)
+    except (CbzError, ModelError, TranslatorError) as error:
         print(error, file=sys.stderr)
         return 2

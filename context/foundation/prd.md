@@ -60,11 +60,11 @@ MVP flow:
   > Socrates: Kontrargument rozważony: „pliki w kolekcji mają różne formaty; samo CBR/CBZ nie wystarczy”. Rozstrzygnięcie: v1 obsługuje na wejściu CBR, CBZ i PDF.
 - FR-002: Aplikacja odczytuje angielski tekst ze zwykłych dymków na każdej stronie (ramki narratora są traktowane jak zwykłe dymki); dymek, którego nie odczyta, zostaje po angielsku i jest zgłoszony w raporcie. Priority: must-have
   > Socrates: Rozważone kontrargumenty (zawodny odczyt liternictwa komiksowego; kolejność dymków). Rozstrzygnięcie: brak kontrargumentu — zostaje bez zmian.
-- FR-003: Aplikacja tłumaczy odczytany tekst na polski. Priority: must-have
+- FR-003: Aplikacja tłumaczy odczytany tekst na polski; przekleństwa zachowują siłę oryginału, bez cenzury i łagodzenia. Priority: must-have
   > Socrates: Rozważone kontrargumenty (utrata kontekstu przy tłumaczeniu dymek po dymku; polski tekst dłuższy od angielskiego). Rozstrzygnięcie: brak kontrargumentu — zostaje bez zmian.
-- FR-004: Aplikacja zamalowuje oryginalny tekst w dymku i wpisuje w to miejsce polskie tłumaczenie; gdy tekst się nie mieści, zmniejsza font nie poniżej czytelnego minimum i wtedy zgłasza taki dymek. Priority: must-have
-  > Socrates: Kontrargumenty uznane: „zamalowanie zniszczy dymki z tłem” oraz „tekst się nie zmieści”. Rozstrzygnięcie: w v1 użytkownik akceptuje gorszy wygląd dymków z tłem; za długi tekst zmniejsza font do czytelnego minimum, poniżej którego aplikacja zgłasza dymek.
-- FR-005: Aplikacja zapisuje wynik jako nowy plik CBZ obok oryginału, o nazwie `<tytuł>-PL.cbz`, nie naruszając oryginału. Priority: must-have
+- FR-004: Aplikacja zamalowuje oryginalny tekst w dymku i wpisuje w to miejsce polskie tłumaczenie; gdy tekst się nie mieści, zmniejsza font, a gdy zejdzie poniżej czytelnego minimum, zmniejsza go dalej, aż tekst się zmieści, i zgłasza taki dymek. Priority: must-have
+  > Socrates: Kontrargumenty uznane: „zamalowanie zniszczy dymki z tłem” oraz „tekst się nie zmieści”. Rozstrzygnięcie: w v1 użytkownik akceptuje gorszy wygląd dymków z tłem; za długi tekst zmniejsza font, a dymek z fontem poniżej czytelnego minimum jest zgłaszany.
+- FR-005: Aplikacja zapisuje wynik jako nowy plik CBZ obok oryginału, o nazwie `<tytuł>-PL.cbz`, nie naruszając oryginału; gdy taki plik już istnieje, dodaje kolejny numer: `<tytuł>-PL (2).cbz`. Priority: must-have
   > Socrates: Rozważone kontrargumenty (mieszane formaty w kolekcji; konflikt nazw przy ponownym uruchomieniu). Rozstrzygnięcie: brak kontrargumentu — zostaje bez zmian.
 - FR-006: Polski tekst jest złożony fontem w stylu komiksowym, który ma pełny zestaw polskich znaków. Priority: nice-to-have
   > Socrates: Kontrargument uznany: „wiele fontów komiksowych nie ma polskich znaków”. Rozstrzygnięcie: font musi mieć pełny zestaw polskich znaków.
@@ -74,9 +74,7 @@ MVP flow:
 - Przetłumaczenie typowego zeszytu (~25 stron) trwa nie dłużej niż 15 minut.
 - Podczas przetwarzania użytkownik stale widzi postęp (która strona jest przetwarzana, np. 12/25).
 - Po zakończeniu użytkownik widzi raport dymków zgłoszonych przez aplikację (np. tekst nie zmieścił się powyżej czytelnego minimum fontu albo dymek nie został odczytany).
-- Koszt przetłumaczenia jednego zeszytu nie przekracza ustalonej kwoty — kwota nieustalona (do Open Questions).
-
-# TODO: maksymalny koszt przetłumaczenia jednego zeszytu — see Open Questions
+- Koszt przetłumaczenia jednego zeszytu nie przekracza 3 zł.
 
 ## Business Logic
 
@@ -97,4 +95,4 @@ Jeden użytkownik; bez logowania i bez ról; aplikacja działa lokalnie na kompu
 
 ## Open Questions
 
-1. Jaki jest maksymalny dopuszczalny koszt przetłumaczenia jednego zeszytu (kwota w zł)? — użytkownik: „nie wiem”. Właściciel: użytkownik.
+1. Jaki jest maksymalny dopuszczalny koszt przetłumaczenia jednego zeszytu? — Rozstrzygnięte 2026-12-27: 3 zł. Lokalny model nie ma opłat za zeszyt.

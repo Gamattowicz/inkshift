@@ -1,13 +1,14 @@
 # inkshift
 
-Lokalne narzędzie wiersza poleceń, które docelowo zamieni angielski komiks w polski plik CBZ. Na razie odczytuje angielski tekst z dymków i ramek narratora w pliku CBZ i wypisuje go strona po stronie.
+Lokalne narzędzie wiersza poleceń, które zamienia angielski komiks CBZ w polski. Odczytuje tekst dymków i ramek narratora, tłumaczy go modelem działającym na Twoim komputerze i zapisuje obok nowy plik `<tytuł>-PL.cbz`.
 
 ## Instalacja
 
-Potrzebny jest [uv](https://docs.astral.sh/uv/).
+Potrzebne są [uv](https://docs.astral.sh/uv/) i [Ollama](https://ollama.com). Model do tłumaczenia zajmuje ok. 12 GB na dysku i działa najszybciej na karcie graficznej z 16 GB pamięci.
 
 ```
 uv sync
+ollama pull SpeakLeash/bielik-11b-v3.2-instruct:Q8_0
 ```
 
 ## Użycie
@@ -16,13 +17,26 @@ uv sync
 uv run inkshift "ścieżka/do/komiksu.cbz"
 ```
 
-- `(?)` oznacza niepewny odczyt, a `[nieodczytany]` dymek, z którego nie udało się odczytać tekstu. Na końcu jest podsumowanie z numerami stron.
-- Oryginalny plik nie jest zmieniany, a strony komiksu nie opuszczają komputera.
-- Kody wyjścia: 0 = wszystkie strony przetworzone, 1 = pominięto uszkodzone strony, 2 = nie udało się zacząć.
+- Oryginalny plik nie jest zmieniany, a strony i tekst komiksu nie opuszczają komputera.
+- Istniejący plik nigdy nie jest nadpisywany: kolejny wynik to `<tytuł>-PL (2).cbz`, potem `(3)` itd.
+- Zmienione strony są zapisane jako bezstratny WebP, więc nowy plik jest większy od oryginału. Pozostałe strony są skopiowane bez zmian. Strona, której nie da się wyjąć z archiwum, zostaje zastąpiona pustą.
+- Tekst leżący prosto na rysunku i onomatopeje zostają po angielsku i nie ma ich w raporcie.
 
-Pierwsze uruchomienie pobiera model (ok. 170 MB) do `~/.cache/inkshift/`. Potem internet nie jest potrzebny.
+Na końcu jest raport z numerami stron i dymków:
 
-## Modele
+- **Nieodczytane:** zostały po angielsku.
+- **Nieprzetłumaczone:** model oddał ten sam tekst albo żaden, więc zostały po angielsku. Często to same imiona i nazwy.
+- **Niepewny odczyt:** przetłumaczone, ale angielski tekst mógł być źle odczytany.
+- **Bardzo mały tekst:** polski tekst zmieścił się dopiero poniżej progu czytelności.
+- **Uszkodzone strony:** nie dało się ich odczytać.
+
+Kody wyjścia: 0 = plik powstał, 1 = plik powstał, ale są uszkodzone strony, 2 = plik nie powstał.
+
+Pierwsze uruchomienie pobiera model do wykrywania dymków (ok. 170 MB) do `~/.cache/inkshift/`. Potem internet nie jest potrzebny.
+
+## Modele i font
 
 - Wykrywanie dymków: [ogkalu/comic-text-and-bubble-detector](https://huggingface.co/ogkalu/comic-text-and-bubble-detector), licencja Apache 2.0.
 - Odczyt tekstu: [RapidOCR](https://github.com/RapidAI/RapidOCR), modele są w paczce.
+- Tłumaczenie: [Bielik 11B v3.2](https://huggingface.co/speakleash/Bielik-11B-v3.2-Instruct), licencja Apache 2.0.
+- Font: [Comic Neue Bold](https://github.com/google/fonts/tree/main/ofl/comicneue), licencja SIL OFL 1.1 (`src/inkshift/ComicNeue-OFL.txt`).
