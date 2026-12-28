@@ -35,7 +35,7 @@ Właściciel kolekcji komiksów ma je na dysku po angielsku, a swobodniej czyta 
 | S-04 | text-fit-and-report | użytkownik może przeczytać polski tekst, który nie dotyka konturów dymków, a za małe litery są zgłaszane według progu ustalonego na prawdziwych stronach | S-02 | FR-004 | done |
 | S-05 | pdf-input | użytkownik może wskazać komiks w pliku PDF i dostać polski CBZ z kompletem stron w tej samej kolejności | S-02 | FR-001 | proposed |
 | S-06 | web-reader | użytkownik może otworzyć w przeglądarce komiks z listy i jednym przyciskiem przełączać stronę między polską wersją a oryginałem | S-02 | US-02, FR-007, FR-008 | done |
-| S-07 | web-translate | użytkownik może w przeglądarce uruchomić tłumaczenie komiksu, widzieć postęp i przejść z raportu do strony | S-06 | FR-009, NFR (postęp, raport) | planned |
+| S-07 | web-translate | użytkownik może w przeglądarce uruchomić tłumaczenie komiksu, widzieć postęp i przejść z raportu do strony | S-06 | FR-009, NFR (postęp, raport) | done |
 
 Ustalona kolejność dalszych prac (2026-12-28): po S-06 najpierw S-07. S-03 i S-05 nie mają jeszcze ustalonej kolejności.
 
@@ -145,7 +145,7 @@ Brak osobnych prac przygotowawczych. Żadna brakująca warstwa nie blokuje S-01,
 - **Blockers:** —
 - **Unknowns:** —
 - **Risk:** Tłumaczenie i wypisywanie raportu są dziś w jednej funkcji (`src/inkshift/__init__.py`); trzeba je rozdzielić bez zmiany działania komendy.
-- **Status:** planned
+- **Status:** done
 
 ## Backlog Handoff
 
@@ -179,3 +179,4 @@ Brak osobnych prac przygotowawczych. Żadna brakująca warstwa nie blokuje S-01,
 - **S-02: użytkownik może wskazać angielski plik CBZ i dostać obok niego `<tytuł>-PL.cbz` z polskim tekstem w zwykłych dymkach, kompletem stron i nietkniętym oryginałem** — Archived 2026-12-28 → `context/archive/2026-12-26-polish-cbz-output/`. Lesson: —.
 - **S-04: użytkownik może przeczytać polski tekst, który nie dotyka konturów dymków, a za małe litery są zgłaszane według progu ustalonego na prawdziwych stronach** — Archived 2026-12-28 → `context/archive/2026-12-28-text-fit-and-report/`. Lesson: —.
 - **S-06: użytkownik może otworzyć w przeglądarce komiks z listy i jednym przyciskiem przełączać stronę między polską wersją a oryginałem** — Archived 2026-12-28 → `context/archive/2026-12-28-web-reader/`. Lesson: —.
+- **S-07: użytkownik może w przeglądarce uruchomić tłumaczenie komiksu, widzieć postęp i przejść z raportu do strony** — Archived 2026-12-28 → `context/archive/2026-12-28-web-translate/`. Lesson: —.

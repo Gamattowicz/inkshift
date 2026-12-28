@@ -1,10 +1,10 @@
 ---
 change_id: web-translate
 title: Tłumaczenie z przeglądarki z postępem i raportem
-status: impl_reviewed
+status: archived
 created: 2026-12-28
 updated: 2026-12-28
-archived_at: null
+archived_at: 2026-12-28T19:34:24Z
 ---
 
 ## Notes
