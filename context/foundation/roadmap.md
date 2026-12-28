@@ -3,7 +3,7 @@ project: inkshift
 version: 1
 status: draft
 created: 2026-12-26
-updated: 2026-12-27
+updated: 2026-12-28
 prd_version: 1
 main_goal: low-complexity
 top_blocker: decisions
@@ -30,7 +30,7 @@ Właściciel kolekcji komiksów ma je na dysku po angielsku, a swobodniej czyta 
 | ID | Change ID | Outcome (user can …) | Prerequisites | PRD refs | Status |
 | --- | --- | --- | --- | --- | --- |
 | S-01 | read-bubble-text | użytkownik może wskazać plik CBZ i zobaczyć angielski tekst odczytany ze zwykłych dymków, strona po stronie, z widocznym postępem | — | US-01, FR-001, FR-002, NFR (postęp) | done |
-| S-02 | polish-cbz-output | użytkownik może wskazać angielski plik CBZ i dostać obok niego `<tytuł>-PL.cbz` z polskim tekstem w zwykłych dymkach, kompletem stron i nietkniętym oryginałem | S-01 | US-01, FR-003, FR-004, FR-005, FR-006, NFR (czas przetwarzania, koszt, raport) | proposed |
+| S-02 | polish-cbz-output | użytkownik może wskazać angielski plik CBZ i dostać obok niego `<tytuł>-PL.cbz` z polskim tekstem w zwykłych dymkach, kompletem stron i nietkniętym oryginałem | S-01 | US-01, FR-003, FR-004, FR-005, FR-006, NFR (czas przetwarzania, koszt, raport) | done |
 | S-03 | cbr-input | użytkownik może wskazać plik CBR i dostać taki sam polski CBZ jak dla wejścia CBZ | S-02 | US-01, FR-001 | proposed |
 | S-04 | text-fit-and-report | użytkownik może przeczytać polski tekst, który nie dotyka konturów dymków, a za małe litery są zgłaszane według progu ustalonego na prawdziwych stronach | S-02 | FR-004 | proposed |
 | S-05 | pdf-input | użytkownik może wskazać komiks w pliku PDF i dostać polski CBZ z kompletem stron w tej samej kolejności | S-02 | FR-001 | proposed |
@@ -79,7 +79,7 @@ Brak osobnych prac przygotowawczych. Żadna brakująca warstwa nie blokuje S-01,
   - Jaki jest maksymalny koszt przetłumaczenia zeszytu? — Rozstrzygnięte: 3 zł; model lokalny nie ma opłat za zeszyt.
   - Co zrobić, gdy `<tytuł>-PL.cbz` już istnieje? — Rozstrzygnięte: powstaje plik z kolejnym numerem, `<tytuł>-PL (2).cbz`.
 - **Risk:** To pierwszy moment, w którym powstaje komiks do czytania; próg czytelności jest tymczasowy, a litery mogą dotykać konturów do czasu S-04.
-- **Status:** proposed
+- **Status:** done
 
 ### S-03: Komiksy CBR
 
@@ -145,3 +145,4 @@ Brak osobnych prac przygotowawczych. Żadna brakująca warstwa nie blokuje S-01,
 ## Done
 
 - **S-01: użytkownik może wskazać plik CBZ i zobaczyć angielski tekst odczytany ze zwykłych dymków, strona po stronie, z widocznym postępem** — Archived 2026-12-26 → `context/archive/2026-12-26-read-bubble-text/`. Lesson: —.
+- **S-02: użytkownik może wskazać angielski plik CBZ i dostać obok niego `<tytuł>-PL.cbz` z polskim tekstem w zwykłych dymkach, kompletem stron i nietkniętym oryginałem** — Archived 2026-12-28 → `context/archive/2026-12-26-polish-cbz-output/`. Lesson: —.
