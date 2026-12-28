@@ -151,10 +151,10 @@ Brak osobnych prac przygotowawczych. Żadna brakująca warstwa nie blokuje S-01,
 
 | Roadmap ID | Change ID | Suggested issue title | Ready for `/10x-plan` | Notes |
 | --- | --- | --- | --- | --- |
-| S-01 | read-bubble-text | Odczyt angielskiego tekstu z dymków w pliku CBZ | yes | Uruchom `/10x-plan read-bubble-text` |
-| S-02 | polish-cbz-output | Tłumaczenie komiksu CBZ na polski i zapis nowego pliku | no | Czeka na S-01 |
+| S-01 | read-bubble-text | Odczyt angielskiego tekstu z dymków w pliku CBZ | yes | Zrobione |
+| S-02 | polish-cbz-output | Tłumaczenie komiksu CBZ na polski i zapis nowego pliku | yes | Zrobione |
 | S-03 | cbr-input | Obsługa plików CBR na wejściu | no | Czeka na S-02 |
-| S-04 | text-fit-and-report | Próg czytelności i tekst niedotykający konturów | no | Czeka na S-02 |
+| S-04 | text-fit-and-report | Próg czytelności i tekst niedotykający konturów | yes | Zrobione |
 | S-05 | pdf-input | Obsługa plików PDF na wejściu | no | Czeka na S-02 |
 | S-06 | web-reader | Czytnik w przeglądarce z przełącznikiem PL/EN | yes | Zrobione |
 | S-07 | web-translate | Tłumaczenie z przeglądarki z postępem i raportem | yes | Zrobione |
