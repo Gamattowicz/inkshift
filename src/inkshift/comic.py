@@ -81,11 +81,13 @@ def _finding(raw: Any) -> Finding:
     return finding
 
 
-def translate_comic(path: Path, on_page: Callable[[int, int], None]) -> tuple[Path, Report]:
+def translate_comic(
+    path: Path, on_page: Callable[[int, int], None], on_save: Callable[[], None] = lambda: None
+) -> tuple[Path, Report]:
     """Save the Polish version next to the comic; return its path and the report, which is also saved inside.
 
-    `on_page` gets the page number and the number of pages before each page.
-    An exception raised there stops the work, and no file is created.
+    `on_page` gets the page number and the number of pages before each page; `on_save` is called before saving.
+    An exception raised in either stops the work, and no file is created.
     """
     pages = iter_pages(path)
     first = next(pages)  # a wrong path is reported before anything else
@@ -134,4 +136,5 @@ def translate_comic(path: Path, on_page: Callable[[int, int], None]) -> tuple[Pa
         if len(numbers) > 1:
             edited.pop(name, None)
             findings += [Finding("repeated", number, detail=name) for number in numbers]
+    on_save()
     return save_comic(path, edited, report.to_json()), report

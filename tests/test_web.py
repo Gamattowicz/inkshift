@@ -1,9 +1,10 @@
 import json
 import os
 from collections.abc import Iterator
+from concurrent.futures import ThreadPoolExecutor
 from io import BytesIO
 from pathlib import Path
-from threading import Thread
+from threading import Event, Thread
 from typing import Any
 from urllib.error import HTTPError
 from urllib.parse import urlencode
@@ -12,8 +13,13 @@ from urllib.request import Request, urlopen
 import pytest
 from PIL import Image
 
-from inkshift.web import ReaderServer, list_comics, page_views
+from inkshift.bubbles import Bubble
+from inkshift.translate import TranslatorError
+from inkshift.web import MAX_BODY, ReaderServer, list_comics, page_views
 from test_cbz import make_cbz, png
+from test_cli import FakeReader, fake_models
+
+__all__ = ["fake_models"]  # an autouse fixture: no test here needs the real models
 
 TALL, WIDE = (2, 3), (4, 3)
 
@@ -23,7 +29,7 @@ def server(tmp_path: Path) -> Iterator[ReaderServer]:
     folder = tmp_path / "komiksy"
     folder.mkdir()
     with ReaderServer(folder, 0) as server:
-        thread = Thread(target=server.serve_forever)
+        thread = Thread(target=server.serve_forever, args=(0.01,))
         thread.start()
         yield server
         server.shutdown()
@@ -99,6 +105,7 @@ def test_both_versions_of_a_page_are_served_unchanged(server: ReaderServer) -> N
         "views": [[1], [2, 3]],
         "versions": ["pl", "en"],
         "problem": "",
+        "report": False,
     }
     for language, pages in (("en", english), ("pl", polish)):
         for number, data in enumerate(pages, start=1):
@@ -162,3 +169,146 @@ def test_wrong_requests(server: ReaderServer) -> None:
     assert get(server, "/page", **page | {"lang": "pl"})[0] == 404
     assert get(server, "/page", **page | {"number": "x"})[0] == 400
     assert get(server, "/page", path="a.cbz")[0] == 400
+
+
+def post(
+    server: ReaderServer, path: str, content: object, content_type: str = "application/json", host: str | None = None
+) -> int:
+    headers = {"Content-Type": content_type} | ({"Host": host} if host else {})
+    data = content if isinstance(content, bytes) else json.dumps(content).encode()
+    try:
+        with urlopen(Request(f"http://127.0.0.1:{server.server_port}{path}", data, headers)) as response:
+            status: int = response.status
+            return status
+    except HTTPError as error:
+        with error:
+            return error.code
+
+
+def finished_job(server: ReaderServer) -> Any:
+    assert server.job is not None
+    server.job.wait()
+    return get_json(server, "/api/job")
+
+
+class Gate:
+    """Holds the fake reader on a page until the test lets it go."""
+
+    def __init__(self) -> None:
+        self.entered, self.opened = Event(), Event()
+
+
+@pytest.fixture
+def gate(monkeypatch: pytest.MonkeyPatch) -> Iterator[Gate]:
+    gate = Gate()
+
+    class HeldReader(FakeReader):
+        def read(self, image: Image.Image) -> list[Bubble]:
+            gate.entered.set()
+            assert gate.opened.wait(10)
+            return super().read(image)
+
+    monkeypatch.setattr("inkshift.comic.BubbleReader", HeldReader)
+    yield gate
+    gate.opened.set()
+
+
+def test_translation_runs_in_the_background(
+    server: ReaderServer, gate: Gate, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(FakeReader, "texts", [("HELLO", 0.99), ("PETER", 0.99)])
+    blank = BytesIO()  # on random noise the text sometimes touches a dark spot, which adds a finding
+    Image.new("RGB", (64, 64), "white").save(blank, "PNG")
+    comic = make_cbz(server.folder / "a.cbz", {"1.png": blank.getvalue(), "2.png": b"x"})
+    other = make_cbz(server.folder / "b.cbz", {"1.png": png()})
+    before = comic.read_bytes()
+    assert get_json(server, "/api/job") == {"state": "idle"}
+
+    assert post(server, "/api/translate", {"path": "a.cbz"}) == 202
+    assert gate.entered.wait(10)
+
+    job = get_json(server, "/api/job")
+    assert (job["state"], job["path"], job["title"], job["page"], job["pages"]) == ("running", "a.cbz", "a", 1, 2)
+    assert post(server, "/api/translate", {"path": "b.cbz"}) == 409
+    assert get(server, "/page", path="b.cbz", lang="en", number=1)[0] == 200
+    gate.opened.set()
+    job = finished_job(server)
+    assert (job["state"], job["findings"], job["error"]) == ("done", 2, "")
+
+    assert sorted(path.name for path in server.folder.iterdir()) == ["a-PL.cbz", "a.cbz", other.name]
+    assert comic.read_bytes() == before
+    assert get_json(server, "/api/comic", path="a.cbz")["report"] is True
+    report = get_json(server, "/api/report", path="a.cbz")
+    assert report["total"] == 2
+    assert [group["title"].split(",")[0] for group in report["groups"]] == ["Nieprzetłumaczone", "Uszkodzone strony"]
+    [finding] = report["groups"][0]["findings"]
+    assert finding == {"kind": "untranslated", "page": 1, "bubble": 2, "box": [2, 14, 60, 24], "detail": "PETER"}
+    assert get(server, "/api/report", path="b.cbz")[0] == 404
+
+
+def test_only_one_of_many_simultaneous_starts_wins(server: ReaderServer, gate: Gate) -> None:
+    make_cbz(server.folder / "a.cbz", {"1.png": png()})
+
+    with ThreadPoolExecutor(10) as pool:
+        statuses = list(pool.map(lambda _: post(server, "/api/translate", {"path": "a.cbz"}), range(10)))
+    gate.opened.set()
+    finished_job(server)
+
+    assert sorted(statuses) == [202] + [409] * 9
+    assert sorted(path.name for path in server.folder.iterdir()) == ["a-PL.cbz", "a.cbz"]
+
+
+@pytest.mark.parametrize("pages", [1, 2])  # stopped before saving, and before the next page
+def test_stopped_translation_leaves_nothing(server: ReaderServer, gate: Gate, pages: int) -> None:
+    comic = make_cbz(server.folder / "a.cbz", {f"{number}.png": png() for number in range(pages)})
+    assert post(server, "/api/stop", {}) == 202  # nothing to stop yet
+    assert post(server, "/api/translate", {"path": "a.cbz"}) == 202
+    assert gate.entered.wait(10)
+
+    assert post(server, "/api/stop", {}) == 202
+    assert get_json(server, "/api/job")["stopping"] is True
+    gate.opened.set()
+
+    job = finished_job(server)
+    assert (job["state"], job["stopping"]) == ("stopped", False)
+    assert list(server.folder.iterdir()) == [comic]
+    assert post(server, "/api/translate", {"path": "a.cbz"}) == 202
+    assert finished_job(server)["state"] == "done"
+
+
+@pytest.mark.parametrize(
+    ("error", "message"), [(TranslatorError("ollama serve"), "ollama serve"), (RuntimeError("bum"), "Nieoczekiwany błąd")]
+)
+def test_failed_translation_does_not_block_the_next(
+    server: ReaderServer, monkeypatch: pytest.MonkeyPatch, error: Exception, message: str
+) -> None:
+    def fail() -> None:
+        raise error
+
+    comic = make_cbz(server.folder / "a.cbz", {"1.png": png()})
+    with monkeypatch.context() as patch:
+        patch.setattr("inkshift.comic.Translator", fail)
+        assert post(server, "/api/translate", {"path": "a.cbz"}) == 202
+        job = finished_job(server)
+    assert job["state"] == "failed" and message in job["error"]
+    assert list(server.folder.iterdir()) == [comic]
+
+    assert post(server, "/api/translate", {"path": "a.cbz"}) == 202
+    assert finished_job(server)["state"] == "done"
+
+
+def test_wrong_posts_start_nothing(server: ReaderServer) -> None:
+    make_cbz(server.folder / "a.cbz", {"1.png": png()})
+    make_cbz(server.folder / "b-PL.cbz", {"1.png": png()})
+    content = {"path": "a.cbz"}
+
+    for content_type in ("text/plain", "application/x-www-form-urlencoded", "multipart/form-data"):
+        assert post(server, "/api/translate", content, content_type) == 415
+    assert post(server, "/api/translate", content, host="evil.example") == 403
+    assert post(server, "/api/translate", {"path": "../a.cbz"}) == 404
+    assert post(server, "/api/translate", {"path": "b-PL.cbz"}) == 404
+    assert post(server, "/api/nie-ma", content) == 404
+    for wrong in (b"", b"{", b"\xff", b"[" * 60_000, [], {}, {"path": 1}):
+        assert post(server, "/api/translate", wrong) == 400
+    assert post(server, "/api/translate", b" " * (MAX_BODY + 1)) == 413
+    assert server.job is None

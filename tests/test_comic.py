@@ -32,12 +32,17 @@ def test_report_is_returned_and_saved(tmp_path: Path, monkeypatch: pytest.Monkey
 def test_stopping_saves_nothing(tmp_path: Path) -> None:
     comic = make_cbz(tmp_path / "a.cbz", {"1.png": png(), "2.png": png()})
 
+    def stop_saving() -> None:
+        raise InterruptedError
+
     def stop(number: int, total: int) -> None:
         if number == 2:
             raise InterruptedError
 
     with pytest.raises(InterruptedError):
         translate_comic(comic, stop)
+    with pytest.raises(InterruptedError):
+        translate_comic(comic, lambda number, total: None, stop_saving)
     assert list(tmp_path.iterdir()) == [comic]
 
 

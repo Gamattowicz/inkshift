@@ -47,7 +47,14 @@ def _run_reader(arguments: Sequence[str]) -> int:
         try:
             server.serve_forever()
         except KeyboardInterrupt:
-            pass
+            if server.job and server.job.active:
+                # Ending in the middle would leave a hidden folder with the unfinished comic.
+                print("\nKończę bieżącą stronę tłumaczenia. Ctrl+C jeszcze raz kończy od razu.", flush=True)
+                server.job.stop()
+                try:
+                    server.job.wait()
+                except KeyboardInterrupt:
+                    pass
     return 0
 
 

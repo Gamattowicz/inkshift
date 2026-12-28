@@ -281,20 +281,20 @@ Pliki `-PL.cbz` sprzed zmiany nie mają raportu; czytnik po prostu nie pokazuje 
 
 #### Automated
 
-- [x] 1.1 Wszystkie testy przechodzą: `uv run pytest`
-- [x] 1.2 Sprawdzanie typów przechodzi: `uv run mypy src`
-- [x] 1.3 Brak pliku nadal kończy się kodem 2: `uv run inkshift nie-ma.cbz`
+- [x] 1.1 Wszystkie testy przechodzą: `uv run pytest` — 835b6f5
+- [x] 1.2 Sprawdzanie typów przechodzi: `uv run mypy src` — 835b6f5
+- [x] 1.3 Brak pliku nadal kończy się kodem 2: `uv run inkshift nie-ma.cbz` — 835b6f5
 
 #### Manual
 
-- [x] 1.4 `uv run inkshift <komiks>.cbz` na komiksie z prób pokazuje postęp i raport jak dotąd, a nowy plik otwiera się w czytniku
+- [x] 1.4 `uv run inkshift <komiks>.cbz` na komiksie z prób pokazuje postęp i raport jak dotąd, a nowy plik otwiera się w czytniku — 835b6f5
 
 ### Phase 2: Zadanie na serwerze
 
 #### Automated
 
-- [ ] 2.1 Wszystkie testy przechodzą: `uv run pytest`
-- [ ] 2.2 Sprawdzanie typów przechodzi: `uv run mypy src`
+- [x] 2.1 Wszystkie testy przechodzą: `uv run pytest`
+- [x] 2.2 Sprawdzanie typów przechodzi: `uv run mypy src`
 
 ### Phase 3: Interfejs
 
