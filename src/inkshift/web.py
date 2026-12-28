@@ -69,9 +69,9 @@ def page_views(sizes: Sequence[tuple[int, int] | None]) -> list[list[int]]:
 
 
 def describe(comic: Comic) -> dict[str, Any]:
-    """Return what the reader needs to open the comic; `problem` says why only one version can be shown."""
+    """Return what the reader needs to open the comic; `problem` says why one of two versions cannot be shown."""
     sizes: dict[str, list[tuple[int, int] | None]] = {}
-    problem = "" if len(comic.versions) == 2 else "Ten komiks ma tylko jedną wersję."
+    problem = ""
     for language, path in comic.versions.items():
         try:
             sizes[language] = page_sizes(path)
@@ -86,6 +86,7 @@ def describe(comic: Comic) -> dict[str, Any]:
     return {
         "title": comic.title,
         "pages": len(shown),
+        "sizes": shown,
         "views": page_views(shown),
         "versions": list(sizes),
         "problem": problem,
@@ -124,8 +125,9 @@ class _Handler(BaseHTTPRequestHandler):
         query = dict(parse_qsl(url.query))
         try:
             if url.path == "/":
-                page = '<!doctype html><html lang="pl"><meta charset="utf-8"><title>inkshift</title>Serwer działa.'
-                self._send(200, "text/html; charset=utf-8", page.encode())
+                self._send(200, "text/html; charset=utf-8", Path(__file__).with_name("reader.html").read_bytes())
+            elif url.path == "/ComicNeue-Bold.ttf":
+                self._send(200, "font/ttf", Path(__file__).with_name("ComicNeue-Bold.ttf").read_bytes())
             elif url.path == "/api/comics":
                 self._send_json(
                     200,
@@ -172,6 +174,8 @@ class _Handler(BaseHTTPRequestHandler):
         self.send_header("Cache-Control", "no-store")
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("Cross-Origin-Resource-Policy", "same-origin")
+        # The page may load nothing from the internet.
+        self.send_header("Content-Security-Policy", "default-src 'self' 'unsafe-inline'")
         self.end_headers()
         self.wfile.write(body)
 

@@ -95,6 +95,7 @@ def test_both_versions_of_a_page_are_served_unchanged(server: ReaderServer) -> N
     assert get_json(server, "/api/comic", path=comic["path"]) == {
         "title": "ą & b",
         "pages": 3,
+        "sizes": [[64, 64]] * 3,
         "views": [[1], [2, 3]],
         "versions": ["pl", "en"],
         "problem": "",
@@ -104,6 +105,11 @@ def test_both_versions_of_a_page_are_served_unchanged(server: ReaderServer) -> N
             answer = get(server, "/page", path=comic["path"], lang=language, number=number)
             assert answer == (200, "image/png", data)
     assert {path: path.read_bytes() for path in server.folder.iterdir()} == before
+
+
+def test_reader_page_and_its_font_are_served(server: ReaderServer) -> None:
+    assert get(server, "/")[:2] == (200, "text/html; charset=utf-8")
+    assert get(server, "/ComicNeue-Bold.ttf")[:2] == (200, "font/ttf")
 
 
 def test_tiff_is_converted_for_the_browser(server: ReaderServer) -> None:

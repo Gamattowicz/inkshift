@@ -74,7 +74,7 @@ MVP flow:
   > Socrates: Rozważone kontrargumenty (mieszane formaty w kolekcji; konflikt nazw przy ponownym uruchomieniu). Rozstrzygnięcie: brak kontrargumentu — zostaje bez zmian.
 - FR-006: Polski tekst jest złożony fontem w stylu komiksowym, który ma pełny zestaw polskich znaków. Priority: nice-to-have
   > Socrates: Kontrargument uznany: „wiele fontów komiksowych nie ma polskich znaków”. Rozstrzygnięcie: font musi mieć pełny zestaw polskich znaków.
-- FR-007: Użytkownik może uruchomić lokalny interfejs w przeglądarce, wybrać komiks z listy plików w podanym folderze i czytać go w jednym z trzech widoków: dwie strony (domyślny), jedna strona, szerokość okna. Czytnik pamięta ostatnią stronę komiksu. Priority: nice-to-have
+- FR-007: Użytkownik może uruchomić lokalny interfejs w przeglądarce, wybrać komiks z listy plików w podanym folderze i czytać go w jednym z trzech widoków: dwie strony (domyślny), jedna strona, szerokość okna. Czytnik ma pełny ekran i pamięta ostatnią stronę komiksu. Priority: nice-to-have
   > Rozstrzygnięcie 2026-12-28: przeglądarka zamiast okienkowego GUI. Lista z folderu zamiast okna wyboru pliku, bo przeglądarka nie podaje ścieżki, a wynik ma powstać obok oryginału. Lista obejmuje podfoldery. W widoku dwóch stron pierwsza jest sama, potem 2-3, 4-5 itd.; strona szersza niż wyższa (gotowa rozkładówka) jest pokazywana sama.
 - FR-008: Użytkownik może w czytniku jednym przyciskiem lub klawiszem przełączyć widoczną stronę lub obie widoczne strony między polską wersją a angielskim oryginałem. Priority: nice-to-have
   > Rozstrzygnięcie 2026-12-28: przełączane są całe strony, nie pojedynczy dymek.

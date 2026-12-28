@@ -22,6 +22,22 @@ uv run inkshift "ścieżka/do/komiksu.cbz"
 - Zmienione strony są zapisane jako bezstratny WebP, więc nowy plik jest większy od oryginału. Pozostałe strony są skopiowane bez zmian. Strona, której nie da się wyjąć z archiwum, zostaje zastąpiona pustą.
 - Tekst leżący prosto na rysunku i onomatopeje zostają po angielsku i nie ma ich w raporcie.
 
+### Czytnik w przeglądarce
+
+```
+uv run inkshift gui "ścieżka/do/folderu"
+```
+
+Komenda wypisuje adres, pod którym jest lista komiksów CBZ z folderu i podfolderów (bez podanej ścieżki: z bieżącego folderu). Ctrl+C kończy pracę. Czytnik niczego nie zmienia, jest dostępny tylko z tego komputera i nie potrzebuje Ollamy.
+
+- **Spacja** albo przycisk w prawym dolnym rogu przełącza między polską wersją a oryginałem. Gdy są pliki `-PL.cbz`, `-PL (2).cbz` itd., pokazywany jest najnowszy.
+- **Kółko myszy** albo **strzałki w lewo i prawo** zmieniają stronę. W widoku „Szerokość okna” kółko i strzałki w górę i w dół przewijają stronę; na jej końcu kolejny ruch kółka przechodzi do następnej.
+- **Dwie strony** to widok domyślny: pierwsza strona sama, potem 2–3, 4–5 itd. Gotowa rozkładówka jest pokazywana sama. Pozostałe widoki to „Jedna strona” i „Szerokość okna”.
+- **F** albo przycisk „Pełny ekran” włącza i wyłącza pełny ekran (wyłącza go też Esc). Pasek jest wtedy schowany i wraca po najechaniu myszą na dół ekranu, a tytuł i numer strony są po lewej.
+- Komiks otwiera się na ostatnio czytanej stronie. Pamięta ją przeglądarka, dla ok. 30 ostatnich komiksów.
+
+### Raport tłumaczenia
+
 Na końcu jest raport z numerami stron i dymków:
 
 - **Nieodczytane:** zostały po angielsku.

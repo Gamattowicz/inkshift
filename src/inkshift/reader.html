@@ -1,0 +1,357 @@
+<!doctype html>
+<html lang="pl">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>inkshift</title>
+<style>
+  @font-face { font-family: "Comic Neue"; font-weight: 700; src: url("/ComicNeue-Bold.ttf"); }
+
+  :root {
+    --ink: #1b2a3a;
+    --ink-light: #2c4056;
+    --on-ink: #dbe8f0;
+    --board: #cfe6f1; /* the non-photo blue of comic artists' sketches */
+    --paper: #fff;
+    --caption: #ffe07a; /* a narrator's box */
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; font: 700 1rem/1.4 "Comic Neue", sans-serif; color: var(--ink); background: var(--board); }
+  button { font: inherit; color: inherit; background: none; border: 0; padding: .3rem .6rem; border-radius: 4px; cursor: pointer; }
+  button:disabled { cursor: default; opacity: .4; }
+  :focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+
+  #list { max-width: 60rem; margin: 0 auto; padding: 3rem 1.5rem; }
+  h1 { font-size: 2.6rem; line-height: 1.1; margin: 0 0 1.5rem; }
+  h2 { font-size: 1.25rem; margin: 2rem 0 .25rem; }
+  ul { list-style: none; margin: 0; padding: 0; }
+  li a { font-size: 1.15rem; display: flex; justify-content: space-between; align-items: center; gap: 1.5rem; padding: .6rem .75rem; margin: 0 -.75rem; border-radius: 4px; color: inherit; text-decoration: none; overflow-wrap: anywhere; }
+  li a:hover { background: var(--paper); }
+  li span { flex: none; font-size: .9rem; }
+  #error { background: var(--caption); border: 2px solid var(--ink); padding: .6rem .9rem; margin: 0 0 1.5rem; }
+
+  #reader { height: 100vh; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; background: var(--ink); color: var(--on-ink); }
+  #reader :focus-visible { outline-color: var(--caption); }
+  #problem { margin: 0; padding: .3rem .9rem; background: var(--caption); color: var(--ink); }
+  #stage { grid-row: 2; container-type: size; overflow: hidden; }
+  .view { display: none; }
+  .view.current { display: flex; justify-content: center; align-items: center; min-height: 100%; }
+  /* --ratio is the width of the whole view divided by its height, so the pages fit before they load. */
+  .page { position: relative; flex: none; height: min(100cqh, 100cqw / var(--ratio)); background: var(--ink-light); }
+  #stage[data-mode="width"] { overflow-y: auto; }
+  #stage[data-mode="width"] .page { width: 100%; height: auto; }
+  /* Both versions lie on each other and stay painted, so switching shows no flash. */
+  .version { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; will-change: opacity; }
+  #stage[data-lang="pl"] .en, #stage[data-lang="en"] .pl { opacity: 0; }
+  p.version { display: grid; place-items: center; margin: 0; padding: 1rem; text-align: center; }
+
+  #bar { grid-row: 3; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 1rem; padding: .35rem .75rem; }
+  #bar > div { display: flex; align-items: center; gap: .5rem; min-width: 0; }
+  #bar > div:last-child { justify-content: flex-end; }
+  #bar button:enabled:hover { background: var(--ink-light); }
+  #title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #position { min-width: 6.5rem; text-align: center; font-variant-numeric: tabular-nums; }
+  #modes { display: flex; flex: none; }
+  #modes button, #fullscreen { flex: none; white-space: nowrap; }
+  #bar button[aria-pressed="true"] { text-decoration: underline 3px; text-underline-offset: .3em; }
+  /* The switch is a speech bubble in Polish and a narrator's box for the original. */
+  #bar #switch { position: relative; flex: none; min-width: 10.5rem; padding: .3rem 1rem; color: var(--ink); background: var(--paper); border-radius: 1rem; opacity: 1; }
+  #bar #switch::before { content: ""; position: absolute; left: 1.4rem; top: -.6rem; width: 1.1rem; height: .7rem; background: inherit; clip-path: polygon(0 0, 100% 100%, 25% 100%); }
+  #bar #switch[data-lang="en"] { background: var(--caption); border-radius: 2px; }
+  #bar #switch[data-lang="en"]::before { content: none; }
+  /* On a full screen the pages take the whole height; the bar returns under the mouse or the keyboard focus. */
+  :fullscreen #bar { position: fixed; z-index: 1; inset: auto 0 0; background: var(--ink); opacity: 0; }
+  :fullscreen #bar:hover, :fullscreen #bar:has(:focus-visible) { opacity: 1; }
+  /* The marker is as wide as the empty margin beside the pages; without a margin only the page number is left. */
+  #marker { display: none; }
+  :fullscreen #marker { display: block; position: fixed; left: 0; bottom: 3.5rem; width: max(6.5rem, (100vw - 100vh * var(--ratio)) / 2); container-type: inline-size; pointer-events: none; }
+  #stage[data-mode="width"] + #marker { width: 6.5rem !important; }
+  #marker p { margin: 0; padding: .2rem .9rem; max-width: 18rem; background: var(--ink); overflow-wrap: anywhere; }
+  #marker p:last-child { font-size: 1.4rem; }
+  @container (max-width: 8rem) { #marker p:first-child { display: none; } #marker p:last-child { font-size: 1rem; } }
+  @media (max-width: 1500px) { #bar { grid-template-columns: minmax(0, 1fr) auto auto; } }
+  @media (max-width: 980px) { #title { display: none; } #bar { display: flex; flex-wrap: wrap; justify-content: center; } #bar > div:last-child { flex-wrap: wrap; justify-content: center; } }
+</style>
+
+<main id="list" hidden>
+  <h1>Komiksy</h1>
+  <p id="error" role="alert" hidden></p>
+  <div id="comics"></div>
+</main>
+
+<main id="reader" hidden>
+  <p id="problem" hidden></p>
+  <div id="stage"></div>
+  <div id="marker" aria-hidden="true"><p></p><p></p></div>
+  <div id="bar">
+    <div><button id="back">Komiksy</button><span id="title"></span></div>
+    <div>
+      <button id="previous" aria-label="Poprzednia strona" title="Strzałka w lewo">◀</button>
+      <span id="position" aria-live="polite"></span>
+      <button id="next" aria-label="Następna strona" title="Strzałka w prawo">▶</button>
+    </div>
+    <div>
+      <div id="modes" role="group" aria-label="Widok">
+        <button data-mode="two">Dwie strony</button>
+        <button data-mode="one">Jedna strona</button>
+        <button data-mode="width">Szerokość okna</button>
+      </div>
+      <button id="fullscreen" aria-pressed="false" title="Klawisz F">Pełny ekran</button>
+      <button id="switch"></button>
+    </div>
+  </div>
+</main>
+
+<script>
+  "use strict";
+  const $ = (id) => document.getElementById(id);
+  const LANGUAGES = { pl: "Po polsku", en: "Oryginał" };
+  const stage = $("stage");
+
+  // A cookie, not localStorage: editors forward the server under a changing port, and cookies ignore ports.
+  // ponytail: one cookie holds 4 KB, about 30 comics; keep the positions on the server if that is too few
+  function load() {
+    try {
+      const saved = JSON.parse(decodeURIComponent(document.cookie.match(/(?:^|; )inkshift=([^;]*)/)[1]));
+      return { mode: saved.mode, pages: saved.pages || {} };
+    } catch {
+      return { pages: {} };
+    }
+  }
+  function save() {
+    const { pages } = load(); // another tab may have saved its own comic
+    delete pages[path];
+    pages[path] = page; // the most recent comic goes last
+    let value;
+    while ((value = encodeURIComponent(JSON.stringify({ mode, pages }))).length > 3500 && Object.keys(pages).length > 1)
+      delete pages[Object.keys(pages)[0]];
+    document.cookie = `inkshift=${value}; path=/; max-age=31536000; SameSite=Strict`;
+  }
+
+  let comic = null, path = "", page = 1, language = "pl", mode = "two";
+  const drawn = new Map(); // view number -> element; only the current view and its neighbours
+
+  async function get(url) {
+    let response;
+    try {
+      response = await fetch(url);
+    } catch {
+      throw new Error("Serwer nie odpowiada. Uruchom go ponownie poleceniem: inkshift gui <folder>");
+    }
+    const answer = await response.json();
+    if (!response.ok) throw new Error(answer.error);
+    return answer;
+  }
+
+  const views = () => (mode === "two" ? comic.views : comic.sizes.map((_, index) => [index + 1]));
+  const current = () => views().findIndex((pages) => pages.includes(page));
+
+  function drawView(pages) {
+    const view = document.createElement("div");
+    view.className = "view";
+    const sizes = pages.map((number) => comic.sizes[number - 1] || [2, 3]); // a damaged page has no size
+    view.style.setProperty("--ratio", sizes.reduce((sum, [width, height]) => sum + width / height, 0));
+    pages.forEach((number, index) => {
+      const sheet = document.createElement("div");
+      sheet.className = "page";
+      sheet.style.aspectRatio = sizes[index].join(" / ");
+      for (const version of comic.versions) {
+        const image = new Image();
+        image.className = `version ${version}`;
+        image.alt = `Strona ${number}, ${LANGUAGES[version].toLowerCase()}`;
+        image.decoding = "sync";
+        image.onload = () => image.decode().catch(() => {});
+        image.onerror = () => {
+          const message = document.createElement("p");
+          message.className = image.className;
+          message.textContent = `Strony ${number} nie da się pokazać w tej wersji.`;
+          image.replaceWith(message);
+        };
+        image.src = "/page?" + new URLSearchParams({ path, lang: version, number });
+        sheet.append(image);
+      }
+      view.append(sheet);
+    });
+    stage.append(view);
+    return view;
+  }
+
+  function show() {
+    const all = views(), index = current();
+    const wanted = [index, index + 1, index - 1].filter((number) => all[number]);
+    for (const [number, view] of drawn)
+      if (!wanted.includes(number)) {
+        view.remove();
+        drawn.delete(number);
+      }
+    for (const number of wanted) if (!drawn.has(number)) drawn.set(number, drawView(all[number]));
+    for (const [number, view] of drawn) view.classList.toggle("current", number === index);
+
+    stage.dataset.mode = mode;
+    $("position").textContent = `${all[index].join("–")} / ${comic.pages}`;
+    $("marker").firstChild.textContent = comic.title;
+    $("marker").lastChild.textContent = $("position").textContent;
+    $("marker").style.setProperty("--ratio", drawn.get(index).style.getPropertyValue("--ratio"));
+    $("previous").disabled = index === 0;
+    $("next").disabled = index === all.length - 1;
+    for (const button of $("modes").children) button.setAttribute("aria-pressed", button.dataset.mode === mode);
+    save();
+  }
+
+  function turn(step) {
+    const pages = views()[current() + step];
+    if (!pages) return;
+    page = pages[0];
+    show();
+    stage.scrollTop = 0;
+  }
+
+  let lastWheel = 0, lastTurn = 0;
+  function wheel(event) {
+    if (event.ctrlKey || !event.deltaY) return; // zooming, or a sideways scroll
+    const step = Math.sign(event.deltaY), now = event.timeStamp;
+    const rest = now - lastWheel;
+    lastWheel = now;
+    const scrolls = mode === "width" && stage.scrollHeight > stage.clientHeight + 1;
+    if (scrolls) {
+      // The page scrolls first; only a new move at its edge turns it, so a long spin does not skip the end.
+      const left = step > 0 ? stage.scrollHeight - stage.clientHeight - stage.scrollTop : stage.scrollTop;
+      if (left > 1 || rest < 250) return;
+    } else {
+      // A steady spin turns at most four pages a second; the weak tail of a touchpad swipe turns none.
+      const notch = Math.abs(event.deltaY) >= (event.deltaMode ? 1 : 50);
+      if (rest < 120 && !(notch && now - lastTurn >= 250)) return;
+    }
+    lastTurn = now;
+    const before = page;
+    turn(step);
+    if (step < 0 && page !== before) stage.scrollTop = stage.scrollHeight; // going back continues from the bottom
+  }
+
+  function setMode(next) {
+    mode = next;
+    for (const view of drawn.values()) view.remove();
+    drawn.clear();
+    show();
+  }
+
+  function setLanguage(next) {
+    language = next;
+    stage.dataset.lang = next;
+    const button = $("switch"), other = comic.versions.find((version) => version !== next);
+    button.dataset.lang = next;
+    button.disabled = !other;
+    button.textContent = other ? LANGUAGES[next] : { pl: "Tylko po polsku", en: "Tylko po angielsku" }[next];
+    button.title = other ? `Spacja: ${LANGUAGES[other].toLowerCase()}` : "";
+  }
+  function switchLanguage() {
+    const other = comic.versions.find((version) => version !== language);
+    if (other) setLanguage(other);
+  }
+
+  function toggleFullscreen() {
+    const change = document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+    change.catch(() => {}); // the browser refused; everything else still works
+  }
+
+  function drawList(comics) {
+    const folders = new Map([["", []]]);
+    for (const item of comics) {
+      const folder = item.path.split("/").slice(0, -1).join("/");
+      if (!folders.has(folder)) folders.set(folder, []);
+      folders.get(folder).push(item);
+    }
+    $("comics").replaceChildren();
+    if (!comics.length)
+      $("comics").textContent = "W tym folderze nie ma plików CBZ. Uruchom czytnik z innym folderem: inkshift gui <folder>";
+    for (const [folder, items] of folders) {
+      if (!items.length) continue;
+      if (folder) $("comics").append(Object.assign(document.createElement("h2"), { textContent: folder }));
+      const list = document.createElement("ul");
+      for (const item of items) {
+        const link = document.createElement("a"), state = document.createElement("span"), row = document.createElement("li");
+        link.href = "#" + encodeURIComponent(item.path);
+        link.textContent = item.title;
+        state.textContent = item.versions.length === 2 ? "Po polsku i oryginał" : item.versions[0] === "pl" ? "Tylko po polsku" : "Tylko po angielsku";
+        link.append(state);
+        row.append(link);
+        list.append(row);
+      }
+      $("comics").append(list);
+    }
+  }
+
+  async function open() {
+    const hash = location.hash;
+    let error = "", opened = null, wanted = "";
+    try {
+      wanted = decodeURIComponent(hash.slice(1));
+      if (wanted) opened = await get("/api/comic?" + new URLSearchParams({ path: wanted }));
+    } catch (problem) {
+      error = problem.message;
+    }
+    if (location.hash !== hash) return; // the user has already gone elsewhere
+    drawn.clear();
+    stage.replaceChildren();
+    comic = opened;
+    if (!comic) {
+      try {
+        drawList(await get("/api/comics"));
+      } catch (problem) {
+        error = problem.message;
+      }
+      if (location.hash !== hash) return;
+    }
+    $("list").hidden = !!comic;
+    $("reader").hidden = !comic;
+    $("error").hidden = !error;
+    $("error").textContent = error;
+    document.title = comic ? comic.title : "inkshift";
+    if (!comic) return;
+
+    const saved = load();
+    path = wanted;
+    page = Math.min(Math.max(Math.trunc(saved.pages[path]) || 1, 1), comic.pages);
+    mode = ["two", "one", "width"].includes(saved.mode) ? saved.mode : "two";
+    $("title").textContent = comic.title;
+    $("problem").textContent = comic.problem;
+    $("problem").hidden = !comic.problem;
+    setLanguage(comic.versions[0]); // Polish comes first
+    show();
+    stage.scrollTop = 0;
+  }
+
+  $("back").onclick = () => (location.hash = "");
+  $("previous").onclick = () => turn(-1);
+  $("next").onclick = () => turn(1);
+  $("switch").onclick = switchLanguage;
+  $("fullscreen").onclick = toggleFullscreen;
+  $("fullscreen").hidden = !document.fullscreenEnabled;
+  addEventListener("fullscreenchange", () => $("fullscreen").setAttribute("aria-pressed", !!document.fullscreenElement));
+  // A button clicked with the mouse must not keep the focus, or the bar would stay on the full screen.
+  $("bar").addEventListener("click", (event) => event.detail && document.activeElement.blur());
+  for (const button of $("modes").children) button.onclick = () => setMode(button.dataset.mode);
+
+  const KEYS = {
+    " ": (event) => event.repeat || switchLanguage(),
+    f: (event) => event.repeat || toggleFullscreen(),
+    ArrowLeft: () => turn(-1),
+    ArrowRight: () => turn(1),
+    ArrowUp: () => stage.scrollBy(0, -100),
+    ArrowDown: () => stage.scrollBy(0, 100),
+    PageUp: () => stage.scrollBy(0, -stage.clientHeight * 0.9),
+    PageDown: () => stage.scrollBy(0, stage.clientHeight * 0.9),
+  };
+  stage.addEventListener("wheel", wheel, { passive: true });
+  addEventListener("keydown", (event) => {
+    const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
+    if (!comic || event.ctrlKey || event.altKey || event.metaKey || !Object.hasOwn(KEYS, key)) return;
+    event.preventDefault();
+    KEYS[key](event);
+  });
+  // Space on a focused button would also press it.
+  addEventListener("keyup", (event) => comic && event.key === " " && event.preventDefault());
+  addEventListener("hashchange", open);
+  open();
+</script>
+</html>
