@@ -218,13 +218,13 @@ Każdy kandydat to narysowanie tekstu w masce wycinka (rzędu milisekund). Przy 
 
 #### Automated
 
-- [x] 2.1 Wszystkie testy przechodzą: `uv run pytest`
-- [x] 2.2 Sprawdzanie typów przechodzi: `uv run mypy src`
-- [x] 2.3 Brak pliku nadal kończy się kodem 2: `uv run inkshift nie-ma.cbz`
+- [x] 2.1 Wszystkie testy przechodzą: `uv run pytest` — f03fc85
+- [x] 2.2 Sprawdzanie typów przechodzi: `uv run mypy src` — f03fc85
+- [x] 2.3 Brak pliku nadal kończy się kodem 2: `uv run inkshift nie-ma.cbz` — f03fc85
 
 #### Manual
 
-- [x] 2.4 Skrypt na wyniku z S-02 podaje punkt odniesienia (oczekiwane ok. 33 z 224)
-- [x] 2.5 Na nowym wyniku dla tego samego komiksu skrypt nie znajduje styku poza dymkami z pozycji „Tekst dotyka konturu”
-- [x] 2.6 Użytkownik obejrzał co najmniej 5 stron, w tym ciemne i kolorowe dymki: litery nie dotykają konturów, a tekst w typowych dymkach nie jest wyraźnie mniejszy niż w wyniku z S-02
-- [x] 2.7 Zeszyt nadal kończy się w mniej niż 15 minut (w S-02: 6 min 11 s)
+- [x] 2.4 Skrypt na wyniku z S-02 podaje punkt odniesienia (oczekiwane ok. 33 z 224) — f03fc85
+- [x] 2.5 Na nowym wyniku dla tego samego komiksu skrypt nie znajduje styku poza dymkami z pozycji „Tekst dotyka konturu” — f03fc85
+- [x] 2.6 Użytkownik obejrzał co najmniej 5 stron, w tym ciemne i kolorowe dymki: litery nie dotykają konturów, a tekst w typowych dymkach nie jest wyraźnie mniejszy niż w wyniku z S-02 — f03fc85
+- [x] 2.7 Zeszyt nadal kończy się w mniej niż 15 minut (w S-02: 6 min 11 s) — f03fc85
