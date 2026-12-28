@@ -157,7 +157,7 @@ Brak osobnych prac przygotowawczych. Żadna brakująca warstwa nie blokuje S-01,
 | S-04 | text-fit-and-report | Próg czytelności i tekst niedotykający konturów | no | Czeka na S-02 |
 | S-05 | pdf-input | Obsługa plików PDF na wejściu | no | Czeka na S-02 |
 | S-06 | web-reader | Czytnik w przeglądarce z przełącznikiem PL/EN | yes | Zrobione |
-| S-07 | web-translate | Tłumaczenie z przeglądarki z postępem i raportem | yes | Plan gotowy: `/10x-implement web-translate phase 1` |
+| S-07 | web-translate | Tłumaczenie z przeglądarki z postępem i raportem | yes | Zrobione |
 
 ## Open Roadmap Questions
 
