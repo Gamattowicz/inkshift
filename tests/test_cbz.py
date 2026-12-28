@@ -6,7 +6,7 @@ import pytest
 from PIL import Image
 
 from inkshift import cbz
-from inkshift.cbz import CbzError, check_writable, encode_page, iter_pages, save_comic
+from inkshift.cbz import CbzError, check_writable, encode_page, iter_pages, page_sizes, read_page, save_comic
 
 
 def png(size: tuple[int, int] = (64, 64)) -> bytes:
@@ -62,6 +62,21 @@ def test_damaged_page_does_not_stop_the_rest(tmp_path: Path) -> None:
     comic = make_cbz(tmp_path / "a.cbz", files)
 
     assert [page.image is None for page in iter_pages(comic)] == [False, True, False]
+
+
+def test_sizes_and_bytes_follow_the_page_order(tmp_path: Path) -> None:
+    files = {"10.png": png((8, 4)), "2.PNG": png((3, 5)), "3.png": b"x"}
+    comic = make_cbz(tmp_path / "a.cbz", files)
+
+    assert page_sizes(comic) == [(3, 5), None, (8, 4)]
+    assert [read_page(comic, number) for number in (1, 2, 3)] == [
+        (".png", files["2.PNG"]),
+        (".png", b"x"),
+        (".png", files["10.png"]),
+    ]
+    for number in (0, 4):
+        with pytest.raises(CbzError, match="Nie ma strony"):
+            read_page(comic, number)
 
 
 def test_original_is_untouched(tmp_path: Path) -> None:

@@ -1,6 +1,8 @@
 import argparse
+import errno
 import sys
 from collections import defaultdict
+from collections.abc import Sequence
 from itertools import chain
 from pathlib import Path
 
@@ -8,6 +10,7 @@ from inkshift.bubbles import BubbleReader, ModelError
 from inkshift.cbz import CbzError, check_writable, encode_page, iter_pages, save_comic
 from inkshift.paint import paint_page
 from inkshift.translate import Translator, TranslatorError
+from inkshift.web import PORT, ReaderServer
 
 
 def _translate_comic(path: Path) -> int:
@@ -85,9 +88,35 @@ def _translate_comic(path: Path) -> int:
     return 1 if damaged else 0
 
 
+def _run_reader(arguments: Sequence[str]) -> int:
+    parser = argparse.ArgumentParser(prog="inkshift gui", description="Uruchamia czytnik komiksów w przeglądarce.")
+    parser.add_argument("folder", type=Path, nargs="?", default=Path(), help="folder z komiksami (domyślnie bieżący)")
+    folder: Path = parser.parse_args(arguments).folder
+    if not folder.is_dir():
+        print(f"Nie znaleziono folderu: {folder}", file=sys.stderr)
+        return 2
+    try:
+        server = ReaderServer(folder, PORT)
+    except OSError as error:
+        reason = "port jest zajęty, może czytnik już działa" if error.errno == errno.EADDRINUSE else error.strerror
+        print(f"Nie można uruchomić czytnika na porcie {PORT}: {reason}", file=sys.stderr)
+        return 2
+    with server:
+        print(f"Czytnik działa: http://127.0.0.1:{PORT}\nCtrl+C kończy pracę.", flush=True)
+        try:
+            server.serve_forever()
+        except KeyboardInterrupt:
+            pass
+    return 0
+
+
 def main() -> int:
+    if sys.argv[1:2] == ["gui"]:
+        return _run_reader(sys.argv[2:])
     parser = argparse.ArgumentParser(
-        prog="inkshift", description="Tłumaczy dymki angielskiego komiksu i zapisuje obok polską wersję w CBZ."
+        prog="inkshift",
+        description="Tłumaczy dymki angielskiego komiksu i zapisuje obok polską wersję w CBZ.",
+        epilog="Czytnik gotowych komiksów w przeglądarce: inkshift gui [folder]",
     )
     parser.add_argument("plik", type=Path, help="ścieżka do komiksu w formacie CBZ")
     path: Path = parser.parse_args().plik

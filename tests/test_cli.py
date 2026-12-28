@@ -1,6 +1,7 @@
 from collections.abc import Sequence
 from io import BytesIO
 from pathlib import Path
+from socket import create_server
 from zipfile import ZipFile
 
 import pytest
@@ -144,3 +145,31 @@ def test_translator_problem_saves_nothing(
     out, err = capsys.readouterr()
     assert (out, err) == ("", "ollama pull\n")
     assert list(tmp_path.iterdir()) == [comic]
+
+
+def test_reader_needs_a_folder_and_a_free_port(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setattr("sys.argv", ["inkshift", "gui", str(tmp_path / "nie-ma")])
+    assert inkshift.main() == 2
+    assert "Nie znaleziono folderu" in capsys.readouterr().err
+
+    with create_server(("127.0.0.1", 0)) as busy:
+        monkeypatch.setattr(inkshift, "PORT", busy.getsockname()[1])
+        monkeypatch.setattr("sys.argv", ["inkshift", "gui", str(tmp_path)])
+        assert inkshift.main() == 2
+    assert "port jest zajęty" in capsys.readouterr().err
+
+
+def test_reader_stops_on_ctrl_c(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    def interrupt(self: object) -> None:
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr("inkshift.ReaderServer.serve_forever", interrupt)
+    monkeypatch.setattr(inkshift, "PORT", 0)
+    monkeypatch.setattr("sys.argv", ["inkshift", "gui", str(tmp_path)])
+
+    assert inkshift.main() == 0
+    assert "http://127.0.0.1:" in capsys.readouterr().out

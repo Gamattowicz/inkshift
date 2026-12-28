@@ -54,6 +54,12 @@ MVP flow:
 - **When** podaję aplikacji ścieżkę do tego pliku
 - **Then** obok powstaje nowy plik `<tytuł>-PL.cbz`, w którym zwykłe dymki mają polskie tłumaczenie, a oryginał jest nietknięty
 
+### US-02: Czytanie z przełącznikiem PL/EN
+
+- **Given** mam w folderze komiks i jego polską wersję `-PL.cbz`
+- **When** otwieram go w przeglądarce i naciskam przełącznik
+- **Then** widzę tę samą stronę po angielsku, a po kolejnym naciśnięciu znów po polsku
+
 ## Functional Requirements
 
 - FR-001: Użytkownik może wskazać aplikacji ścieżkę do pliku komiksu w formacie CBR, CBZ lub PDF. Priority: must-have
@@ -68,6 +74,11 @@ MVP flow:
   > Socrates: Rozważone kontrargumenty (mieszane formaty w kolekcji; konflikt nazw przy ponownym uruchomieniu). Rozstrzygnięcie: brak kontrargumentu — zostaje bez zmian.
 - FR-006: Polski tekst jest złożony fontem w stylu komiksowym, który ma pełny zestaw polskich znaków. Priority: nice-to-have
   > Socrates: Kontrargument uznany: „wiele fontów komiksowych nie ma polskich znaków”. Rozstrzygnięcie: font musi mieć pełny zestaw polskich znaków.
+- FR-007: Użytkownik może uruchomić lokalny interfejs w przeglądarce, wybrać komiks z listy plików w podanym folderze i czytać go w jednym z trzech widoków: dwie strony (domyślny), jedna strona, szerokość okna. Czytnik pamięta ostatnią stronę komiksu. Priority: nice-to-have
+  > Rozstrzygnięcie 2026-12-28: przeglądarka zamiast okienkowego GUI. Lista z folderu zamiast okna wyboru pliku, bo przeglądarka nie podaje ścieżki, a wynik ma powstać obok oryginału. Lista obejmuje podfoldery. W widoku dwóch stron pierwsza jest sama, potem 2-3, 4-5 itd.; strona szersza niż wyższa (gotowa rozkładówka) jest pokazywana sama.
+- FR-008: Użytkownik może w czytniku jednym przyciskiem lub klawiszem przełączyć widoczną stronę lub obie widoczne strony między polską wersją a angielskim oryginałem. Priority: nice-to-have
+  > Rozstrzygnięcie 2026-12-28: przełączane są całe strony, nie pojedynczy dymek.
+- FR-009: Użytkownik może w przeglądarce uruchomić tłumaczenie jednego komiksu, widzieć postęp i raport, a z pozycji raportu przejść do danej strony. Komenda w terminalu nadal działa. Priority: nice-to-have
 
 ## Non-Functional Requirements
 
@@ -84,12 +95,12 @@ Wejście: angielski komiks (plik CBR, CBZ lub PDF). Wyjście: ten sam komiks po 
 
 ## Access Control
 
-Jeden użytkownik; bez logowania i bez ról; aplikacja działa lokalnie na komputerze użytkownika, na jego plikach.
+Jeden użytkownik; bez logowania i bez ról; aplikacja działa lokalnie na komputerze użytkownika, na jego plikach. Interfejs w przeglądarce jest dostępny tylko z tego komputera (`127.0.0.1`).
 
 ## Non-Goals
 
-- Brak ręcznej korekty: v1 nie oferuje podglądu ani edycji tłumaczeń przed zapisem; wynik jest taki, jaki wyjdzie.
-- Brak wielu plików naraz: v1 nie tłumaczy całych folderów/serii i nie dba o spójność imion i terminów między zeszytami.
+- Brak ręcznej korekty: v1 nie oferuje podglądu ani edycji tłumaczeń przed zapisem; wynik jest taki, jaki wyjdzie. Czytnik (FR-007, FR-008) pokazuje gotowe pliki i niczego w nich nie zmienia.
+- Brak wielu plików naraz: v1 nie tłumaczy całych folderów/serii (lista komiksów w przeglądarce służy tylko do wyboru jednego) i nie dba o spójność imion i terminów między zeszytami.
 - Brak czystej podmiany i trudnego tekstu: v1 nie robi wariantu 1 (czysta podmiana z odtworzeniem tła), nie tłumaczy onomatopei ani tekstu na tle rysunku.
 - Brak innych języków: tylko angielski → polski.
 

@@ -1,0 +1,16 @@
+---
+change_id: web-reader
+title: Czytnik w przeglądarce z przełącznikiem PL/EN
+status: implementing
+created: 2026-12-28
+updated: 2026-12-28
+archived_at: null
+---
+
+## Notes
+
+S-06 z roadmapy: lokalny czytnik gotowych komiksów z przełączaniem między polską wersją a oryginałem. Tłumaczenie z przeglądarki to osobna zmiana (S-07).
+
+Odstępstwo od planu (faza 1): nagłówek `Host` jest sprawdzany bez portu. Przekierowanie portu z WSL do Windows może zmienić numer (u użytkownika 8765 → 8766), a przed podmianą DNS chroni sama nazwa hosta.
+
+Odstępstwo od planu (faza 2): ostatnia strona i widok są w ciasteczku, nie w `localStorage`. Cursor przy kolejnych uruchomieniach daje inny port (8766, potem 8767), a `localStorage` zależy od portu; ciasteczko nie.

@@ -2,6 +2,7 @@ import os
 import re
 from collections import Counter
 from collections.abc import Iterator, Mapping
+from contextlib import contextmanager
 from dataclasses import dataclass
 from io import BytesIO
 from itertools import count
@@ -45,7 +46,7 @@ def _is_page(name: str) -> bool:
     )
 
 
-def _natural_key(name: str) -> list[list[str | int]]:
+def natural_key(name: str) -> list[list[str | int]]:
     # The capturing split alternates text and digits, so str is never compared with int.
     return [
         [int(piece) if piece.isdecimal() else piece for piece in re.split(r"(\d+)", part.casefold())]
@@ -53,8 +54,9 @@ def _natural_key(name: str) -> list[list[str | int]]:
     ]
 
 
-def iter_pages(path: Path) -> Iterator[Page]:
-    """Yield pages in reading order. CbzError is raised on the first iteration, not on the call."""
+@contextmanager
+def _open_pages(path: Path) -> Iterator[tuple[ZipFile, list[ZipInfo]]]:
+    """Open the comic and list its pages in reading order; the only place that decides that order."""
     if not path.is_file():
         raise CbzError(f"Nie znaleziono pliku: {path}")
     if path.suffix.lower() in {".cbr", ".pdf"}:
@@ -69,10 +71,16 @@ def iter_pages(path: Path) -> Iterator[Page]:
     with archive:
         entries = sorted(
             (info for info in archive.infolist() if not info.is_dir() and _is_page(info.filename)),
-            key=lambda info: _natural_key(info.filename),
+            key=lambda info: natural_key(info.filename),
         )
         if not entries:
             raise CbzError(f"W pliku nie ma żadnych obrazów: {path}")
+        yield archive, entries
+
+
+def iter_pages(path: Path) -> Iterator[Page]:
+    """Yield pages in reading order. CbzError is raised on the first iteration, not on the call."""
+    with _open_pages(path) as (archive, entries):
         for number, info in enumerate(entries, start=1):
             image: Image.Image | None
             try:
@@ -82,6 +90,36 @@ def iter_pages(path: Path) -> Iterator[Page]:
             except Exception:  # zip and image decoders raise many types; the caller reports the page
                 image = None
             yield Page(number, len(entries), info.filename, image)
+
+
+def page_sizes(path: Path) -> list[tuple[int, int] | None]:
+    """Return the width and height of every page, read from the image headers only; None means a damaged page."""
+    sizes: list[tuple[int, int] | None] = []
+    with _open_pages(path) as (archive, entries):
+        for info in entries:
+            try:
+                with archive.open(info) as file, Image.open(file) as image:
+                    sizes.append(image.size)
+            except Exception:  # as in iter_pages
+                sizes.append(None)
+    return sizes
+
+
+def read_page(path: Path, number: int) -> tuple[str, bytes]:
+    """Return the file extension and the unchanged bytes of one page, counted from 1."""
+    with _open_pages(path) as (archive, entries):
+        if not 1 <= number <= len(entries):
+            raise CbzError(f"Nie ma strony {number}: {path}")
+        info = entries[number - 1]
+        suffix = splitext(info.filename)[1].lower()
+        try:
+            data = archive.read(info)
+            if suffix in {".tif", ".tiff"}:  # most browsers cannot show it
+                with Image.open(BytesIO(data)) as source:
+                    return encode_page(_to_rgb(source))
+        except Exception as error:  # as in iter_pages
+            raise CbzError(f"Nie da się odczytać strony {number}: {path}") from error
+        return suffix, data
 
 
 def _to_rgb(source: Image.Image) -> Image.Image:
@@ -159,7 +197,8 @@ def save_comic(source: Path, edited: Mapping[str, tuple[str, bytes]]) -> Path:
     """
     # ponytail: edited pages wait in memory, about 150 MB per issue; write them as they come if that is too much
     try:
-        with TemporaryDirectory(dir=source.parent) as folder:
+        # Hidden, so the reader never lists the unfinished comic.
+        with TemporaryDirectory(dir=source.parent, prefix=".inkshift-") as folder:
             partial = Path(folder) / "comic.cbz"
             with ZipFile(source) as original, ZipFile(partial, "w") as result:
                 result.comment = original.comment  # ComicBookInfo metadata lives here

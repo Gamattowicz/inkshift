@@ -34,6 +34,10 @@ Właściciel kolekcji komiksów ma je na dysku po angielsku, a swobodniej czyta 
 | S-03 | cbr-input | użytkownik może wskazać plik CBR i dostać taki sam polski CBZ jak dla wejścia CBZ | S-02 | US-01, FR-001 | proposed |
 | S-04 | text-fit-and-report | użytkownik może przeczytać polski tekst, który nie dotyka konturów dymków, a za małe litery są zgłaszane według progu ustalonego na prawdziwych stronach | S-02 | FR-004 | done |
 | S-05 | pdf-input | użytkownik może wskazać komiks w pliku PDF i dostać polski CBZ z kompletem stron w tej samej kolejności | S-02 | FR-001 | proposed |
+| S-06 | web-reader | użytkownik może otworzyć w przeglądarce komiks z listy i jednym przyciskiem przełączać stronę między polską wersją a oryginałem | S-02 | US-02, FR-007, FR-008 | planned |
+| S-07 | web-translate | użytkownik może w przeglądarce uruchomić tłumaczenie komiksu, widzieć postęp i przejść z raportu do strony | S-06 | FR-009, NFR (postęp, raport) | proposed |
+
+Ustalona kolejność dalszych prac (2026-12-28): S-06, potem S-03, potem S-07. S-05 nie ma jeszcze miejsca w tej kolejności.
 
 ## Baseline
 
@@ -119,6 +123,30 @@ Brak osobnych prac przygotowawczych. Żadna brakująca warstwa nie blokuje S-01,
 - **Risk:** Zamiana stron PDF na obrazy może pogorszyć jakość, czego PRD zabrania; stoi na końcu, bo kolekcja to głównie CBR.
 - **Status:** proposed
 
+### S-06: Czytnik w przeglądarce z przełącznikiem PL/EN
+
+- **Outcome:** użytkownik może otworzyć w przeglądarce komiks z listy i jednym przyciskiem przełączać stronę między polską wersją a oryginałem
+- **Change ID:** web-reader
+- **PRD refs:** US-02, FR-007, FR-008
+- **Prerequisites:** S-02
+- **Parallel with:** S-03, S-05
+- **Blockers:** —
+- **Unknowns:** —
+- **Risk:** Strony mają po kilka MB, więc przełączanie będzie natychmiastowe tylko wtedy, gdy obie wersje strony są wczytane wcześniej. Do czasu S-03 czytnik otwiera tylko CBZ.
+- **Status:** planned
+
+### S-07: Tłumaczenie z przeglądarki
+
+- **Outcome:** użytkownik może w przeglądarce uruchomić tłumaczenie komiksu, widzieć postęp i przejść z raportu do strony
+- **Change ID:** web-translate
+- **PRD refs:** FR-009, NFR (postęp, raport)
+- **Prerequisites:** S-06
+- **Parallel with:** S-05
+- **Blockers:** —
+- **Unknowns:** —
+- **Risk:** Tłumaczenie i wypisywanie raportu są dziś w jednej funkcji (`src/inkshift/__init__.py`); trzeba je rozdzielić bez zmiany działania komendy.
+- **Status:** proposed
+
 ## Backlog Handoff
 
 | Roadmap ID | Change ID | Suggested issue title | Ready for `/10x-plan` | Notes |
@@ -128,6 +156,8 @@ Brak osobnych prac przygotowawczych. Żadna brakująca warstwa nie blokuje S-01,
 | S-03 | cbr-input | Obsługa plików CBR na wejściu | no | Czeka na S-02 |
 | S-04 | text-fit-and-report | Próg czytelności i tekst niedotykający konturów | no | Czeka na S-02 |
 | S-05 | pdf-input | Obsługa plików PDF na wejściu | no | Czeka na S-02 |
+| S-06 | web-reader | Czytnik w przeglądarce z przełącznikiem PL/EN | yes | Plan gotowy: `/10x-implement web-reader phase 1` |
+| S-07 | web-translate | Tłumaczenie z przeglądarki z postępem i raportem | no | Czeka na S-06 |
 
 ## Open Roadmap Questions
 
@@ -137,7 +167,8 @@ Brak osobnych prac przygotowawczych. Żadna brakująca warstwa nie blokuje S-01,
 ## Parked
 
 - **GitHub Actions** — zapisane w `tech-stack.md`, ale PRD tego nie wymaga; wraca, gdy będą testy do uruchamiania.
-- **Ręczna korekta i podgląd tłumaczeń** — PRD §Non-Goals.
+- **Ręczna korekta i podgląd tłumaczeń przed zapisem** — PRD §Non-Goals. Czytnik gotowych plików to S-06.
+- **Przełączanie PL/EN pojedynczego dymka** — wymaga zapisywania pozycji dymków; wraca, jeśli przełączanie całej strony nie wystarczy.
 - **Wiele plików naraz oraz spójność imion i terminów między zeszytami** — PRD §Non-Goals.
 - **Czysta podmiana z odtworzeniem tła, onomatopeje, tekst na tle rysunku** — PRD §Non-Goals.
 - **Inne języki niż angielski → polski** — PRD §Non-Goals.
