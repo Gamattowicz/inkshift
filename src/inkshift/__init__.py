@@ -7,6 +7,7 @@ from pathlib import Path
 from inkshift.bubbles import ModelError
 from inkshift.cbz import CbzError
 from inkshift.comic import KINDS, translate_comic
+from inkshift.library import Folders, LibraryError
 from inkshift.translate import TranslatorError
 from inkshift.web import PORT, ReaderServer
 
@@ -31,13 +32,17 @@ def _translate(path: Path) -> int:
 
 def _run_reader(arguments: Sequence[str]) -> int:
     parser = argparse.ArgumentParser(prog="inkshift gui", description="Uruchamia czytnik komiksów w przeglądarce.")
-    parser.add_argument("folder", type=Path, nargs="?", default=Path(), help="folder z komiksami (domyślnie bieżący)")
-    folder: Path = parser.parse_args(arguments).folder
-    if not folder.is_dir():
-        print(f"Nie znaleziono folderu: {folder}", file=sys.stderr)
-        return 2
+    parser.add_argument("folder", type=Path, nargs="?", help="folder z komiksami, dopisywany do biblioteki")
+    folder: Path | None = parser.parse_args(arguments).folder
+    folders = Folders()
+    if folder is not None:
+        try:
+            folders.add(folder)
+        except LibraryError as error:
+            print(error, file=sys.stderr)
+            return 2
     try:
-        server = ReaderServer(folder, PORT)
+        server = ReaderServer(folders, PORT)
     except OSError as error:
         reason = "port jest zajęty, może czytnik już działa" if error.errno == errno.EADDRINUSE else error.strerror
         print(f"Nie można uruchomić czytnika na porcie {PORT}: {reason}", file=sys.stderr)
@@ -69,7 +74,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(
         prog="inkshift",
         description="Tłumaczy dymki angielskiego komiksu i zapisuje obok polską wersję w CBZ.",
-        epilog="Czytnik gotowych komiksów w przeglądarce: inkshift gui [folder]",
+        epilog="Biblioteka komiksów w przeglądarce: inkshift gui [folder]",
     )
     parser.add_argument("plik", type=Path, help="ścieżka do komiksu w formacie CBZ")
     path: Path = parser.parse_args().plik

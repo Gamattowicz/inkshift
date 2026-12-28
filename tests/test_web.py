@@ -1,5 +1,4 @@
 import json
-import os
 from collections.abc import Iterator
 from concurrent.futures import ThreadPoolExecutor
 from io import BytesIO
@@ -16,7 +15,8 @@ from PIL import Image
 import inkshift.comic
 from inkshift.bubbles import Bubble
 from inkshift.translate import TranslatorError
-from inkshift.web import MAX_BODY, ReaderServer, list_comics, page_views
+from inkshift.library import Folders, PickerError
+from inkshift.web import MAX_BODY, ReaderServer, page_views
 from test_cbz import make_cbz, png
 from test_cli import FakeReader, fake_models
 
@@ -26,10 +26,17 @@ TALL, WIDE = (2, 3), (4, 3)
 
 
 @pytest.fixture
-def server(tmp_path: Path) -> Iterator[ReaderServer]:
-    folder = tmp_path / "komiksy"
+def folder(tmp_path: Path) -> Path:
+    folder = tmp_path.resolve() / "komiksy"
     folder.mkdir()
-    with ReaderServer(folder, 0) as server:
+    return folder
+
+
+@pytest.fixture
+def server(folder: Path) -> Iterator[ReaderServer]:
+    folders = Folders()
+    folders.add(folder)
+    with ReaderServer(folders, 0) as server:
         thread = Thread(target=server.serve_forever, args=(0.01,))
         thread.start()
         yield server
@@ -69,36 +76,16 @@ def test_pages_are_grouped_as_in_a_book(sizes: list[tuple[int, int] | None], vie
     assert page_views(sizes) == views
 
 
-def test_original_is_joined_with_its_newest_polish_version(tmp_path: Path) -> None:
-    (tmp_path / "seria").mkdir()
-    (tmp_path / ".inkshift-x").mkdir()
-    names = ["a 10.cbz", "a 2.cbz", "a 2-PL.cbz", "a 2-PL (2).cbz", "seria/a 2.CBZ", "seria/b-PL.cbz"]
-    for age, name in enumerate([*names, ".inkshift-x/comic.cbz", "notatki.txt"]):
-        (tmp_path / name).touch()
-        os.utime(tmp_path / name, (1000 - age, 1000 - age))  # a 2-PL.cbz is newer than a 2-PL (2).cbz
-
-    found = {
-        comic.id: (comic.title, {language: path.name for language, path in comic.versions.items()})
-        for comic in list_comics(tmp_path)
-    }
-
-    assert found == {
-        "a 2.cbz": ("a 2", {"pl": "a 2-PL.cbz", "en": "a 2.cbz"}),
-        "a 10.cbz": ("a 10", {"en": "a 10.cbz"}),
-        "seria/a 2.CBZ": ("a 2", {"en": "a 2.CBZ"}),
-        "seria/b-PL.cbz": ("b", {"pl": "b-PL.cbz"}),
-    }
-    assert list(found) == ["a 2.cbz", "a 10.cbz", "seria/a 2.CBZ", "seria/b-PL.cbz"]
-
-
-def test_both_versions_of_a_page_are_served_unchanged(server: ReaderServer) -> None:
+def test_both_versions_of_a_page_are_served_unchanged(server: ReaderServer, folder: Path) -> None:
     english, polish = [png(), png(), png()], [png(), png(), png()]
-    make_cbz(server.folder / "ą & b.cbz", {f"{n}.png": data for n, data in enumerate(english)})
-    make_cbz(server.folder / "ą & b-PL.cbz", {f"{n}.png": data for n, data in enumerate(polish)})
-    before = {path: path.read_bytes() for path in server.folder.iterdir()}
+    make_cbz(folder / "ą & b.cbz", {f"{n}.png": data for n, data in enumerate(english)})
+    make_cbz(folder / "ą & b-PL.cbz", {f"{n}.png": data for n, data in enumerate(polish)})
+    before = {path: path.read_bytes() for path in folder.iterdir()}
 
-    [comic] = get_json(server, "/api/comics")
-    assert comic == {"path": "ą & b.cbz", "title": "ą & b", "versions": ["pl", "en"]}
+    [group] = get_json(server, "/api/comics")["folders"]
+    [comic] = group.pop("comics")
+    assert group == {"path": str(folder), "name": "komiksy", "available": True}
+    assert comic == {"path": str(folder / "ą & b.cbz"), "title": "ą & b", "versions": ["pl", "en"], "subfolder": ""}
     assert get_json(server, "/api/comic", path=comic["path"]) == {
         "title": "ą & b",
         "pages": 3,
@@ -112,7 +99,7 @@ def test_both_versions_of_a_page_are_served_unchanged(server: ReaderServer) -> N
         for number, data in enumerate(pages, start=1):
             answer = get(server, "/page", path=comic["path"], lang=language, number=number)
             assert answer == (200, "image/png", data)
-    assert {path: path.read_bytes() for path in server.folder.iterdir()} == before
+    assert {path: path.read_bytes() for path in folder.iterdir()} == before
 
 
 def test_reader_page_and_its_font_are_served(server: ReaderServer) -> None:
@@ -120,26 +107,26 @@ def test_reader_page_and_its_font_are_served(server: ReaderServer) -> None:
     assert get(server, "/ComicNeue-Bold.ttf")[:2] == (200, "font/ttf")
 
 
-def test_tiff_is_converted_for_the_browser(server: ReaderServer) -> None:
+def test_tiff_is_converted_for_the_browser(server: ReaderServer, folder: Path) -> None:
     buffer = BytesIO()
     Image.new("RGB", (5, 7), "red").save(buffer, "TIFF")
-    make_cbz(server.folder / "a.cbz", {"1.tif": buffer.getvalue()})
+    make_cbz(folder / "a.cbz", {"1.tif": buffer.getvalue()})
 
-    status, content_type, body = get(server, "/page", path="a.cbz", lang="en", number=1)
+    status, content_type, body = get(server, "/page", path=str(folder / "a.cbz"), lang="en", number=1)
 
     assert (status, content_type) == (200, "image/webp")
     with Image.open(BytesIO(body)) as image:
         assert (image.size, image.convert("RGB").getpixel((0, 0))) == ((5, 7), (255, 0, 0))
 
 
-def test_versions_that_do_not_match_cannot_be_switched(server: ReaderServer) -> None:
-    make_cbz(server.folder / "a.cbz", {"1.png": png(), "2.png": png()})
-    make_cbz(server.folder / "a-PL.cbz", {"1.png": png()})
-    make_cbz(server.folder / "b.cbz", {"1.png": png()})
-    (server.folder / "b-PL.cbz").write_bytes(b"not a zip")
+def test_versions_that_do_not_match_cannot_be_switched(server: ReaderServer, folder: Path) -> None:
+    make_cbz(folder / "a.cbz", {"1.png": png(), "2.png": png()})
+    make_cbz(folder / "a-PL.cbz", {"1.png": png()})
+    make_cbz(folder / "b.cbz", {"1.png": png()})
+    (folder / "b-PL.cbz").write_bytes(b"not a zip")
 
-    different = get_json(server, "/api/comic", path="a.cbz")
-    broken = get_json(server, "/api/comic", path="b.cbz")
+    different = get_json(server, "/api/comic", path=str(folder / "a.cbz"))
+    broken = get_json(server, "/api/comic", path=str(folder / "b.cbz"))
 
     assert (different["versions"], different["pages"]) == (["pl"], 1)
     assert "polska 1, angielska 2" in different["problem"]
@@ -147,17 +134,17 @@ def test_versions_that_do_not_match_cannot_be_switched(server: ReaderServer) -> 
     assert "poprawny plik CBZ" in broken["problem"]
 
 
-def test_files_outside_the_folder_are_not_served(server: ReaderServer) -> None:
-    outside = make_cbz(server.folder.parent / "secret.cbz", {"1.png": png()})
+def test_files_outside_the_folder_are_not_served(server: ReaderServer, folder: Path) -> None:
+    outside = make_cbz(folder.parent / "secret.cbz", {"1.png": png()})
 
     for path in ("../secret.cbz", str(outside), "nie-ma.cbz"):
         assert get(server, "/api/comic", path=path)[0] == 404
         assert get(server, "/page", path=path, lang="en", number=1)[0] == 404
 
 
-def test_wrong_requests(server: ReaderServer) -> None:
-    make_cbz(server.folder / "a.cbz", {"1.png": png()})
-    page = {"path": "a.cbz", "lang": "en", "number": 1}
+def test_wrong_requests(server: ReaderServer, folder: Path) -> None:
+    make_cbz(folder / "a.cbz", {"1.png": png()})
+    page = {"path": str(folder / "a.cbz"), "lang": "en", "number": 1}
 
     assert get(server, "/", host="evil.example")[0] == 403
     assert get(server, "/page", host=f"evil.example:{server.server_port}", **page)[0] == 403
@@ -169,21 +156,26 @@ def test_wrong_requests(server: ReaderServer) -> None:
     assert get(server, "/page", **page | {"number": 0})[0] == 404
     assert get(server, "/page", **page | {"lang": "pl"})[0] == 404
     assert get(server, "/page", **page | {"number": "x"})[0] == 400
-    assert get(server, "/page", path="a.cbz")[0] == 400
+    assert get(server, "/page", path=str(folder / "a.cbz"))[0] == 400
+
+
+def post_json(
+    server: ReaderServer, path: str, content: object, content_type: str = "application/json", host: str | None = None
+) -> tuple[int, Any]:
+    headers = {"Content-Type": content_type} | ({"Host": host} if host else {})
+    data = content if isinstance(content, bytes) else json.dumps(content).encode()
+    try:
+        with urlopen(Request(f"http://127.0.0.1:{server.server_port}{path}", data, headers)) as response:
+            return response.status, json.loads(response.read())
+    except HTTPError as error:
+        with error:
+            return error.code, json.loads(error.read())
 
 
 def post(
     server: ReaderServer, path: str, content: object, content_type: str = "application/json", host: str | None = None
 ) -> int:
-    headers = {"Content-Type": content_type} | ({"Host": host} if host else {})
-    data = content if isinstance(content, bytes) else json.dumps(content).encode()
-    try:
-        with urlopen(Request(f"http://127.0.0.1:{server.server_port}{path}", data, headers)) as response:
-            status: int = response.status
-            return status
-    except HTTPError as error:
-        with error:
-            return error.code
+    return post_json(server, path, content, content_type, host)[0]
 
 
 def finished_job(server: ReaderServer) -> Any:
@@ -215,72 +207,72 @@ def gate(monkeypatch: pytest.MonkeyPatch) -> Iterator[Gate]:
 
 
 def test_translation_runs_in_the_background(
-    server: ReaderServer, gate: Gate, monkeypatch: pytest.MonkeyPatch
+    server: ReaderServer, folder: Path, gate: Gate, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(FakeReader, "texts", [("HELLO", 0.99), ("PETER", 0.99)])
     blank = BytesIO()  # on random noise the text sometimes touches a dark spot, which adds a finding
     Image.new("RGB", (64, 64), "white").save(blank, "PNG")
-    comic = make_cbz(server.folder / "a.cbz", {"1.png": blank.getvalue(), "2.png": b"x"})
-    other = make_cbz(server.folder / "b.cbz", {"1.png": png()})
+    comic = make_cbz(folder / "a.cbz", {"1.png": blank.getvalue(), "2.png": b"x"})
+    other = make_cbz(folder / "b.cbz", {"1.png": png()})
     before = comic.read_bytes()
     assert get_json(server, "/api/job") == {"state": "idle"}
 
-    assert post(server, "/api/translate", {"path": "a.cbz"}) == 202
+    assert post(server, "/api/translate", {"path": str(folder / "a.cbz")}) == 202
     assert gate.entered.wait(10)
 
     job = get_json(server, "/api/job")
-    assert (job["state"], job["path"], job["title"], job["page"], job["pages"]) == ("running", "a.cbz", "a", 1, 2)
-    assert post(server, "/api/translate", {"path": "b.cbz"}) == 409
-    assert get(server, "/page", path="b.cbz", lang="en", number=1)[0] == 200
+    assert (job["state"], job["path"], job["title"], job["page"], job["pages"]) == ("running", str(folder / "a.cbz"), "a", 1, 2)
+    assert post(server, "/api/translate", {"path": str(folder / "b.cbz")}) == 409
+    assert get(server, "/page", path=str(folder / "b.cbz"), lang="en", number=1)[0] == 200
     gate.opened.set()
     job = finished_job(server)
     assert (job["state"], job["findings"], job["error"]) == ("done", 2, "")
 
-    assert sorted(path.name for path in server.folder.iterdir()) == ["a-PL.cbz", "a.cbz", other.name]
+    assert sorted(path.name for path in folder.iterdir()) == ["a-PL.cbz", "a.cbz", other.name]
     assert comic.read_bytes() == before
-    assert get_json(server, "/api/comic", path="a.cbz")["report"] is True
-    report = get_json(server, "/api/report", path="a.cbz")
+    assert get_json(server, "/api/comic", path=str(folder / "a.cbz"))["report"] is True
+    report = get_json(server, "/api/report", path=str(folder / "a.cbz"))
     assert report["total"] == 2
     assert [group["title"].split(",")[0] for group in report["groups"]] == ["Nieprzetłumaczone", "Uszkodzone strony"]
     [finding] = report["groups"][0]["findings"]
     assert finding == {"kind": "untranslated", "page": 1, "bubble": 2, "box": [2, 14, 60, 24], "detail": "PETER"}
-    assert get(server, "/api/report", path="b.cbz")[0] == 404
+    assert get(server, "/api/report", path=str(folder / "b.cbz"))[0] == 404
 
 
-def test_only_one_of_many_simultaneous_starts_wins(server: ReaderServer, gate: Gate) -> None:
-    make_cbz(server.folder / "a.cbz", {"1.png": png()})
+def test_only_one_of_many_simultaneous_starts_wins(server: ReaderServer, folder: Path, gate: Gate) -> None:
+    make_cbz(folder / "a.cbz", {"1.png": png()})
 
     with ThreadPoolExecutor(10) as pool:
-        statuses = list(pool.map(lambda _: post(server, "/api/translate", {"path": "a.cbz"}), range(10)))
+        statuses = list(pool.map(lambda _: post(server, "/api/translate", {"path": str(folder / "a.cbz")}), range(10)))
     gate.opened.set()
     finished_job(server)
 
     assert sorted(statuses) == [202] + [409] * 9
-    assert sorted(path.name for path in server.folder.iterdir()) == ["a-PL.cbz", "a.cbz"]
+    assert sorted(path.name for path in folder.iterdir()) == ["a-PL.cbz", "a.cbz"]
 
 
 @pytest.mark.parametrize("pages", [1, 2])  # stopped before saving, and before the next page
-def test_stopped_translation_leaves_nothing(server: ReaderServer, gate: Gate, pages: int) -> None:
-    comic = make_cbz(server.folder / "a.cbz", {f"{number}.png": png() for number in range(pages)})
-    assert post(server, "/api/stop", {"path": "a.cbz"}) == 202  # nothing to stop yet
-    assert post(server, "/api/translate", {"path": "a.cbz"}) == 202
+def test_stopped_translation_leaves_nothing(server: ReaderServer, folder: Path, gate: Gate, pages: int) -> None:
+    comic = make_cbz(folder / "a.cbz", {f"{number}.png": png() for number in range(pages)})
+    assert post(server, "/api/stop", {"path": str(folder / "a.cbz")}) == 202  # nothing to stop yet
+    assert post(server, "/api/translate", {"path": str(folder / "a.cbz")}) == 202
     assert gate.entered.wait(10)
 
-    assert post(server, "/api/stop", {"path": "b.cbz"}) == 202  # a late stop meant for another comic
+    assert post(server, "/api/stop", {"path": str(folder / "b.cbz")}) == 202  # a late stop meant for another comic
     assert get_json(server, "/api/job")["stopping"] is False
-    assert post(server, "/api/stop", {"path": "a.cbz"}) == 202
+    assert post(server, "/api/stop", {"path": str(folder / "a.cbz")}) == 202
     assert get_json(server, "/api/job")["stopping"] is True
     gate.opened.set()
 
     job = finished_job(server)
     assert (job["state"], job["stopping"]) == ("stopped", False)
-    assert list(server.folder.iterdir()) == [comic]
-    assert post(server, "/api/translate", {"path": "a.cbz"}) == 202
+    assert list(folder.iterdir()) == [comic]
+    assert post(server, "/api/translate", {"path": str(folder / "a.cbz")}) == 202
     assert finished_job(server)["state"] == "done"
 
 
-def test_stop_is_not_offered_while_saving(server: ReaderServer, monkeypatch: pytest.MonkeyPatch) -> None:
-    make_cbz(server.folder / "a.cbz", {"1.png": png()})
+def test_stop_is_not_offered_while_saving(server: ReaderServer, folder: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    make_cbz(folder / "a.cbz", {"1.png": png()})
     gate, save = Gate(), inkshift.comic.save_comic
 
     def held_save(*args: Any) -> Any:
@@ -289,51 +281,124 @@ def test_stop_is_not_offered_while_saving(server: ReaderServer, monkeypatch: pyt
         return save(*args)
 
     monkeypatch.setattr("inkshift.comic.save_comic", held_save)
-    assert post(server, "/api/translate", {"path": "a.cbz"}) == 202
+    assert post(server, "/api/translate", {"path": str(folder / "a.cbz")}) == 202
     assert gate.entered.wait(10)
-    assert post(server, "/api/stop", {"path": "a.cbz"}) == 202
+    assert post(server, "/api/stop", {"path": str(folder / "a.cbz")}) == 202
     job = get_json(server, "/api/job")
     assert (job["saving"], job["stopping"]) == (True, False)
     gate.opened.set()
 
     assert finished_job(server)["state"] == "done"
-    assert sorted(path.name for path in server.folder.iterdir()) == ["a-PL.cbz", "a.cbz"]
+    assert sorted(path.name for path in folder.iterdir()) == ["a-PL.cbz", "a.cbz"]
 
 
 @pytest.mark.parametrize(
     ("error", "message"), [(TranslatorError("ollama serve"), "ollama serve"), (RuntimeError("bum"), "Nieoczekiwany błąd")]
 )
 def test_failed_translation_does_not_block_the_next(
-    server: ReaderServer, monkeypatch: pytest.MonkeyPatch, error: Exception, message: str
+    server: ReaderServer, folder: Path, monkeypatch: pytest.MonkeyPatch, error: Exception, message: str
 ) -> None:
     def fail() -> None:
         raise error
 
-    comic = make_cbz(server.folder / "a.cbz", {"1.png": png()})
+    comic = make_cbz(folder / "a.cbz", {"1.png": png()})
     with monkeypatch.context() as patch:
         patch.setattr("inkshift.comic.Translator", fail)
-        assert post(server, "/api/translate", {"path": "a.cbz"}) == 202
+        assert post(server, "/api/translate", {"path": str(folder / "a.cbz")}) == 202
         job = finished_job(server)
     assert job["state"] == "failed" and message in job["error"]
-    assert list(server.folder.iterdir()) == [comic]
+    assert list(folder.iterdir()) == [comic]
 
-    assert post(server, "/api/translate", {"path": "a.cbz"}) == 202
+    assert post(server, "/api/translate", {"path": str(folder / "a.cbz")}) == 202
     assert finished_job(server)["state"] == "done"
 
 
-def test_wrong_posts_start_nothing(server: ReaderServer) -> None:
-    make_cbz(server.folder / "a.cbz", {"1.png": png()})
-    make_cbz(server.folder / "b-PL.cbz", {"1.png": png()})
-    content = {"path": "a.cbz"}
+def test_wrong_posts_start_nothing(server: ReaderServer, folder: Path) -> None:
+    make_cbz(folder / "a.cbz", {"1.png": png()})
+    make_cbz(folder / "b-PL.cbz", {"1.png": png()})
+    content = {"path": str(folder / "a.cbz")}
 
     for content_type in ("text/plain", "application/x-www-form-urlencoded", "multipart/form-data"):
         assert post(server, "/api/translate", content, content_type) == 415
     assert post(server, "/api/translate", content, host="evil.example") == 403
-    assert post(server, "/api/translate", {"path": "../a.cbz"}) == 404
-    assert post(server, "/api/translate", {"path": "b-PL.cbz"}) == 404
+    assert post(server, "/api/translate", {"path": "a.cbz"}) == 404  # not a full path
+    assert post(server, "/api/translate", {"path": str(folder / "b-PL.cbz")}) == 404
     assert post(server, "/api/nie-ma", content) == 404
     for wrong in (b"", b"{", b"\xff", b"[" * 60_000, [], {}, {"path": 1}):
         assert post(server, "/api/translate", wrong) == 400
         assert post(server, "/api/stop", wrong) == 400
     assert post(server, "/api/translate", b" " * (MAX_BODY + 1)) == 413
     assert server.job is None
+
+
+def test_folders_are_added_and_removed(server: ReaderServer, folder: Path, tmp_path: Path) -> None:
+    other = tmp_path.resolve() / "inne"
+    (other / "seria").mkdir(parents=True)
+    make_cbz(other / "seria" / "a.cbz", {"1.png": png()})
+
+    status, library = post_json(server, "/api/folders", {"add": str(other)})
+    assert status == 200
+    assert [(group["name"], len(group["comics"])) for group in library["folders"]] == [("komiksy", 0), ("inne", 1)]
+    [comic] = library["folders"][1]["comics"]
+    assert (comic["path"], comic["subfolder"]) == (str(other / "seria" / "a.cbz"), "seria")
+    assert get_json(server, "/api/comic", path=comic["path"])["pages"] == 1
+
+    status, library = post_json(server, "/api/folders", {"remove": str(folder)})
+    assert (status, [group["name"] for group in library["folders"]]) == (200, ["inne"])
+    assert folder.is_dir()
+
+
+def test_wrong_folders_change_nothing(server: ReaderServer, folder: Path) -> None:
+    status, answer = post_json(server, "/api/folders", {"add": str(folder / "nie-ma")})
+    assert status == 400 and "Nie znaleziono folderu" in answer["error"]
+    status, answer = post_json(server, "/api/folders", {"add": str(folder.parent)})
+    assert status == 400 and "zawiera folder" in answer["error"]
+    for content_type in ("application/x-www-form-urlencoded", "multipart/form-data"):
+        assert post(server, "/api/folders", {"remove": str(folder)}, content_type) == 415
+    for wrong in ({}, {"add": ""}, {"add": 1}, []):
+        assert post(server, "/api/folders", wrong) == 400
+    assert server.folders.paths() == [folder]
+
+
+def test_unavailable_folder_is_listed_without_comics(server: ReaderServer, folder: Path) -> None:
+    folder.rename(folder.with_name("gdzie-indziej"))
+
+    [group] = get_json(server, "/api/comics")["folders"]
+
+    assert (group["available"], group["comics"]) == (False, [])
+
+
+def test_dirs_are_browsed_without_hidden_ones(server: ReaderServer, folder: Path) -> None:
+    for name in ("seria", ".ukryty"):
+        (folder / name).mkdir()
+
+    assert get_json(server, "/api/dirs", path=str(folder)) == {
+        "path": str(folder),
+        "parent": str(folder.parent),
+        "dirs": ["seria"],
+    }
+    assert get_json(server, "/api/dirs")["path"] == str(Path.home().resolve())
+    status, _, body = get(server, "/api/dirs", path=str(folder / "nie-ma"))
+    assert status == 404 and "Nie można otworzyć" in json.loads(body)["error"]
+
+
+def test_folder_is_picked_in_the_windows_dialog(
+    server: ReaderServer, folder: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    other = tmp_path.resolve() / "inne"
+    other.mkdir()
+    answers: list[Path | None] = [None, other]
+
+    def pick() -> Path | None:
+        if not answers:
+            raise PickerError("Nie udało się otworzyć okna wyboru folderu: brak")
+        return answers.pop(0)
+
+    monkeypatch.setattr("inkshift.web.pick_folder", pick)
+    assert post(server, "/api/folders", {"pick": True}) == 200  # cancelled
+    assert server.folders.paths() == [folder]
+    status, library = post_json(server, "/api/folders", {"pick": True})
+    assert status == 200 and [group["path"] for group in library["folders"]] == [str(folder), str(other)]
+    status, answer = post_json(server, "/api/folders", {"pick": True})
+    assert status == 502 and "okna wyboru" in answer["error"]
+    assert post(server, "/api/folders", {"pick": True}, "text/plain") == 415

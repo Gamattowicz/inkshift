@@ -346,14 +346,14 @@ Pierwsze wejście na listę czyta raporty wszystkich wersji PL; kolejne korzysta
 
 #### Automated
 
-- [ ] 1.1 Wszystkie testy przechodzą: `uv run pytest`
-- [ ] 1.2 Sprawdzanie typów przechodzi: `uv run mypy src`
-- [ ] 1.3 Po `uv run pytest` w `~/.config/inkshift` nie ma nowych plików
+- [x] 1.1 Wszystkie testy przechodzą: `uv run pytest`
+- [x] 1.2 Sprawdzanie typów przechodzi: `uv run mypy src`
+- [x] 1.3 Po `uv run pytest` w `~/.config/inkshift` nie ma nowych plików
 
 #### Manual
 
-- [ ] 1.4 Dodanie dwóch folderów z sekcji „Foldery” (w tym jednego z `/mnt/c`) pokazuje je jako osobne grupy; usunięcie z listy zostawia pliki
-- [ ] 1.5 Tłumaczenie i raport działają dla komiksu z drugiego folderu
+- [x] 1.4 Dodanie dwóch folderów z sekcji „Foldery” (w tym jednego z `/mnt/c`) pokazuje je jako osobne grupy; usunięcie z listy zostawia pliki
+- [x] 1.5 Tłumaczenie i raport działają dla komiksu z drugiego folderu
 
 ### Phase 2: Postęp czytania
 

@@ -1,0 +1,183 @@
+import base64
+import json
+import os
+import re
+import shutil
+import subprocess
+from collections import defaultdict
+from collections.abc import Iterable
+from dataclasses import dataclass
+from pathlib import Path
+from tempfile import NamedTemporaryFile
+from threading import Lock
+
+from inkshift.cbz import natural_key
+
+POLISH_NAME = re.compile(r"(.+)-PL(?: \(\d+\))?")  # the names given by save_comic
+POLISH_EDITION = re.compile(r"(?<![a-z])polish(?![a-z])", re.IGNORECASE)  # a comic already in Polish: "TRANSL.POLiSH"
+
+
+class LibraryError(Exception):
+    """A folder cannot be added, saved or shown; the message is for the user."""
+
+
+class PickerError(LibraryError):
+    """The Windows folder dialog could not be opened."""
+
+
+def config_dir() -> Path:
+    return Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "inkshift"
+
+
+def write_json(file: Path, content: object) -> None:
+    """Replace the file whole, so that a write cut short leaves the previous version."""
+    file.parent.mkdir(parents=True, exist_ok=True)
+    with NamedTemporaryFile("w", encoding="utf-8", dir=file.parent, suffix=".tmp", delete=False) as temporary:
+        json.dump(content, temporary, ensure_ascii=False, indent=1)
+    os.replace(temporary.name, file)
+
+
+class Folders:
+    """The folders of the library, in the order they were added."""
+
+    def __init__(self) -> None:
+        self.file = config_dir() / "folders.json"
+        self._lock = Lock()  # the server answers each request in its own thread
+
+    def paths(self) -> list[Path]:
+        try:
+            saved = json.loads(self.file.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return []
+        return [Path(path) for path in saved if isinstance(path, str)] if isinstance(saved, list) else []
+
+    def add(self, path: Path) -> None:
+        folder = path.expanduser().resolve()
+        if not folder.is_dir():
+            raise LibraryError(f"Nie znaleziono folderu: {path}")
+        with self._lock:
+            folders = self.paths()
+            if folder in folders:
+                return
+            # Otherwise the comics of the inner folder would be listed twice.
+            for saved in folders:
+                if folder.is_relative_to(saved):
+                    raise LibraryError(f"Folder {folder} leży w folderze {saved}, który już jest na liście.")
+                if saved.is_relative_to(folder):
+                    raise LibraryError(f"Folder {folder} zawiera folder {saved}, który już jest na liście.")
+            self._save([*folders, folder])
+
+    def remove(self, path: Path) -> None:
+        """Forget the folder; its files stay where they are."""
+        with self._lock:
+            self._save([folder for folder in self.paths() if folder != path])
+
+    def _save(self, folders: list[Path]) -> None:
+        try:
+            write_json(self.file, [str(folder) for folder in folders])
+        except OSError as error:
+            raise LibraryError(f"Nie udało się zapisać listy folderów: {error}") from error
+
+
+@dataclass(frozen=True)
+class Comic:
+    id: str  # the full path of the original, or of the Polish version without one; only a key of the list
+    title: str
+    versions: dict[str, Path]  # "pl", "en" or both
+    folder: Path  # the folder of the library
+    subfolder: str  # the directory of the files, relative to the folder; "" for the folder itself
+
+
+def _visible_cbz(folder: Path, path: Path) -> bool:
+    return (
+        path.suffix.lower() == ".cbz"
+        and not any(part.startswith(".") for part in path.relative_to(folder).parts)
+        and path.is_file()
+    )
+
+
+def _join(folder: Path, files: Iterable[Path]) -> list[Comic]:
+    """Join each original with its newest Polish version; a comic with "Polish" in its name is already Polish."""
+    originals: list[Path] = []
+    editions: list[Path] = []
+    polish: defaultdict[tuple[Path, str], list[Path]] = defaultdict(list)
+    for path in files:
+        if match := POLISH_NAME.fullmatch(path.stem):
+            polish[path.parent, match[1]].append(path)
+        elif POLISH_EDITION.search(path.stem):
+            editions.append(path)
+        else:
+            originals.append(path)
+    newest = {key: max(paths, key=lambda path: path.stat().st_mtime) for key, paths in polish.items()}
+
+    found: list[tuple[Path, str, dict[str, Path]]] = []
+    for path in originals:
+        translated = newest.get((path.parent, path.stem))
+        found.append((path, path.stem, ({"pl": translated} if translated else {}) | {"en": path}))
+    known = {(path.parent, path.stem) for path in originals}
+    found += [(path, key[1], {"pl": path}) for key, path in newest.items() if key not in known]
+    found += [(path, path.stem, {"pl": path}) for path in editions]
+
+    found.sort(key=lambda item: natural_key(item[0].relative_to(folder).as_posix()))
+    return [
+        Comic(str(path), title, versions, folder, path.parent.relative_to(folder).as_posix().removeprefix("."))
+        for path, title, versions in found
+    ]
+
+
+def list_comics(folders: Iterable[Path]) -> list[Comic]:
+    """Find the comics in each folder and below; a folder that cannot be read has none."""
+    comics: list[Comic] = []
+    for folder in folders:
+        try:
+            comics += _join(folder, [path for path in folder.rglob("*") if _visible_cbz(folder, path)])
+        except OSError:
+            pass  # a disconnected drive, for example; the list says the folder is unavailable
+    return comics
+
+
+def list_directory(folder: Path, subfolder: str) -> list[Comic]:
+    """Find the comics in one directory of the folder, without those below it."""
+    directory = folder / subfolder
+    try:
+        return _join(folder, [path for path in directory.iterdir() if _visible_cbz(folder, path)])
+    except OSError:
+        return []
+
+
+def list_dirs(path: Path) -> tuple[Path, Path | None, list[str]]:
+    """Return the folder, its parent (None at the top) and the names of its visible subfolders."""
+    folder = path.expanduser().resolve()
+    try:
+        with os.scandir(folder) as entries:
+            names = [entry.name for entry in entries if not entry.name.startswith(".") and entry.is_dir()]
+    except OSError as error:
+        raise LibraryError(f"Nie można otworzyć folderu {folder}: {error.strerror or error}") from error
+    return folder, folder.parent if folder.parent != folder else None, sorted(names, key=natural_key)
+
+
+def can_pick() -> bool:
+    """Whether the Windows folder dialog is at hand, which is so under WSL."""
+    return shutil.which("powershell.exe") is not None and shutil.which("wslpath") is not None
+
+
+def pick_folder() -> Path | None:
+    """Ask for a folder in the Windows dialog; None when the user cancels it."""
+    script = Path(__file__).with_name("pick-folder.ps1").read_text(encoding="utf-8")
+    command = base64.b64encode(script.encode("utf-16-le")).decode()
+    try:
+        shown = subprocess.run(
+            ["powershell.exe", "-NoProfile", "-NonInteractive", "-Sta", "-EncodedCommand", command],
+            capture_output=True,
+            encoding="utf-8",
+            errors="replace",
+            check=True,
+        )
+        chosen = shown.stdout.strip()
+        if not chosen:
+            return None
+        converted = subprocess.run(["wslpath", "-u", chosen], capture_output=True, encoding="utf-8", check=True)
+    except (OSError, subprocess.CalledProcessError) as error:
+        detail = getattr(error, "stderr", "") or error
+        raise PickerError(f"Nie udało się otworzyć okna wyboru folderu: {detail}") from error
+    return Path(converted.stdout.strip())

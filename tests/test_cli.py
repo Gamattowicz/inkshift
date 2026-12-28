@@ -11,6 +11,7 @@ from PIL import Image
 import inkshift
 from inkshift.bubbles import Bubble
 from inkshift.cbz import REPORT_NAME, iter_pages
+from inkshift.library import Folders
 from inkshift.translate import TranslatorError
 from test_cbz import make_cbz, png
 
@@ -174,6 +175,22 @@ def test_reader_stops_on_ctrl_c(
 
     assert inkshift.main() == 0
     assert "http://127.0.0.1:" in capsys.readouterr().out
+    assert Folders().paths() == [tmp_path.resolve()]
+
+    monkeypatch.setattr("sys.argv", ["inkshift", "gui"])  # the saved folders
+    assert inkshift.main() == 0
+    assert Folders().paths() == [tmp_path.resolve()]
+
+
+def test_reader_refuses_a_folder_inside_a_saved_one(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    (tmp_path / "seria").mkdir()
+    Folders().add(tmp_path)
+    monkeypatch.setattr("sys.argv", ["inkshift", "gui", str(tmp_path / "seria")])
+
+    assert inkshift.main() == 2
+    assert "leży w folderze" in capsys.readouterr().err
 
 
 @pytest.mark.parametrize("again", [False, True])  # the job ends on its own, or a second Ctrl+C ends the wait

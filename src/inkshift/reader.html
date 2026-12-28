@@ -23,20 +23,36 @@
 
   #list { max-width: 60rem; margin: 0 auto; padding: 3rem 1.5rem; }
   h1 { font-size: 2.6rem; line-height: 1.1; margin: 0 0 1.5rem; }
-  h2 { font-size: 1.25rem; margin: 2rem 0 .25rem; }
+  h2 { font-size: 1.6rem; margin: 2.5rem 0 .25rem; overflow-wrap: anywhere; }
+  h3 { font-size: 1.25rem; margin: 1.5rem 0 .25rem; overflow-wrap: anywhere; }
   ul { list-style: none; margin: 0; padding: 0; }
-  li { display: grid; grid-template-columns: minmax(0, 1fr) 12.5rem; align-items: center; column-gap: 1.5rem; }
+  #comics li { display: grid; grid-template-columns: minmax(0, 1fr) 12.5rem; align-items: center; column-gap: 1.5rem; }
   li a { font-size: 1.15rem; display: flex; justify-content: space-between; align-items: center; gap: 1.5rem; padding: .6rem .75rem; margin: 0 -.75rem; border-radius: 4px; color: inherit; text-decoration: none; overflow-wrap: anywhere; }
   li a:hover { background: var(--paper); }
   li span { flex: none; font-size: .9rem; }
+  .flags { display: flex; gap: .4rem; }
+  .flags svg { width: 1.6rem; height: 1rem; box-shadow: 0 0 0 1px var(--ink); border-radius: 1px; }
   .action { background: var(--paper); border: 2px solid var(--ink); padding: .25rem .9rem; }
   .action:enabled:not([aria-disabled="true"]):hover { background: var(--caption); }
   #job { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; padding: .25rem 0 .9rem; }
   #job span { flex: 0 1 auto; font-size: 1rem; }
   #job progress { flex: 1 1 12rem; height: .8rem; accent-color: var(--ink); }
   #job a { display: inline; padding: 0; margin: 0; font-size: 1rem; text-decoration: underline; }
-  @media (max-width: 700px) { li { grid-template-columns: minmax(0, 1fr); } }
-  #error { background: var(--caption); border: 2px solid var(--ink); padding: .6rem .9rem; margin: 0 0 1.5rem; }
+  @media (max-width: 700px) { #comics li { grid-template-columns: minmax(0, 1fr); } }
+  #folders { background: var(--paper); border: 2px solid var(--ink); padding: 1rem 1.25rem; margin: 1rem 0 1.5rem; }
+  #folders h2 { font-size: 1.25rem; margin: 0 0 .5rem; }
+  #folders li { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: .2rem 0; overflow-wrap: anywhere; }
+  #folders li button { flex: none; }
+  #folders p { margin: .5rem 0; overflow-wrap: anywhere; }
+  #browser { margin-top: 1rem; padding-top: 1rem; border-top: 2px solid var(--ink); }
+  #browser > div { display: flex; flex-wrap: wrap; gap: .5rem; }
+  #dirs { max-height: 20rem; overflow-y: auto; margin: .5rem 0; }
+  #dirs li { padding: 0; }
+  #dirs li button { flex: 1; text-align: left; }
+  #dirs li button:hover { background: var(--board); }
+  #paste { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-top: 1rem; }
+  #paste input { flex: 1 1 16rem; font: inherit; color: inherit; padding: .25rem .5rem; border: 2px solid var(--ink); border-radius: 4px; }
+  #error, #folders-error { background: var(--caption); border: 2px solid var(--ink); padding: .6rem .9rem; margin: 0 0 1.5rem; }
 
   #reader { --panel: 0px; height: 100vh; display: grid; grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr) var(--panel); background: var(--ink); color: var(--on-ink); }
   #reader :focus-visible { outline-color: var(--caption); }
@@ -94,9 +110,44 @@
   @media (max-width: 1080px) { #title { display: none; } #bar { display: flex; flex-wrap: wrap; justify-content: center; } #bar > div:last-child { flex-wrap: wrap; justify-content: center; } }
 </style>
 
+<!-- Flags drawn here: Windows shows no flag emoji. -->
+<svg width="0" height="0" style="position: absolute" aria-hidden="true">
+  <symbol id="flag-pl" viewBox="0 0 16 10"><rect width="16" height="10" fill="#fff"/><rect y="5" width="16" height="5" fill="#dc143c"/></symbol>
+  <symbol id="flag-en" viewBox="0 0 60 30" preserveAspectRatio="xMidYMid slice">
+    <clipPath id="flag-en-clip"><path d="M30 15h30v15zv15H0zH0V0zV0h30z"/></clipPath>
+    <rect width="60" height="30" fill="#012169"/>
+    <path d="M0 0l60 30m0-30L0 30" stroke="#fff" stroke-width="6"/>
+    <path d="M0 0l60 30m0-30L0 30" clip-path="url(#flag-en-clip)" stroke="#c8102e" stroke-width="4"/>
+    <path d="M30 0v30M0 15h60" stroke="#fff" stroke-width="10"/>
+    <path d="M30 0v30M0 15h60" stroke="#c8102e" stroke-width="6"/>
+  </symbol>
+</svg>
+
 <main id="list" hidden>
   <h1>Komiksy</h1>
   <p id="error" role="alert" hidden></p>
+  <button id="folders-switch" class="action" aria-expanded="false" aria-controls="folders">Foldery</button>
+  <section id="folders" aria-labelledby="folders-title" hidden>
+    <h2 id="folders-title">Foldery biblioteki</h2>
+    <p id="folders-error" role="alert" hidden></p>
+    <ul id="saved"></ul>
+    <p id="no-folders">Nie ma jeszcze żadnego folderu.</p>
+    <button id="add" class="action" aria-controls="browser">Dodaj folder</button>
+    <p id="picking" role="status" hidden>Wybierz folder w oknie Windows. Jeśli go nie widać, może być pod przeglądarką.</p>
+    <div id="browser" hidden>
+      <p>Folder: <strong id="here"></strong></p>
+      <div>
+        <button id="up" class="action">W górę</button>
+        <button id="choose" class="action">Wybierz ten folder</button>
+      </div>
+      <ul id="dirs" aria-label="Podfoldery"></ul>
+      <form id="paste">
+        <label for="typed">Albo wklej ścieżkę:</label>
+        <input id="typed" autocomplete="off" spellcheck="false">
+        <button class="action">Dodaj</button>
+      </form>
+    </div>
+  </section>
   <div id="comics"></div>
 </main>
 
@@ -166,10 +217,10 @@
     try {
       response = await fetch(url, options);
     } catch {
-      throw new Error("Serwer nie odpowiada. Uruchom go ponownie poleceniem: inkshift gui <folder>");
+      throw new Error("Serwer nie odpowiada. Uruchom go ponownie poleceniem: inkshift gui");
     }
     const answer = await response.json();
-    if (!response.ok) throw new Error(answer.error);
+    if (!response.ok) throw Object.assign(new Error(answer.error), { status: response.status });
     return answer;
   }
 
@@ -436,36 +487,160 @@
     if (active()) timer = setTimeout(watch, delay);
   }
 
-  function drawList(comics) {
-    rows.clear();
-    const folders = new Map([["", []]]);
-    for (const item of comics) {
-      const folder = item.path.split("/").slice(0, -1).join("/");
-      if (!folders.has(folder)) folders.set(folder, []);
-      folders.get(folder).push(item);
+  let picker = false; // the server can open the Windows folder dialog
+  // One flag per version of the comic; the words are for the tooltip and screen readers.
+  function flags(versions, label) {
+    const box = element("span", { className: "flags", title: label, role: "img", ariaLabel: label });
+    for (const version of versions) {
+      const flag = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      const use = document.createElementNS("http://www.w3.org/2000/svg", "use");
+      use.setAttribute("href", `#flag-${version}`);
+      flag.append(use);
+      box.append(flag);
     }
-    $("comics").replaceChildren();
-    if (!comics.length)
-      $("comics").textContent = "W tym folderze nie ma plików CBZ. Uruchom czytnik z innym folderem: inkshift gui <folder>";
-    for (const [folder, items] of folders) {
-      if (!items.length) continue;
-      if (folder) $("comics").append(element("h2", {}, folder));
-      const list = element("ul");
-      for (const item of items) {
-        const both = item.versions.length === 2;
-        const state = both ? "Po polsku i oryginał" : item.versions[0] === "pl" ? "Tylko po polsku" : "Tylko po angielsku";
-        const link = element("a", { href: "#" + encodeURIComponent(item.path) }, item.title, element("span", {}, state));
-        const button =
-          item.versions.includes("en") &&
-          element("button", { className: "action", onclick: () => translate(item) }, both ? "Przetłumacz ponownie" : "Przetłumacz");
-        if (button) button.ariaLabel = `${button.textContent}: ${item.title}`;
-        const row = element("li", {}, link, ...(button ? [button] : []));
-        rows.set(item.path, { row, button });
-        list.append(row);
+    return box;
+  }
+
+  function drawList({ folders, picker: canPick }) {
+    picker = canPick;
+    rows.clear();
+    drawFolders(folders);
+    const parts = [];
+    if (!folders.length)
+      parts.push(
+        element("p", {}, "Biblioteka jest pusta. "),
+        element("button", { className: "action", onclick: () => openFolders(true) }, "Dodaj folder z komiksami"),
+      );
+    for (const folder of folders) {
+      parts.push(element("h2", { title: folder.path }, folder.name));
+      if (!folder.available) {
+        parts.push(element("p", {}, `Folder jest niedostępny, może dysk jest odłączony: ${folder.path}`));
+        continue;
       }
-      $("comics").append(list);
+      if (!folder.comics.length) parts.push(element("p", {}, "W tym folderze nie ma plików CBZ."));
+      const subfolders = new Map([["", []]]); // the comics of the folder itself come first
+      for (const item of folder.comics) {
+        if (!subfolders.has(item.subfolder)) subfolders.set(item.subfolder, []);
+        subfolders.get(item.subfolder).push(item);
+      }
+      for (const [subfolder, items] of subfolders) {
+        if (!items.length) continue;
+        if (subfolder) parts.push(element("h3", {}, subfolder));
+        const list = element("ul");
+        for (const item of items) {
+          const both = item.versions.length === 2;
+          const state = both ? "Po polsku i oryginał" : item.versions[0] === "pl" ? "Tylko po polsku" : "Tylko po angielsku";
+          const link = element("a", { href: "#" + encodeURIComponent(item.path) }, item.title, flags(item.versions, state));
+          const button =
+            item.versions.includes("en") &&
+            element("button", { className: "action", onclick: () => translate(item) }, both ? "Przetłumacz ponownie" : "Przetłumacz");
+          if (button) button.ariaLabel = `${button.textContent}: ${item.title}`;
+          const row = element("li", {}, link, ...(button ? [button] : []));
+          rows.set(item.path, { row, button });
+          list.append(row);
+        }
+        parts.push(list);
+      }
+    }
+    $("comics").replaceChildren(...parts);
+  }
+
+  // The section where the folders of the library are set; the files on the disk are never touched.
+  function showFoldersError(message) {
+    $("folders-error").hidden = !message;
+    $("folders-error").textContent = message;
+  }
+
+  function drawFolders(folders) {
+    $("saved").replaceChildren(
+      ...folders.map((folder) => {
+        const remove = () => {
+          if (confirm(`Usunąć „${folder.name}” z biblioteki? Pliki zostaną na dysku.`)) changeFolders({ remove: folder.path });
+        };
+        const button = element("button", { className: "action", onclick: remove }, "Usuń z listy");
+        button.ariaLabel = `Usuń z listy: ${folder.path}`;
+        return element("li", {}, folder.path, button);
+      }),
+    );
+    $("no-folders").hidden = folders.length > 0;
+  }
+
+  async function changeFolders(content) {
+    try {
+      drawList(await post("/api/folders", content));
+      drawJob(); // the rows are new
+      showFoldersError("");
+      if (content.add) closeBrowser();
+      $("add").focus();
+    } catch (problem) {
+      showFoldersError(problem.message);
+      if (problem.status === 502) openBrowser(); // the Windows dialog failed; the folders can still be chosen here
     }
   }
+
+  async function addFolder() {
+    if (!picker) return $("browser").hidden ? openBrowser() : closeBrowser();
+    $("add").disabled = true;
+    $("picking").hidden = false;
+    await changeFolders({ pick: true });
+    $("add").disabled = false;
+    $("picking").hidden = true;
+    if ($("browser").hidden) $("add").focus();
+  }
+
+  let here = "";
+  async function browse(path) {
+    try {
+      const answer = await get("/api/dirs?" + new URLSearchParams(path ? { path } : {}));
+      here = answer.path;
+      $("here").textContent = answer.path;
+      $("up").disabled = !answer.parent;
+      $("up").onclick = () => browse(answer.parent);
+      $("dirs").replaceChildren(
+        ...answer.dirs.map((name) =>
+          element("li", {}, element("button", { onclick: () => browse(`${answer.path.replace(/\/$/, "")}/${name}`) }, name)),
+        ),
+      );
+      showFoldersError("");
+      ($("dirs").querySelector("button") || $("choose")).focus({ preventScroll: true });
+    } catch (problem) {
+      showFoldersError(problem.message);
+    }
+  }
+
+  function openBrowser() {
+    $("browser").hidden = false;
+    $("add").setAttribute("aria-expanded", true);
+    browse(here);
+  }
+  function closeBrowser() {
+    $("browser").hidden = true;
+    $("add").setAttribute("aria-expanded", false);
+    $("typed").value = "";
+  }
+
+  function openFolders(adding) {
+    $("folders").hidden = false;
+    $("folders-switch").setAttribute("aria-expanded", true);
+    if (adding) addFolder();
+    else $("add").focus();
+  }
+  function closeFolders() {
+    $("folders").hidden = true;
+    $("folders-switch").setAttribute("aria-expanded", false);
+    closeBrowser();
+    showFoldersError("");
+    $("folders-switch").focus();
+  }
+
+  $("folders-switch").onclick = () => ($("folders").hidden ? openFolders(false) : closeFolders());
+  $("add").onclick = addFolder;
+  $("choose").onclick = () => changeFolders({ add: here });
+  $("paste").onsubmit = (event) => {
+    event.preventDefault();
+    const typed = $("typed").value.trim();
+    if (typed) changeFolders({ add: typed });
+  };
 
   async function open() {
     const hash = location.hash;
@@ -537,6 +712,7 @@
   };
   stage.addEventListener("wheel", wheel, { passive: true });
   addEventListener("keydown", (event) => {
+    if (!comic && event.key === "Escape" && !$("folders").hidden) return closeFolders();
     const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
     if (!comic || event.ctrlKey || event.altKey || event.metaKey || !Object.hasOwn(KEYS, key)) return;
     event.preventDefault();

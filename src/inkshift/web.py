@@ -1,10 +1,8 @@
 import json
-import re
 import sys
 import traceback
-from collections import defaultdict
 from collections.abc import Callable, Sequence
-from dataclasses import asdict, dataclass
+from dataclasses import asdict
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from mimetypes import guess_type
 from pathlib import Path
@@ -13,49 +11,23 @@ from typing import Any
 from urllib.parse import parse_qsl, urlsplit
 
 from inkshift.bubbles import ModelError
-from inkshift.cbz import CbzError, natural_key, page_sizes, read_page, read_report
+from inkshift.cbz import CbzError, page_sizes, read_page, read_report
 from inkshift.comic import KINDS, Report, translate_comic
+from inkshift.library import (
+    Comic,
+    Folders,
+    LibraryError,
+    PickerError,
+    can_pick,
+    list_comics,
+    list_directory,
+    list_dirs,
+    pick_folder,
+)
 from inkshift.translate import TranslatorError
 
 PORT = 8765  # fixed: the browser remembers the last page per address, and the port is part of it
 MAX_BODY = 64 * 1024  # bytes; a request holds one path
-POLISH_NAME = re.compile(r"(.+)-PL(?: \(\d+\))?")  # the names given by save_comic
-
-
-@dataclass(frozen=True)
-class Comic:
-    id: str  # path relative to the folder
-    title: str
-    versions: dict[str, Path]  # "pl", "en" or both
-
-
-def list_comics(folder: Path) -> list[Comic]:
-    """Find the comics in the folder and below, each original joined with its newest Polish version."""
-    files = [
-        path
-        for path in folder.rglob("*")
-        if path.suffix.lower() == ".cbz"
-        and not any(part.startswith(".") for part in path.relative_to(folder).parts)
-        and path.is_file()
-    ]
-    originals: list[Path] = []
-    polish: defaultdict[tuple[Path, str], list[Path]] = defaultdict(list)
-    for path in files:
-        if match := POLISH_NAME.fullmatch(path.stem):
-            polish[path.parent, match[1]].append(path)
-        else:
-            originals.append(path)
-    newest = {key: max(paths, key=lambda path: path.stat().st_mtime) for key, paths in polish.items()}
-
-    found: list[tuple[Path, str, dict[str, Path]]] = []
-    for path in originals:
-        translated = newest.get((path.parent, path.stem))
-        found.append((path, path.stem, ({"pl": translated} if translated else {}) | {"en": path}))
-    known = {(path.parent, path.stem) for path in originals}
-    found += [(path, key[1], {"pl": path}) for key, path in newest.items() if key not in known]
-
-    comics = [Comic(path.relative_to(folder).as_posix(), title, versions) for path, title, versions in found]
-    return sorted(comics, key=lambda comic: natural_key(comic.id))
 
 
 def page_views(sizes: Sequence[tuple[int, int] | None]) -> list[list[int]]:
@@ -181,11 +153,12 @@ class Job:
 
 
 class ReaderServer(ThreadingHTTPServer):
-    """The comics in one folder, for browsers on this computer: reading them and translating one at a time."""
+    """The comics in the library folders, for browsers on this computer: reading them and translating one at a time."""
 
-    def __init__(self, folder: Path, port: int = PORT) -> None:
+    def __init__(self, folders: Folders, port: int = PORT) -> None:
         super().__init__(("127.0.0.1", port), _Handler)
-        self.folder = folder
+        self.folders = folders
+        self.picker = can_pick()  # once: under WSL the search goes through slow Windows folders
         self.comics: dict[str, Comic] = {}
         self.job: Job | None = None
         self._job_lock = Lock()
@@ -199,10 +172,44 @@ class ReaderServer(ThreadingHTTPServer):
             self.job.start()
             return True
 
-    def scan(self) -> list[Comic]:
-        comics = list_comics(self.folder)
+    def scan(self) -> dict[str, Any]:
+        """Look through all folders and describe the library for the list."""
+        folders = self.folders.paths()
+        comics = list_comics(folders)
         self.comics = {comic.id: comic for comic in comics}
-        return comics
+        return {
+            "folders": [
+                {
+                    "path": str(folder),
+                    "name": folder.name or str(folder),
+                    "available": folder.is_dir(),
+                    "comics": [
+                        {
+                            "path": comic.id,
+                            "title": comic.title,
+                            "versions": list(comic.versions),
+                            "subfolder": comic.subfolder,
+                        }
+                        for comic in comics
+                        if comic.folder == folder
+                    ],
+                }
+                for folder in folders
+            ],
+            "picker": self.picker,
+        }
+
+    def refresh(self, comic: Comic) -> Comic:
+        """Look again only in the directory of the comic; a folder on a Windows drive is slow to go through whole."""
+        found = list_directory(comic.folder, comic.subfolder)
+        self.comics = {
+            id: other
+            for id, other in self.comics.items()
+            if (other.folder, other.subfolder) != (comic.folder, comic.subfolder)
+        } | {other.id: other for other in found}
+        if comic.id not in self.comics:
+            raise CbzError(f"Nie ma już tego komiksu: {comic.id}")
+        return self.comics[comic.id]
 
     def handle_error(self, request: Any, client_address: Any) -> None:
         # The browser drops connections whenever the reader leaves a page that is still loading.
@@ -232,6 +239,8 @@ class _Handler(BaseHTTPRequestHandler):
             action()
         except CbzError as error:
             self._send_error(404, str(error))
+        except LibraryError as error:
+            self._send_error(400, str(error))
         except (KeyError, ValueError, RecursionError):
             self._send_error(400, "Niepoprawne żądanie.")
 
@@ -243,14 +252,17 @@ class _Handler(BaseHTTPRequestHandler):
         elif url.path == "/ComicNeue-Bold.ttf":
             self._send(200, "font/ttf", Path(__file__).with_name("ComicNeue-Bold.ttf").read_bytes())
         elif url.path == "/api/comics":
-            comics = [
-                {"path": comic.id, "title": comic.title, "versions": list(comic.versions)}
-                for comic in self.server.scan()
-            ]
-            self._send_json(200, comics)
+            self._send_json(200, self.server.scan())
         elif url.path == "/api/comic":
-            self.server.scan()  # a translation may have been added since the list was shown
-            self._send_json(200, describe(self._comic(query["path"])))
+            # A translation may have been added since the list was shown.
+            self._send_json(200, describe(self.server.refresh(self._comic(query["path"]))))
+        elif url.path == "/api/dirs":
+            try:
+                folder, parent, names = list_dirs(Path(query.get("path") or Path.home()))
+            except LibraryError as error:
+                self._send_error(404, str(error))
+                return
+            self._send_json(200, {"path": str(folder), "parent": str(parent) if parent else None, "dirs": names})
         elif url.path == "/api/report":
             report = find_report(self._comic(query["path"]))
             if report is None:
@@ -299,6 +311,25 @@ class _Handler(BaseHTTPRequestHandler):
             if self.server.job and self.server.job.comic.id == content["path"]:
                 self.server.job.stop()
             self._send_json(202, {})
+        elif self.path == "/api/folders":
+            if not isinstance(content, dict):
+                raise ValueError("no folder")
+            if content.get("pick") is True:
+                # The request waits until the user closes the dialog on the Windows desktop.
+                try:
+                    picked = pick_folder()
+                except PickerError as error:
+                    self._send_error(502, str(error))
+                    return
+                if picked is not None:
+                    self.server.folders.add(picked)
+            elif isinstance(content.get("add"), str) and content["add"]:
+                self.server.folders.add(Path(content["add"]))
+            elif isinstance(content.get("remove"), str):
+                self.server.folders.remove(Path(content["remove"]))
+            else:
+                raise ValueError("no folder")
+            self._send_json(200, self.server.scan())
         else:
             self._send_error(404, "Nie ma takiej strony.")
 

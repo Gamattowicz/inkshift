@@ -1,7 +1,7 @@
 ---
 change_id: library
 title: Biblioteka komiksów: wiele folderów, okładki, postęp, uwagi i szukanie
-status: planned
+status: implementing
 created: 2026-12-28
 updated: 2026-12-28
 archived_at: null

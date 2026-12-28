@@ -1,0 +1,135 @@
+import os
+import subprocess
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from inkshift.library import Folders, LibraryError, PickerError, list_comics, list_dirs, pick_folder
+
+
+def test_original_is_joined_with_its_newest_polish_version(tmp_path: Path) -> None:
+    (tmp_path / "seria").mkdir()
+    (tmp_path / ".inkshift-x").mkdir()
+    names = [
+        *["a 10.cbz", "a 2.cbz", "a 2-PL.cbz", "a 2-PL (2).cbz", "seria/a 2.CBZ", "seria/b-PL.cbz"],
+        *["seria/c.03.TRANSL.POLiSH.Comic.cbz", "seria/Polishing.cbz"],
+    ]
+    for age, name in enumerate([*names, ".inkshift-x/comic.cbz", "notatki.txt"]):
+        (tmp_path / name).touch()
+        os.utime(tmp_path / name, (1000 - age, 1000 - age))  # a 2-PL.cbz is newer than a 2-PL (2).cbz
+
+    found = {
+        Path(comic.id).relative_to(tmp_path).as_posix(): (
+            comic.title,
+            {language: path.name for language, path in comic.versions.items()},
+            comic.subfolder,
+        )
+        for comic in list_comics([tmp_path])
+    }
+
+    assert found == {
+        "a 2.cbz": ("a 2", {"pl": "a 2-PL.cbz", "en": "a 2.cbz"}, ""),
+        "a 10.cbz": ("a 10", {"en": "a 10.cbz"}, ""),
+        "seria/a 2.CBZ": ("a 2", {"en": "a 2.CBZ"}, "seria"),
+        "seria/b-PL.cbz": ("b", {"pl": "b-PL.cbz"}, "seria"),
+        "seria/c.03.TRANSL.POLiSH.Comic.cbz": ("c.03.TRANSL.POLiSH.Comic", {"pl": "c.03.TRANSL.POLiSH.Comic.cbz"}, "seria"),
+        "seria/Polishing.cbz": ("Polishing", {"en": "Polishing.cbz"}, "seria"),
+    }
+    assert list(found) == [
+        "a 2.cbz",
+        "a 10.cbz",
+        "seria/a 2.CBZ",
+        "seria/b-PL.cbz",
+        "seria/c.03.TRANSL.POLiSH.Comic.cbz",
+        "seria/Polishing.cbz",
+    ]
+
+
+def test_same_file_name_in_two_folders_gives_two_comics(tmp_path: Path) -> None:
+    first, second = tmp_path / "1", tmp_path / "2"
+    for folder in (first, second):
+        folder.mkdir()
+        (folder / "a.cbz").touch()
+
+    comics = list_comics([first, tmp_path / "odlaczony", second])
+
+    assert [(comic.id, comic.folder) for comic in comics] == [
+        (str(first / "a.cbz"), first),
+        (str(second / "a.cbz"), second),
+    ]
+
+
+def test_folders_are_saved_in_order(tmp_path: Path) -> None:
+    first, second = tmp_path / "1", tmp_path / "2"
+    first.mkdir()
+    second.mkdir()
+    folders = Folders()
+
+    folders.add(second)
+    folders.add(first)
+    folders.add(first / ".." / "1")  # the same folder again
+
+    assert folders.paths() == Folders().paths() == [second.resolve(), first.resolve()]
+    folders.remove(second.resolve())
+    assert Folders().paths() == [first.resolve()]
+    assert second.is_dir()  # only forgotten
+
+
+def test_nested_or_missing_folders_are_refused(tmp_path: Path) -> None:
+    (tmp_path / "seria" / "tom").mkdir(parents=True)
+    folders = Folders()
+    folders.add(tmp_path / "seria")
+
+    with pytest.raises(LibraryError, match="leży w folderze"):
+        folders.add(tmp_path / "seria" / "tom")
+    with pytest.raises(LibraryError, match="zawiera folder"):
+        folders.add(tmp_path)
+    with pytest.raises(LibraryError, match="Nie znaleziono folderu"):
+        folders.add(tmp_path / "nie-ma")
+    assert folders.paths() == [(tmp_path / "seria").resolve()]
+
+
+@pytest.mark.parametrize("content", ["{", '{"a": 1}', "[1, null]", ""])
+def test_damaged_list_of_folders_is_empty(content: str) -> None:
+    folders = Folders()
+    folders.file.parent.mkdir(parents=True)
+    folders.file.write_text(content)
+
+    assert folders.paths() == []
+
+
+def test_dirs_are_listed_without_hidden_ones_and_files(tmp_path: Path) -> None:
+    for name in ("seria 10", "seria 2", ".ukryty"):
+        (tmp_path / name).mkdir()
+    (tmp_path / "a.cbz").touch()
+
+    assert list_dirs(tmp_path) == (tmp_path.resolve(), tmp_path.resolve().parent, ["seria 2", "seria 10"])
+    assert list_dirs(Path("/"))[1] is None
+    with pytest.raises(LibraryError, match="Nie można otworzyć"):
+        list_dirs(tmp_path / "nie-ma")
+
+
+def test_windows_path_of_the_picked_folder_is_converted(monkeypatch: pytest.MonkeyPatch) -> None:
+    calls: list[list[str]] = []
+    outputs = {"powershell.exe": "C:\\Komiksy\\Żółw\r\n", "wslpath": "/mnt/c/Komiksy/Żółw\n"}
+
+    def run(command: list[str], **options: Any) -> subprocess.CompletedProcess[str]:
+        calls.append(command)
+        return subprocess.CompletedProcess(command, 0, outputs[command[0]], "")
+
+    monkeypatch.setattr("subprocess.run", run)
+    assert pick_folder() == Path("/mnt/c/Komiksy/Żółw")
+    assert calls[1] == ["wslpath", "-u", "C:\\Komiksy\\Żółw"]
+
+    outputs["powershell.exe"] = "\r\n"  # cancelled
+    assert pick_folder() is None
+
+
+def test_missing_windows_dialog_is_an_error(monkeypatch: pytest.MonkeyPatch) -> None:
+    def run(command: list[str], **options: Any) -> None:
+        raise FileNotFoundError(command[0])
+
+    monkeypatch.setattr("subprocess.run", run)
+    with pytest.raises(PickerError, match="okna wyboru folderu"):
+        pick_folder()
