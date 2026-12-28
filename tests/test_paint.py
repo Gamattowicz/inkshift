@@ -1,3 +1,4 @@
+import cv2
 import numpy as np
 import pytest
 from PIL import Image, ImageDraw, ImageFont
@@ -28,7 +29,7 @@ def test_only_the_letters_change() -> None:
     page = draw_page()
     before = page.copy()
 
-    painted, small = paint_page(page, [(BUBBLE, ".")])
+    painted, small, _ = paint_page(page, [(BUBBLE, ".")])
 
     assert small == []
     assert not different(page, before).any()
@@ -42,7 +43,7 @@ def test_only_the_letters_change() -> None:
 
 
 def test_white_letters_stay_white_on_black() -> None:
-    painted, _ = paint_page(draw_page("black", "white"), [(BUBBLE, "Cześć, żółwiu")])
+    painted, _, _ = paint_page(draw_page("black", "white"), [(BUBBLE, "Cześć, żółwiu")])
 
     colors = np.asarray(painted.crop(BOX))
     assert np.median(colors) == 0
@@ -53,7 +54,7 @@ def test_too_long_text_is_reported_and_still_inside() -> None:
     page = draw_page().resize((1600, 3000))
     bubble = Bubble((300, 800, 700, 900), "HELLO", 0.99)
 
-    painted, small = paint_page(page, [(bubble, "bardzo długi tekst " * 20), (BUBBLE, "Hej")])
+    painted, small, _ = paint_page(page, [(bubble, "bardzo długi tekst " * 20), (BUBBLE, "Hej")])
 
     assert small == [bubble]
     changed = different(painted, page)
@@ -66,7 +67,7 @@ def test_too_long_text_is_reported_and_still_inside() -> None:
 def test_empty_translation_leaves_the_bubble() -> None:
     page = draw_page()
 
-    painted, small = paint_page(page, [(BUBBLE, " ")])
+    painted, small, _ = paint_page(page, [(BUBBLE, " ")])
 
     assert small == []
     assert not different(painted, page).any()
@@ -81,6 +82,31 @@ def test_short_translation_is_not_blown_up() -> None:
         return int(rows.sum())
 
     assert height(long_english) < height(Bubble(BOX, "NO", 0.99)) / 2
+
+
+def test_text_keeps_away_from_a_round_outline() -> None:
+    page = Image.new("RGB", (600, 2800), "gray")  # the legibility limit is 20 px
+    oval = (100, 100, 500, 300)
+    ImageDraw.Draw(page).ellipse(oval, fill="white", outline="black", width=4)
+    bubble = Bubble(oval, "WHERE HAVE YOU BEEN ALL THIS TIME?", 0.99)
+
+    painted, small, touching = paint_page(page, [(bubble, "Gdzie się podziewałeś przez cały ten długi czas?")])
+
+    assert (small, touching) == ([], [])
+    letters = different(painted, page)
+    assert letters.any()
+    around = cv2.dilate(letters.astype(np.uint8), np.ones((3, 3), np.uint8)) == 1
+    assert (np.asarray(page)[around] == 255).all()
+
+
+def test_text_that_must_touch_the_outline_is_reported() -> None:
+    page = Image.new("RGB", (400, 300), "white")
+    ImageDraw.Draw(page).line((0, 100, 400, 100), fill="black", width=4)
+
+    painted, small, touching = paint_page(page, [(BUBBLE, "Cześć")])
+
+    assert (small, touching) == ([], [BUBBLE])
+    assert different(painted, page).any()
 
 
 @pytest.mark.parametrize("letter", "ĄĆĘŁŃÓŚŹŻ„”…–")

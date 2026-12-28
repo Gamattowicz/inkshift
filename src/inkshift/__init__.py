@@ -23,6 +23,7 @@ def _translate_comic(path: Path) -> int:
     untranslated: list[str] = []
     uncertain: list[str] = []
     small: list[str] = []
+    touching: list[str] = []
     damaged: list[str] = []
     numbers_by_name: defaultdict[str, list[int]] = defaultdict(list)
 
@@ -41,7 +42,7 @@ def _translate_comic(path: Path) -> int:
         translations = iter(translator.translate([bubble.text for bubble in bubbles if bubble.text]))
         # Unread bubbles keep their place, so the numbers in the report match the page.
         texts = [(bubble, next(translations) if bubble.text else "") for bubble in bubbles]
-        painted, too_small = paint_page(page.image, texts)
+        painted, too_small, too_close = paint_page(page.image, texts)
         if any(polish for _, polish in texts):
             edited[page.name] = encode_page(painted)
 
@@ -55,6 +56,8 @@ def _translate_comic(path: Path) -> int:
                 uncertain.append(f"{place}: {bubble.text} -> {polish}")
             if bubble in too_small:
                 small.append(place)
+            if bubble in too_close:
+                touching.append(place)
 
     if len(damaged) == first.total:
         raise CbzError(f"Żadnej strony nie dało się odczytać: {path}")
@@ -72,6 +75,7 @@ def _translate_comic(path: Path) -> int:
         ("Nieprzetłumaczone, zostały po angielsku (często to same nazwy)", untranslated),
         ("Niepewny odczyt, przetłumaczone, ale warto sprawdzić", uncertain),
         ("Bardzo mały tekst", small),
+        ("Tekst dotyka konturu", touching),
         ("Uszkodzone strony", damaged),
         ("Powtórzona nazwa w archiwum, zostały po angielsku", repeated),
     ):

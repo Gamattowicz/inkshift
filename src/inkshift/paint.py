@@ -18,6 +18,7 @@ MIN_DIFFERENCE = 40  # in any channel; smaller differences count as background
 # Of the page height: the smallest size the user reads comfortably with the whole page fitted to the screen,
 # picked on a sample page on 2026-12-28 (22 px on a 3056 px page).
 MIN_FONT_SHARE = 1 / 140
+WRAP_WIDTHS = (100, 90, 80, 70, 60)  # percent of the box; narrower lines keep away from the corners of round bubbles
 
 type Color = tuple[int, ...]
 type Pixels = NDArray[Any]
@@ -38,8 +39,10 @@ def _area(image: Image.Image, box: Box) -> Box:
     )
 
 
-def _find_letters(pixels: Pixels) -> tuple[Pixels, Color, Color]:
-    """Return the mask to paint over, the background color and the letter color of one crop."""
+def _find_letters(pixels: Pixels) -> tuple[Pixels, Pixels, Color, Color]:
+    """Return two masks and two colors of one crop: what to paint over, where a letter would touch
+    the outline or artwork, the background color and the letter color.
+    """
     codes = (pixels // 16).astype(np.int32) @ np.array([256, 16, 1])
     background = np.median(pixels[codes == np.bincount(codes.ravel()).argmax()], axis=0)
     difference = np.abs(pixels - background).max(axis=2)
@@ -53,14 +56,15 @@ def _find_letters(pixels: Pixels) -> tuple[Pixels, Color, Color]:
     letters = inside[labels]
     kept = ((marks == 1) & ~letters).astype(np.uint8)
     grown = cv2.dilate(letters.astype(np.uint8), np.ones((7, 7), np.uint8))
-    mask = (grown == 1) & (cv2.dilate(kept, np.ones((3, 3), np.uint8)) == 0)
+    outline = cv2.dilate(kept, np.ones((3, 3), np.uint8)) == 1  # with the pixels right next to it
+    mask = (grown == 1) & ~outline
 
     if letters.any():
         strongest = letters & (difference >= np.quantile(difference[letters], 0.75))
         ink = np.median(pixels[strongest], axis=0)
     else:
         ink = np.full(3, 0 if background.mean() > 127 else 255)
-    return mask, tuple(map(int, background)), tuple(map(int, ink))
+    return mask, outline, tuple(map(int, background)), tuple(map(int, ink))
 
 
 def _wrap(text: str, size: int, width: int) -> list[str] | None:
@@ -87,43 +91,71 @@ def _largest_size(text: str, box: Box) -> int:
     return max(bisect_left(range(1, height + 1), True, key=too_big), 1)
 
 
-def _write(page: Image.Image, box: Box, text: str, size: int, ink: Color) -> None:
-    area = _area(page, box)
-    patch = page.crop(area)  # drawing on a crop cannot spill onto the artwork around it
-    draw = ImageDraw.Draw(patch)
+def _draw(lines: Sequence[str], size: int, box: Box, area: Box) -> Image.Image:
+    """Return a mask of the crop with the lines centred in the box; it cannot spill onto the artwork around."""
+    letters = Image.new("L", (area[2] - area[0], area[3] - area[1]))
+    draw = ImageDraw.Draw(letters)
     font = _font(size)
-    lines = _wrap(text, size, box[2] - box[0]) or [text]
     center = (box[0] + box[2]) / 2 - area[0]
     middle = (box[1] + box[3]) / 2 - area[1]
     baseline = middle - (len(lines) - 1) * size / 2 - font.getbbox("H", anchor="ls")[1] / 2
     for number, line in enumerate(lines):
-        draw.text((center, baseline + number * size), line, fill=ink, font=font, anchor="ms")
-    page.paste(patch, area)
+        draw.text((center, baseline + number * size), line, fill=255, font=font, anchor="ms")
+    return letters
 
 
-def paint_page(image: Image.Image, texts: Sequence[tuple[Bubble, str]]) -> tuple[Image.Image, list[Bubble]]:
-    """Return a copy of an RGB page with Polish text, and the bubbles whose font is below the legible size.
+def _fit(
+    text: str, box: Box, area: Box, outline: Pixels, largest: int, smallest: int
+) -> tuple[int, Image.Image, bool]:
+    """Return the font size, the drawn letters and whether they touch the outline.
+
+    Lines get narrower before the font gets smaller. When no legible size avoids the outline,
+    the text stays at the largest size.
+    """
+    width, height = box[2] - box[0], box[3] - box[1]
+    for size in range(largest, smallest - 1, -1):
+        for percent in WRAP_WIDTHS:
+            lines = _wrap(text, size, width * percent // 100)
+            if lines is None or len(lines) * size > height:
+                break  # narrower lines would only take more room
+            letters = _draw(lines, size, box, area)
+            if not np.asarray(letters)[outline].any():
+                return size, letters, False
+    letters = _draw(_wrap(text, largest, width) or [text], largest, box, area)
+    return largest, letters, bool(np.asarray(letters)[outline].any())
+
+
+def paint_page(
+    image: Image.Image, texts: Sequence[tuple[Bubble, str]]
+) -> tuple[Image.Image, list[Bubble], list[Bubble]]:
+    """Return a copy of an RGB page with Polish text, the bubbles whose font is below the legible size,
+    and the bubbles whose text touches the outline or artwork.
 
     A bubble with an empty translation stays in English.
     """
     page = image.copy()
-    smallest = image.height * MIN_FONT_SHARE
+    smallest = ceil(image.height * MIN_FONT_SHARE)
     texts = [(bubble, polish.upper()) for bubble, polish in texts if polish.strip()]
 
     # Crops of neighbours can overlap, so all letters go before any Polish text is written.
-    inks: list[Color] = []
+    # The outlines come from the original too: on the page being painted, a neighbour's text would count as one.
+    crops: list[tuple[Box, Pixels, Color]] = []
     for bubble, _ in texts:
         area = _area(image, bubble.box)
-        mask, background, ink = _find_letters(np.asarray(image.crop(area)))
+        mask, outline, background, ink = _find_letters(np.asarray(image.crop(area)))
         page.paste(background, area, Image.fromarray(mask))
-        inks.append(ink)
+        crops.append((area, outline, ink))
 
     small: list[Bubble] = []
-    for (bubble, polish), ink in zip(texts, inks):
+    touching: list[Bubble] = []
+    for (bubble, polish), (area, outline, ink) in zip(texts, crops):
         # Matching the English size keeps short translations from being blown up.
-        limit = max(_largest_size(bubble.text.upper(), bubble.box), ceil(smallest))
-        size = min(_largest_size(polish, bubble.box), limit)
-        _write(page, bubble.box, polish, size, ink)
+        limit = max(_largest_size(bubble.text.upper(), bubble.box), smallest)
+        largest = min(_largest_size(polish, bubble.box), limit)
+        size, letters, touches = _fit(polish, bubble.box, area, outline, largest, smallest)
+        page.paste(ink, area, letters)
         if size < smallest:
             small.append(bubble)
-    return page, small
+        if touches:
+            touching.append(bubble)
+    return page, small, touching

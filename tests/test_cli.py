@@ -1,4 +1,5 @@
 from collections.abc import Sequence
+from io import BytesIO
 from pathlib import Path
 from zipfile import ZipFile
 
@@ -60,7 +61,11 @@ def test_every_problem_is_reported(
     monkeypatch.setattr(FakeReader, "texts", [("", 0.0), ("PETER", 0.99), ("W0RLD", 0.5), ("TINY", 0.99)])
 
     # Tall enough for the legibility limit to be above the smallest possible font.
-    assert run(make_cbz(tmp_path / "a.cbz", {"1.png": png((64, 840))}), monkeypatch) == 0
+    page = Image.new("RGB", (64, 840), "white")
+    page.paste("black", (0, 43, 64, 44))  # an outline through the last bubble
+    buffer = BytesIO()
+    page.save(buffer, "PNG")
+    assert run(make_cbz(tmp_path / "a.cbz", {"1.png": buffer.getvalue()}), monkeypatch) == 0
 
     out = capsys.readouterr().out
     for title, place in (
@@ -68,6 +73,7 @@ def test_every_problem_is_reported(
         ("Nieprzetłumaczone", "strona 1, dymek 2: PETER"),
         ("Niepewny odczyt", "strona 1, dymek 3: W0RLD -> świecie"),
         ("Bardzo mały tekst", "strona 1, dymek 4"),
+        ("Tekst dotyka konturu", "strona 1, dymek 4"),
     ):
         assert out.split(title)[1].splitlines()[:2][-1] == f"  - {place}"
         assert out.split(title)[1].splitlines()[0].endswith(": 1")

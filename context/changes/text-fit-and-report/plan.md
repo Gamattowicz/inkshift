@@ -206,25 +206,25 @@ Każdy kandydat to narysowanie tekstu w masce wycinka (rzędu milisekund). Przy 
 
 #### Automated
 
-- [x] 1.1 Wszystkie testy przechodzą: `uv run pytest`
-- [x] 1.2 Sprawdzanie typów przechodzi: `uv run mypy src`
+- [x] 1.1 Wszystkie testy przechodzą: `uv run pytest` — 014c585
+- [x] 1.2 Sprawdzanie typów przechodzi: `uv run mypy src` — 014c585
 
 #### Manual
 
-- [x] 1.3 Strona próbna otwiera się w czytniku użytkownika i ma 6 opisanych rozmiarów
-- [x] 1.4 Użytkownik wybrał próg, a `MIN_FONT_SHARE` ma tę wartość
+- [x] 1.3 Strona próbna otwiera się w czytniku użytkownika i ma 6 opisanych rozmiarów — 014c585
+- [x] 1.4 Użytkownik wybrał próg, a `MIN_FONT_SHARE` ma tę wartość — 014c585
 
 ### Phase 2: Tekst z dala od konturu
 
 #### Automated
 
-- [ ] 2.1 Wszystkie testy przechodzą: `uv run pytest`
-- [ ] 2.2 Sprawdzanie typów przechodzi: `uv run mypy src`
-- [ ] 2.3 Brak pliku nadal kończy się kodem 2: `uv run inkshift nie-ma.cbz`
+- [x] 2.1 Wszystkie testy przechodzą: `uv run pytest`
+- [x] 2.2 Sprawdzanie typów przechodzi: `uv run mypy src`
+- [x] 2.3 Brak pliku nadal kończy się kodem 2: `uv run inkshift nie-ma.cbz`
 
 #### Manual
 
-- [ ] 2.4 Skrypt na wyniku z S-02 podaje punkt odniesienia (oczekiwane ok. 33 z 224)
-- [ ] 2.5 Na nowym wyniku dla tego samego komiksu skrypt nie znajduje styku poza dymkami z pozycji „Tekst dotyka konturu”
-- [ ] 2.6 Użytkownik obejrzał co najmniej 5 stron, w tym ciemne i kolorowe dymki: litery nie dotykają konturów, a tekst w typowych dymkach nie jest wyraźnie mniejszy niż w wyniku z S-02
-- [ ] 2.7 Zeszyt nadal kończy się w mniej niż 15 minut (w S-02: 6 min 11 s)
+- [x] 2.4 Skrypt na wyniku z S-02 podaje punkt odniesienia (oczekiwane ok. 33 z 224)
+- [x] 2.5 Na nowym wyniku dla tego samego komiksu skrypt nie znajduje styku poza dymkami z pozycji „Tekst dotyka konturu”
+- [x] 2.6 Użytkownik obejrzał co najmniej 5 stron, w tym ciemne i kolorowe dymki: litery nie dotykają konturów, a tekst w typowych dymkach nie jest wyraźnie mniejszy niż w wyniku z S-02
+- [x] 2.7 Zeszyt nadal kończy się w mniej niż 15 minut (w S-02: 6 min 11 s)

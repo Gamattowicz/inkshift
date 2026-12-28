@@ -8,7 +8,7 @@ from zipfile import ZipFile
 from PIL import Image, ImageDraw
 
 from inkshift.cbz import encode_page, iter_pages
-from inkshift.paint import _font, _wrap, _write
+from inkshift.paint import _area, _draw, _font, _wrap
 
 SHARES = (200, 180, 160, 140, 120, 100)
 TEXT = (
@@ -35,13 +35,15 @@ def main() -> None:
         middle = index * row + row // 2
         draw.text((width // 20, middle), f"1/{share}\n{size} px", fill=BLACK, font=label, anchor="lm")
         text_width = size * 16
-        text_height = len(_wrap(TEXT, size, text_width) or []) * size
+        lines = _wrap(TEXT, size, text_width) or []
+        text_height = len(lines) * size
         left, top = width * 6 // 10 - text_width // 2, middle - text_height // 2
         box = (left, top, left + text_width, top + text_height)
         pad = size * 2
         outline = (box[0] - pad, box[1] - pad, box[2] + pad, box[3] + pad)
         draw.rounded_rectangle(outline, radius=pad * 2, outline=BLACK, width=max(height // 750, 1))
-        _write(page, box, TEXT, size, BLACK)
+        area = _area(page, box)
+        page.paste(BLACK, area, _draw(lines, size, box, area))
         print(f"1/{share}: {size} px, dymek {outline}")
 
     suffix, data = encode_page(page)
