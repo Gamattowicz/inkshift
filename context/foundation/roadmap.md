@@ -103,8 +103,8 @@ Brak osobnych prac przygotowawczych. Żadna brakująca warstwa nie blokuje S-01,
 - **Parallel with:** S-03, S-05
 - **Blockers:** —
 - **Unknowns:**
-  - Jaki najmniejszy rozmiar tekstu jest jeszcze czytelny? — Owner: użytkownik, na podstawie stron z S-02. Block: no.
-- **Risk:** Raport i zmniejszanie fontu działają już od S-02, z tymczasowym progiem 1/140 wysokości strony. W próbie litery dotykały konturu w 33 z 224 dymków.
+  - Jaki najmniejszy rozmiar tekstu jest jeszcze czytelny? — Rozstrzygnięte: 1/140 wysokości strony, wybrane przez użytkownika na stronie próbnej oglądanej w całości na ekranie.
+- **Risk:** Raport i zmniejszanie fontu działają już od S-02. W próbie litery dotykały konturu w 33 z 224 dymków.
 - **Status:** proposed
 
 ### S-05: Komiksy PDF

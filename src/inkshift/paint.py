@@ -15,8 +15,9 @@ from inkshift.bubbles import Box, Bubble
 FONT_PATH = Path(__file__).with_name("ComicNeue-Bold.ttf")
 MARGIN = 6  # the detector's box can cut the outer edges of letters
 MIN_DIFFERENCE = 40  # in any channel; smaller differences count as background
-# ponytail: provisional legibility limit, 22 px on a 3056 px page; S-04 settles it
-MIN_FONT_SHARE = 1 / 140  # of the page height
+# Of the page height: the smallest size the user reads comfortably with the whole page fitted to the screen,
+# picked on a sample page on 2026-12-28 (22 px on a 3056 px page).
+MIN_FONT_SHARE = 1 / 140
 
 type Color = tuple[int, ...]
 type Pixels = NDArray[Any]
