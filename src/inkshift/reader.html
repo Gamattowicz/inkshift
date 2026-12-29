@@ -74,9 +74,12 @@
   .flags svg { width: 1.6rem; height: 1rem; box-shadow: 0 0 0 1px var(--ink); border-radius: 1px; }
   .action { background: var(--paper); border: 2px solid var(--ink); padding: .25rem .9rem; }
   .action:enabled:not([aria-disabled="true"]):hover { background: var(--caption); }
-  #job { display: flex; flex-direction: column; align-items: flex-start; gap: .4rem; }
-  #job progress { width: 100%; height: .8rem; accent-color: var(--ink); }
-  #job a { color: inherit; }
+  /* The translation has its own place above the list, so neither the search nor a long scroll hides it. */
+  #job { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem 1rem; margin: 1.25rem 0 0; padding: .7rem 1rem; border: 2px solid var(--ink); border-radius: 4px; background: var(--paper); }
+  #job.failed { background: var(--caption); border-radius: 2px; }
+  #job progress { flex: 1 0 100%; height: .8rem; accent-color: var(--ink); }
+  #job a { color: inherit; overflow-wrap: anywhere; }
+  .job-mark { font-size: .85rem; white-space: nowrap; }
   #folders { background: var(--paper); border: 2px solid var(--ink); padding: 1rem 1.25rem; margin: 1rem 0 1.5rem; }
   #folders h2 { font-size: 1.25rem; margin: 0 0 .5rem; }
   #folders li { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: .2rem 0; overflow-wrap: anywhere; }
@@ -120,6 +123,7 @@
   #end img { width: 12rem; aspect-ratio: 2 / 3; object-fit: contain; background: var(--ink-light); }
   #end h2 { margin: 0; max-width: 30rem; font-size: 1.3rem; overflow-wrap: anywhere; }
   #end p { margin: 0; }
+  #end h2 + p { color: color-mix(in srgb, var(--on-ink) 70%, transparent); }
   #end div { display: flex; gap: .75rem; }
   #end button { padding: .4rem 1.1rem; border: 2px solid var(--on-ink); border-radius: 1rem; }
   #end button:first-child:not(:only-child) { color: var(--ink); background: var(--paper); border-color: var(--paper); }
@@ -172,7 +176,14 @@
   #bar > div { display: flex; align-items: center; gap: .5rem; min-width: 0; }
   #bar > div:last-child { justify-content: flex-end; }
   #bar button:enabled:hover { background: var(--ink-light); }
-  #title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #title, #job-status { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #job-status { color: color-mix(in srgb, var(--on-ink) 70%, transparent); }
+  /* The end of a translation, said once while reading; it does not go away with the bar. */
+  #toast { grid-area: 2 / 1 / 3 / -1; z-index: 3; align-self: end; justify-self: center; display: flex; align-items: center; gap: .75rem; max-width: calc(100% - 2rem); margin-bottom: 4.5rem; padding: .45rem .5rem .45rem 1.1rem; border-radius: 1rem; background: var(--paper); color: var(--ink); }
+  #toast.failed { background: var(--caption); border-radius: 2px; }
+  #toast a { color: inherit; }
+  #toast button { padding: 0 .45rem; font-size: 1.4rem; line-height: 1; }
+  #reader #toast :focus-visible { outline-color: var(--ink); }
   #position { min-width: 6.5rem; text-align: center; font-variant-numeric: tabular-nums; }
   #mode, #fullscreen, #report-switch { flex: none; white-space: nowrap; }
   #bar button[aria-pressed="true"], #bar button[aria-expanded="true"] { text-decoration: underline 3px; text-underline-offset: .3em; }
@@ -253,6 +264,7 @@
     <ol></ol>
   </div>
   <p id="zoom-level" hidden></p>
+  <div id="toast" role="status" hidden></div>
   <p id="hint" role="status" hidden>Przytrzymaj spację, żeby tylko zerknąć na drugą wersję</p>
   <section id="end" aria-label="Koniec zeszytu" hidden></section>
   <dialog id="keys" aria-labelledby="keys-title">
@@ -277,7 +289,7 @@
   <div id="glimpse" aria-hidden="true" hidden><span></span></div>
   <div id="bar">
     <input id="slider" type="range" min="1" value="1" aria-label="Strona">
-    <div><button id="back">Komiksy</button><span id="title"></span></div>
+    <div><button id="back">Komiksy</button><span id="title"></span><span id="job-status" hidden></span></div>
     <div>
       <button id="previous" aria-label="Poprzednia strona" title="Strzałka w lewo">◀</button>
       <span id="position" aria-live="polite"></span>
@@ -534,8 +546,18 @@
     const { next, elsewhere } = comic;
     const back = element("button", { onclick: () => (location.hash = "") }, "Wróć do listy");
     const cover = (item) => element("img", { alt: "", src: "/cover?" + new URLSearchParams({ path: item.path }), onerror: (event) => event.target.remove() });
+    const polish = next?.versions.includes("pl");
+    // Without a Polish version the card says so, and the translation can be started here.
+    const start = element("button", { onclick: () => translateNext(start) }, "Przetłumacz");
+    if (active()) Object.assign(start, { ariaDisabled: "true", title: `Trwa tłumaczenie: ${job.title}` });
     const content = next
-      ? [element("p", {}, "Następny zeszyt"), cover(next), element("h2", {}, next.title), element("div", {}, element("button", { onclick: openNext }, "Czytaj dalej"), back)]
+      ? [
+          element("p", {}, "Następny zeszyt"),
+          cover(next),
+          element("h2", {}, next.title),
+          element("p", {}, polish ? "Po polsku" : "Tylko po angielsku"),
+          element("div", {}, element("button", { onclick: openNext }, polish ? "Czytaj dalej" : "Czytaj oryginał"), ...(polish ? [] : [start]), back),
+        ]
       : elsewhere
       ? [
           element("p", {}, "To ostatni zeszyt w tym folderze. Czytasz też:"),
@@ -550,6 +572,13 @@
     $("marker").lastChild.textContent = "Koniec";
     $("next").disabled = true;
     $("end").querySelector("button").focus();
+  }
+  async function translateNext(button) {
+    if (active()) return;
+    const error = await command("/api/translate", { path: comic.next.path });
+    if (!ended) return;
+    showEnd();
+    if (error) $("end").append(element("p", { role: "alert" }, error));
   }
   function openNext() {
     if (comic.next) location.hash = "#" + encodeURIComponent(comic.next.path);
@@ -773,12 +802,16 @@
     change.catch(() => {}); // the browser refused; everything else still works
   }
 
-  // One box with the state of the translation; it moves to the row of its comic.
+  // One box with the state of the translation, above the list; the tile of its comic gets a small mark.
+  const jobLabel = element("strong");
+  const jobName = element("a");
   const jobText = element("span", { role: "status" });
   const jobProgress = element("progress", { ariaLabel: "Postęp tłumaczenia" });
-  const jobStop = element("button", { className: "action", onclick: () => command("/api/stop", { path: job.path }) }, "Przerwij");
+  const stopJob = () => confirm(`Przerwać tłumaczenie „${job.title}”? Polski plik nie powstanie.`) && command("/api/stop", { path: job.path });
+  const jobStop = element("button", { className: "action", onclick: stopJob }, "Przerwij");
+  const jobRetry = element("button", { className: "action", onclick: () => command("/api/translate", { path: job.path }) }, "Spróbuj ponownie");
   const jobReport = element("a");
-  const jobBox = element("div", { id: "job" }, jobText, jobProgress, jobStop, jobReport);
+  const jobBox = element("div", { id: "job" }, jobLabel, jobName, jobText, jobStop, jobRetry, jobReport, jobProgress);
   const rows = new Map(); // comic path -> its row and button on the list
   let job = { state: "idle" }, timer = 0, lost = false;
   const active = () => job.state === "preparing" || job.state === "running";
@@ -811,44 +844,85 @@
       error = problem.message;
     }
     await watch();
-    if (error) showError(error);
+    if (error && !comic) showError(error);
+    return error;
   }
 
   function translate(item) {
-    if (active()) return;
+    if (active() || rows.get(item.path)?.blocked) return;
     const question = `„${item.title}” ma już polską wersję. Powstanie kolejny plik, a dotychczasowy zostanie. Przetłumaczyć ponownie?`;
     if (item.versions.length === 1 || confirm(question)) command("/api/translate", { path: item.path });
   }
 
+  // "ok. 9 min" from the seconds the server expects; nothing before the first page is done.
+  const timeLeft = (left) => (left == null ? "" : left < 60 ? " · niecała minuta" : ` · ok. ${Math.ceil(left / 60)} min`);
+
   function drawJob() {
-    for (const { button } of rows.values()) {
+    for (const { button, blocked } of rows.values()) {
       if (!button) continue;
-      button.ariaDisabled = String(active()); // stays focusable, so the reason in title can be read
-      button.title = active() ? `Trwa tłumaczenie: ${job.title}` : "";
+      button.ariaDisabled = String(active() || !!blocked); // stays focusable, so the reason in title can be read
+      button.title = blocked || (active() ? `Trwa tłumaczenie: ${job.title}` : "");
     }
+    for (const mark of $("comics").querySelectorAll(".job-mark")) mark.remove();
     if (job.state === "idle") return jobBox.remove();
+    jobLabel.textContent = { preparing: "Tłumaczę:", running: "Tłumaczę:", done: "Przetłumaczone:", stopped: "Przerwane:", failed: "Błąd tłumaczenia:" }[job.state];
+    jobName.textContent = job.title;
+    jobName.href = "#" + encodeURIComponent(job.path);
     jobText.textContent = job.saving
       ? "Zapisuję polski plik…"
       : job.stopping
       ? (job.state === "preparing" ? "Przerywam po przygotowaniu modeli…" : "Przerywam po bieżącej stronie…")
       : {
           preparing: "Przygotowuję modele…",
-          running: `Strona ${job.page} z ${job.pages}`,
-          done: job.findings ? "Gotowe." : "Gotowe, bez uwag.",
-          stopped: "Przerwane, polski plik nie powstał.",
+          running: `Strona ${job.page} z ${job.pages}${timeLeft(job.left)}`,
+          done: job.findings ? "" : "Bez uwag.",
+          stopped: "Polski plik nie powstał.",
           failed: job.error,
         }[job.state];
+    jobBox.classList.toggle("failed", job.state === "failed");
     jobProgress.hidden = !active();
     if (job.state === "running") {
       jobProgress.max = job.pages;
       jobProgress.value = job.page - 1; // the current page is not ready yet
     } else jobProgress.removeAttribute("value");
     jobStop.hidden = !active() || job.stopping || job.saving;
-    jobReport.hidden = job.state !== "done";
+    jobRetry.hidden = job.state !== "failed";
+    jobReport.hidden = job.state !== "done" || !job.findings;
     jobReport.href = `#${encodeURIComponent(job.path)}&raport`;
-    jobReport.textContent = job.findings ? `Pozycje w raporcie: ${job.findings}` : "Raport";
-    const place = rows.get(job.path)?.row || $("comics");
-    if (jobBox.parentNode !== place) place.append(jobBox);
+    jobReport.textContent = `Raport: ${findingsText(job.findings)}`;
+    if (!jobBox.isConnected) $("no-results").before(jobBox);
+    // Every tile of the comic, also the one in "Czytasz teraz".
+    for (const tile of active() ? $("comics").querySelectorAll(".tile") : []) {
+      if (tile.dataset.path !== job.path) continue;
+      tile.querySelector(".meta").append(element("span", { className: "job-mark" }, job.state === "running" ? `Tłumaczę ${job.page}/${job.pages}` : "Tłumaczę"));
+    }
+  }
+
+  // While reading: a quiet line in the bar, and a speech bubble when the translation ends.
+  let toastTimer = 0;
+  function drawStatus(was) {
+    const status = $("job-status");
+    status.hidden = !active();
+    status.textContent = status.title = job.state === "running" ? `Tłumaczę: ${job.title} · ${job.page}/${job.pages}` : `Tłumaczę: ${job.title}`;
+    if (!was || active() || !job.title) return;
+    if (job.state === "done" && comic.next?.path === job.path && !comic.next.versions.includes("pl")) {
+      comic.next.versions.unshift("pl"); // the end card offers the Polish version now
+      if (ended) showEnd();
+    }
+    const toast = $("toast");
+    const close = element("button", { ariaLabel: "Zamknij", onclick: () => (toast.hidden = true) }, "×");
+    const link = (text, href) => element("a", { href }, text);
+    const said = {
+      done: [`Gotowe: ${job.title}, ${job.findings ? findingsText(job.findings) : "bez uwag"}`, link("Otwórz", "#" + encodeURIComponent(job.path))],
+      stopped: [`Przerwane: ${job.title}`],
+      failed: [`Błąd tłumaczenia: ${job.title}`, link("Lista", "#")],
+    }[job.state];
+    if (!said) return;
+    toast.replaceChildren(element("span", {}, said[0]), ...said.slice(1), close);
+    toast.classList.toggle("failed", job.state === "failed");
+    toast.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => (toast.hidden = true), 8000);
   }
 
   // Ask for the state once, and then while a translation runs: every second on the list, every 3 seconds while reading.
@@ -871,6 +945,7 @@
     }
     drawTitle();
     if (!comic) drawJob();
+    else drawStatus(was);
     clearTimeout(timer); // another call may have set it in the meantime
     if (active()) timer = setTimeout(watch, delay);
   }
@@ -914,13 +989,18 @@
   }
 
   // Without a cover the title is shown; a file that cannot be opened at all says so on the cover.
-  async function unreadable(image) {
+  async function unreadable(image, path) {
     const cover = image.parentNode;
     image.remove();
     const answer = await get(image.src).then(() => null, (problem) => problem.answer);
     if (!answer?.unreadable) return;
     cover.append(element("span", { className: "notice", title: answer.error }, answer.notice));
     cover.parentNode.removeAttribute("href"); // opening it would only repeat the notice
+    const entry = rows.get(path);
+    if (entry?.button) {
+      entry.blocked = answer.notice; // translating it would only fail
+      drawJob();
+    }
   }
 
   function drawItem(item, withButton) {
@@ -928,7 +1008,7 @@
     const state = both ? "Po polsku i oryginał" : item.versions[0] === "pl" ? "Tylko po polsku" : "Tylko po angielsku";
     const meta = element("span", { className: "meta" }, progressMark(item.progress), flags(item.versions, state));
     const cover = element("span", { className: "cover" }, element("span", { ariaHidden: "true" }, item.title));
-    const image = element("img", { alt: "", loading: "lazy", decoding: "async", onerror: () => unreadable(image) });
+    const image = element("img", { alt: "", loading: "lazy", decoding: "async", onerror: () => unreadable(image, item.path) });
     image.src = "/cover?" + new URLSearchParams({ path: item.path });
     cover.append(image);
     const name = element("span", { className: "name", title: item.title }, item.title);
@@ -942,6 +1022,7 @@
     if (badge) badge.ariaLabel = `Raport: ${findingsText(item.findings)}, ${item.title}`;
     const row = element("li", { className: "tile" }, link, ...(badge ? [badge] : []), ...(button ? [button] : []));
     row.dataset.search = normalize(`${item.title} ${item.folderName} ${item.subfolder}`);
+    row.dataset.path = item.path;
     if (withButton) rows.set(item.path, { row, button });
     return row;
   }
@@ -1133,6 +1214,8 @@
     $("glimpse").hidden = true;
     $("end").hidden = true;
     $("hint").hidden = true;
+    $("toast").hidden = true;
+    $("job-status").hidden = true;
     ended = false;
     if ($("keys").open) $("keys").close();
     comic = opened;
@@ -1164,7 +1247,7 @@
     path = wanted;
     page = Math.min(Math.max(Math.trunc(comic.page) || 1, 1), comic.pages);
     mode = ["two", "one", "width"].includes(saved) ? saved : "two";
-    $("title").textContent = comic.title;
+    $("title").textContent = $("title").title = comic.title; // the tooltip holds a title cut short
     $("problem").textContent = comic.problem;
     $("problem").hidden = !comic.problem;
     $("report-switch").hidden = !comic.report;

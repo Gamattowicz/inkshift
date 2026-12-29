@@ -608,29 +608,29 @@ Lista wygląda jak półka z komiksami. Na pierwszy rzut oka widać, co jest po 
 
 #### Automated
 
-- [x] 2.1 Wszystkie testy przechodzą: `uv run pytest`
-- [x] 2.2 Sprawdzanie typów przechodzi: `uv run mypy src`
+- [x] 2.1 Wszystkie testy przechodzą: `uv run pytest` — 9b4e313
+- [x] 2.2 Sprawdzanie typów przechodzi: `uv run mypy src` — 9b4e313
 
 #### Manual
 
-- [x] 2.3 Komiks przeczytany do końca otwiera się od strony 1, a przerwany w środku na swojej stronie; Home i End działają
-- [x] 2.4 Esc w czytniku zamyka raport, a bez raportu wraca do listy; na pełnym ekranie najpierw wychodzi z pełnego ekranu
-- [x] 2.5 Raport prawdziwego komiksu ma nagłówek z liczbą uwag i ×, a szczegóły czyta się jak zdania
-- [x] 2.6 Na ostatnim zeszycie folderu karta proponuje komiks z „Czytasz teraz” i otwiera go
+- [x] 2.3 Komiks przeczytany do końca otwiera się od strony 1, a przerwany w środku na swojej stronie; Home i End działają — 9b4e313
+- [x] 2.4 Esc w czytniku zamyka raport, a bez raportu wraca do listy; na pełnym ekranie najpierw wychodzi z pełnego ekranu — 9b4e313
+- [x] 2.5 Raport prawdziwego komiksu ma nagłówek z liczbą uwag i ×, a szczegóły czyta się jak zdania — 9b4e313
+- [x] 2.6 Na ostatnim zeszycie folderu karta proponuje komiks z „Czytasz teraz” i otwiera go — 9b4e313
 
 ### Phase 3: Widoczne tłumaczenie
 
 #### Automated
 
-- [ ] 3.1 Wszystkie testy przechodzą: `uv run pytest`
-- [ ] 3.2 Sprawdzanie typów przechodzi: `uv run mypy src`
+- [x] 3.1 Wszystkie testy przechodzą: `uv run pytest`
+- [x] 3.2 Sprawdzanie typów przechodzi: `uv run mypy src`
 
 #### Manual
 
-- [ ] 3.3 Prawdziwe tłumaczenie: pasek nad listą pokazuje stronę i szacowany czas, a wpisanie szukania go nie chowa; „Przerwij” pyta przed przerwaniem
-- [ ] 3.4 Podczas czytania innego komiksu pasek czytnika pokazuje postęp, a po końcu pojawia się dymek „Gotowe” z linkiem
-- [ ] 3.5 Nieudane tłumaczenie (np. przy zatrzymanej Ollamie) pokazuje błąd w ramce narratora z „Spróbuj ponownie”
-- [ ] 3.6 Karta końca przed zeszytem bez polskiej wersji mówi „Tylko po angielsku” i pozwala go przetłumaczyć; plik PDF/uszkodzony nie ma aktywnego „Przetłumacz”
+- [x] 3.3 Prawdziwe tłumaczenie: pasek nad listą pokazuje stronę i szacowany czas, a wpisanie szukania go nie chowa; „Przerwij” pyta przed przerwaniem
+- [x] 3.4 Podczas czytania innego komiksu pasek czytnika pokazuje postęp, a po końcu pojawia się dymek „Gotowe” z linkiem
+- [x] 3.5 Nieudane tłumaczenie (np. przy zatrzymanej Ollamie) pokazuje błąd w ramce narratora z „Spróbuj ponownie”
+- [x] 3.6 Karta końca przed zeszytem bez polskiej wersji mówi „Tylko po angielsku” i pozwala go przetłumaczyć; plik PDF/uszkodzony nie ma aktywnego „Przetłumacz”
 
 ### Phase 4: Czytelniejsza lista
 

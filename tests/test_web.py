@@ -13,10 +13,11 @@ import pytest
 from PIL import Image
 
 import inkshift.comic
+import inkshift.web
 from inkshift.bubbles import Bubble
 from inkshift.translate import TranslatorError
 from inkshift.library import Folders, PickerError
-from inkshift.web import MAX_BODY, ReaderServer, page_views
+from inkshift.web import MAX_BODY, Job, ReaderServer, page_views
 from test_cbz import fake_7z, make_archive, make_cbz, png
 from test_cli import FakeReader, fake_models
 
@@ -492,10 +493,28 @@ def test_next_issue_is_the_next_comic_of_the_directory(server: ReaderServer, fol
     def following(name: str) -> object:
         return get_json(server, "/api/comic", path=str(folder / name))["next"]
 
-    assert following("Seria 2.cbz") == {"path": str(folder / "Seria 3-PL.cbz"), "title": "Seria 3"}  # 2 before 10
-    assert following("Seria 3-PL.cbz") == {"path": str(folder / "Seria 10.cbz"), "title": "Seria 10"}
+    assert following("Seria 2.cbz") == {"path": str(folder / "Seria 3-PL.cbz"), "title": "Seria 3", "versions": ["pl"]}  # 2 before 10
+    assert following("Seria 3-PL.cbz") == {"path": str(folder / "Seria 10.cbz"), "title": "Seria 10", "versions": ["en"]}
     assert following("Seria 10.cbz") is None  # not the one in another directory
     assert following("inne/Seria 11.cbz") is None
+
+
+def test_the_time_left_comes_from_the_pages_done(server: ReaderServer, folder: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    make_cbz(folder / "a.cbz", {"1.png": png()})
+    server.scan()
+    job = Job(server.comics[str(folder / "a.cbz")])  # not started: its steps are called by hand
+    now = [100.0]
+    monkeypatch.setattr(inkshift.web.time, "monotonic", lambda: now[0])
+
+    assert job.describe()["left"] is None  # preparing
+    job._on_page(1, 4)
+    now[0] = 130
+    assert job.describe()["left"] is None  # no page done yet
+    job._on_page(2, 4)
+    assert job.describe()["left"] == 90  # 30 s a page, 3 pages to go
+    now[0] = 150
+    job._on_page(3, 4)
+    assert job.describe()["left"] == 50  # 25 s a page now, 2 to go
 
 
 def test_after_the_last_issue_comes_the_comic_being_read(server: ReaderServer, folder: Path) -> None:

@@ -1,6 +1,7 @@
 """The reader in a real browser: the Chrome of the system, without a download; skipped when there is none."""
 
 import json
+import re
 import shutil
 from collections.abc import Callable, Iterator
 from pathlib import Path
@@ -208,7 +209,7 @@ def test_end_of_an_issue_offers_the_next(page: Page, folder: Path) -> None:
     page.keyboard.press("ArrowLeft")
     expect(card).to_be_hidden()
     page.keyboard.press("ArrowRight")
-    expect(page.get_by_role("button", name="Czytaj dalej")).to_be_focused()
+    expect(page.get_by_role("button", name="Czytaj oryginał")).to_be_focused()  # the next one has no Polish version
     page.keyboard.press("Enter")
     expect(page.locator("#title")).to_have_text("Seria 2")
 
@@ -358,3 +359,77 @@ def test_after_the_last_issue_the_comic_being_read_is_offered(page: Page, folder
     expect(card.locator("h2")).to_have_text("b")
     card.get_by_role("button", name="Czytaj", exact=True).click()
     expect(page.locator("#title")).to_have_text("b")
+
+
+def job_stub(page: Page, state: dict[str, object]) -> None:
+    """The translation the page sees; the real one needs Ollama."""
+    base = {"state": "idle", "path": "", "title": "", "page": 0, "pages": 0, "findings": 0, "error": "", "saving": False, "stopping": False, "left": None}
+    page.route("**/api/job", lambda route: route.fulfill(status=200, content_type="application/json", body=json.dumps(base | state)))
+
+
+def test_the_translation_stays_above_the_list(page: Page, folder: Path) -> None:
+    make_cbz(folder / "a.cbz", {"1.png": png()})
+    make_cbz(folder / "b.cbz", {"1.png": png()})
+    state: dict[str, object] = {"state": "running", "path": str(folder / "a.cbz"), "title": "a", "page": 2, "pages": 4, "left": 300}
+    job_stub(page, state)
+    stops: list[str] = []
+    page.on("request", lambda request: stops.append(request.url) if "/api/stop" in request.url else None)
+    page.goto("/")
+    box = page.locator("#job")
+    expect(box).to_contain_text("Strona 2 z 4 · ok. 5 min")
+    expect(page.locator('.tile[data-search^="a "]').locator(".job-mark")).to_have_text(["Tłumaczę 2/4"])
+
+    page.locator("#search").fill("b")
+    expect(page.locator('.tile[data-search^="a "]')).to_be_hidden()
+    expect(box).to_be_visible()  # the search does not hide it
+
+    page.once("dialog", lambda dialog: dialog.dismiss())
+    box.get_by_role("button", name="Przerwij").click()
+    page.wait_for_timeout(200)
+    assert stops == []  # asked first, and refused
+
+    state.update(state="failed", error="Ollama nie odpowiada.")
+    page.reload()
+    expect(box).to_contain_text("Ollama nie odpowiada.")
+    expect(box).to_have_class("failed")
+    with page.expect_request("**/api/translate") as request:
+        box.get_by_role("button", name="Spróbuj ponownie").click()
+    assert request.value.post_data_json == {"path": str(folder / "a.cbz")}
+
+
+def test_the_translation_is_seen_while_reading(page: Page, folder: Path) -> None:
+    make_cbz(folder / "b.cbz", {"1.png": png()})
+    state: dict[str, object] = {"state": "running", "path": "x", "title": "a", "page": 2, "pages": 4}
+    job_stub(page, state)
+    open_comic(page, folder / "b.cbz")
+    expect(page.locator("#job-status")).to_have_text("Tłumaczę: a · 2/4")
+    expect(page.locator("#job-status")).to_have_attribute("title", "Tłumaczę: a · 2/4")  # the whole of a long title
+
+    state.update(state="done", findings=2)
+    toast = page.locator("#toast")
+    expect(toast).to_contain_text("Gotowe: a, 2 uwagi", timeout=5000)
+    expect(page.locator("#job-status")).to_be_hidden()
+    toast.get_by_role("button", name="Zamknij").click()
+    expect(toast).to_be_hidden()
+
+
+def test_the_next_issue_can_be_translated_from_the_end(page: Page, folder: Path) -> None:
+    make_cbz(folder / "Seria 1.cbz", {"1.png": png()})
+    make_cbz(folder / "Seria 2.cbz", {"1.png": png()})
+    page.route("**/api/translate", lambda route: route.fulfill(status=200, content_type="application/json", body="{}"))
+    open_comic(page, folder / "Seria 1.cbz")
+    page.keyboard.press("ArrowRight")
+    card = page.locator("#end")
+    expect(card).to_contain_text("Tylko po angielsku")
+    expect(card.get_by_role("button")).to_have_text(["Czytaj oryginał", "Przetłumacz", "Wróć do listy"])
+    with page.expect_request("**/api/translate") as request:
+        card.get_by_role("button", name="Przetłumacz").click()
+    assert request.value.post_data_json == {"path": str(folder / "Seria 2.cbz")}
+
+
+def test_a_file_that_cannot_be_opened_is_not_offered_for_translation(page: Page, folder: Path) -> None:
+    (folder / "x.cbz").write_bytes(b"%PDF-1.7 not a comic")
+    page.goto("/")
+    button = page.get_by_role("button", name="Przetłumacz: x")
+    expect(button).to_have_attribute("aria-disabled", "true")
+    expect(button).to_have_attribute("title", re.compile("PDF"))

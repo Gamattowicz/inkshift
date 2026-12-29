@@ -1,5 +1,6 @@
 import json
 import sys
+import time
 import traceback
 from collections.abc import Callable, Sequence
 from dataclasses import asdict
@@ -106,6 +107,7 @@ class Job:
         self.findings = 0
         self.error = ""
         self.saving = False
+        self._began: float | None = None  # when the first page was begun; preparing the models takes its own time
         self._stop = Event()
         # A daemon, so that a second Ctrl+C can end the program without waiting for the page.
         self._thread = Thread(target=self._run, daemon=True)
@@ -135,7 +137,15 @@ class Job:
             "pages": self.pages,
             "findings": self.findings,
             "error": self.error,
+            "left": self._left(),
         }
+
+    def _left(self) -> int | None:
+        """Seconds until the end, from the pages done so far; None before the first is done."""
+        if self.state != "running" or self._began is None or self.page < 2:
+            return None
+        each = (time.monotonic() - self._began) / (self.page - 1)
+        return round(each * (self.pages - self.page + 1))
 
     def _run(self) -> None:
         # Every exception must end the job: one left active would block all later translations.
@@ -155,6 +165,8 @@ class Job:
 
     def _on_page(self, number: int, total: int) -> None:
         self._check()
+        if self._began is None:
+            self._began = time.monotonic()
         self.page, self.pages = number, total
         self.state = "running"
 
@@ -278,7 +290,7 @@ class _Handler(BaseHTTPRequestHandler):
             # The next issue is the next comic of the same directory, in the order of the list.
             here = [other for other in self.server.comics.values() if (other.folder, other.subfolder) == (comic.folder, comic.subfolder)]
             after = here[here.index(comic) + 1] if here.index(comic) + 1 < len(here) else None
-            following = {"path": after.id, "title": after.title} if after else None
+            following = {"path": after.id, "title": after.title, "versions": list(after.versions)} if after else None
             # After the last issue of a directory: the comic read most recently and not to the end.
             elsewhere = None
             if after is None:

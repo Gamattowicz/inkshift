@@ -66,8 +66,10 @@ Czytnik zapisuje w katalogu użytkownika (zmienne `XDG_CONFIG_HOME`, `XDG_DATA_H
 
 Przycisk „Przetłumacz” na liście robi to samo co komenda `inkshift <plik>.cbz` i tak samo potrzebuje Ollamy.
 
-- Naraz tłumaczy się jeden komiks. W tym czasie można czytać inne, odświeżyć stronę albo zamknąć kartę. Tytuł karty przeglądarki pokazuje postęp, np. „Tłumaczę 12/25”, także podczas czytania.
-- „Przerwij” kończy pracę po bieżącej stronie i polski plik nie powstaje. Tak samo działa Ctrl+C w terminalu; drugie Ctrl+C kończy od razu. Podczas przygotowania modeli przerwanie czeka, aż się załadują (przy pierwszym uruchomieniu także na pobranie detektora).
+- Naraz tłumaczy się jeden komiks. W tym czasie można czytać inne, odświeżyć stronę albo zamknąć kartę. Postęp i szacowany czas do końca są w ramce nad listą (nie chowa jej szukanie), a okładka tłumaczonego komiksu ma znacznik „Tłumaczę 4/12”. Tytuł karty przeglądarki pokazuje postęp także podczas czytania, pasek czytnika ma cichą linijkę „Tłumaczę: …”, a koniec tłumaczenia ogłasza dymek na dole.
+- Gdy tłumaczenie się nie uda, ramka pokazuje błąd i przycisk „Spróbuj ponownie”. Pliku, którego nie da się otworzyć, nie można też tłumaczyć.
+- Karta za ostatnią stroną mówi, czy następny zeszyt jest po polsku. Gdy nie, „Przetłumacz” zaczyna jego tłumaczenie od razu.
+- „Przerwij” pyta o potwierdzenie, kończy pracę po bieżącej stronie i polski plik nie powstaje. Tak samo działa Ctrl+C w terminalu; drugie Ctrl+C kończy od razu. Podczas przygotowania modeli przerwanie czeka, aż się załadują (przy pierwszym uruchomieniu także na pobranie detektora).
 - „Przetłumacz ponownie” tworzy kolejny plik, a dotychczasowy zostaje.
 - Przycisk „Raport” w czytniku otwiera raport obok stron, z liczbą uwag u góry i × do zamknięcia. Kliknięcie pozycji pokazuje stronę z ramką wokół dymku, a spacja porównuje go z oryginałem.
 
