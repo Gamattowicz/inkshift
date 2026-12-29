@@ -17,10 +17,10 @@ from inkshift.bubbles import Bubble
 from inkshift.translate import TranslatorError
 from inkshift.library import Folders, PickerError
 from inkshift.web import MAX_BODY, ReaderServer, page_views
-from test_cbz import make_cbz, png
+from test_cbz import fake_7z, make_archive, make_cbz, png
 from test_cli import FakeReader, fake_models
 
-__all__ = ["fake_models"]  # an autouse fixture: no test here needs the real models
+__all__ = ["fake_7z", "fake_models"]  # an autouse fixture: no test here needs the real models
 
 TALL, WIDE = (2, 3), (4, 3)
 
@@ -429,6 +429,16 @@ def test_unreadable_file_is_named_on_its_cover(server: ReaderServer, folder: Pat
 
     answer = json.loads(body)
     assert (status, answer["unreadable"], answer["format"]) == (404, True, format)
+
+
+def test_rar_is_read_and_has_a_cover(server: ReaderServer, folder: Path, fake_7z: list[Path]) -> None:
+    pages = [png((640, 960)), png()]
+    comic = make_archive(folder / "a.cbz", {"1.png": pages[0], "2.png": pages[1]})
+
+    assert get_json(server, "/api/comic", path=str(comic))["pages"] == 2
+    assert get(server, "/page", path=str(comic), lang="en", number=2) == (200, "image/png", pages[1])
+    assert get(server, "/cover", path=str(comic))[:2] == (200, "image/webp")
+    assert fake_7z == [comic]  # the cover found it unpacked for reading
 
 
 def test_reading_progress_is_kept_on_the_server(server: ReaderServer, folder: Path) -> None:

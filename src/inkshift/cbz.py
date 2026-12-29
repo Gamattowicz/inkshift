@@ -1,14 +1,18 @@
 import os
 import re
-from collections import Counter
+import shutil
+import subprocess
+from collections import Counter, OrderedDict
 from collections.abc import Iterator, Mapping
 from contextlib import contextmanager
 from dataclasses import dataclass
+from functools import cache
 from io import BytesIO
 from itertools import count
 from pathlib import Path, PurePosixPath
 from posixpath import splitext
 from tempfile import TemporaryDirectory
+from threading import Lock
 from zipfile import ZIP_DEFLATED, ZIP_STORED, BadZipFile, ZipFile, ZipInfo
 
 from PIL import Image, ImageCms
@@ -35,6 +39,10 @@ class ArchiveError(CbzError):
 
 
 FORMATS = {b"Rar!": "CBR", b"7z\xbc\xaf": "CB7", b"%PDF": "PDF"}  # by the first bytes of the file
+UNPACKED = {"CBR", "CB7"}  # read through 7-Zip, whatever the extension
+WINDOWS_7Z = ("/mnt/c/Program Files/7-Zip/7z.exe", "/mnt/c/Program Files (x86)/7-Zip/7z.exe")  # under WSL
+UNPACK_TIMEOUT = 300  # s; a comic takes about one
+KEPT_UNPACKED = 2  # comics kept in memory: the one being read and the one before it
 
 
 @dataclass(frozen=True)
@@ -67,22 +75,101 @@ def natural_key(name: str) -> list[list[str | int]]:
     ]
 
 
+@cache
+def _seven_zip() -> str | None:
+    """Find 7-Zip: in Linux, or the Windows one under WSL."""
+    return shutil.which("7z") or shutil.which("7zz") or next((path for path in WINDOWS_7Z if os.path.isfile(path)), None)
+
+
+def native_path(program: str, path: Path) -> str:
+    """The path as the program sees it: a Windows program under WSL needs a Windows path."""
+    if not program.endswith(".exe"):
+        return str(path)
+    return subprocess.run(["wslpath", "-w", str(path)], capture_output=True, encoding="utf-8", check=True).stdout.strip()
+
+
+def _unpack(archive: Path, folder: Path, format: str) -> None:
+    """Unpack the whole archive into the folder with 7-Zip."""
+    program = _seven_zip()
+    if program is None:
+        raise ArchiveError(
+            f"Do otwarcia pliku {format} potrzebny jest 7-Zip. Zainstaluj go w Windows (https://7-zip.org) "
+            f"albo w Ubuntu: sudo apt install 7zip 7zip-rar. Plik: {archive}",
+            format,
+        )
+    try:
+        # Without the keyboard and with a made-up password: an encrypted archive fails instead of asking.
+        unpacked = subprocess.run(
+            [program, "x", "-y", "-pinkshift", "-bso0", "-bsp0", "-o" + native_path(program, folder), "--", native_path(program, archive)],
+            stdin=subprocess.DEVNULL,
+            capture_output=True,
+            timeout=UNPACK_TIMEOUT,
+        )
+    except subprocess.TimeoutExpired as error:
+        raise ArchiveError(f"7-Zip nie rozpakował pliku {format} w {UNPACK_TIMEOUT} s: {archive}", format) from error
+    except (OSError, subprocess.CalledProcessError) as error:  # wslpath or 7-Zip could not be started
+        raise ArchiveError(f"Nie udało się uruchomić 7-Zip ({program}): {error}", format) from error
+    if unpacked.returncode > 1:  # 1 is a warning, e.g. data after the end of the archive
+        raise ArchiveError(f"7-Zip nie rozpakował pliku {format}; może jest uszkodzony, zaszyfrowany albo wieloczęściowy: {archive}", format)
+
+
+_unpacked: OrderedDict[tuple[str, int, int], bytes] = OrderedDict()  # the comic, as an uncompressed ZIP
+_unpacked_lock = Lock()
+# ponytail: one lock per file ever unpacked, a few bytes each; drop unused ones if the server ever runs for months
+_file_locks: dict[tuple[str, int, int], Lock] = {}
+
+
+def _zip_of(path: Path, keep: bool) -> Path | BytesIO:
+    """Return what ZipFile opens for the comic: the file itself, or a RAR or 7z unpacked once into memory.
+
+    `keep` puts the unpacked comic among the few kept in memory; covers of a whole list must not push out
+    the comic being read, which would then be unpacked again for every page.
+    """
+    try:
+        with open(path, "rb") as file:
+            format = FORMATS.get(file.read(4))
+        stat = path.stat()
+    except OSError as error:
+        raise CbzError(f"Nie można otworzyć pliku: {path} ({error.strerror})") from error
+    if format not in UNPACKED:
+        return path  # ZipFile tells the rest apart
+    key = (str(path), stat.st_mtime_ns, stat.st_size)  # a changed file is unpacked again
+    with _unpacked_lock:
+        lock = _file_locks.setdefault(key, Lock())
+    with lock:  # a comic opened in the reader asks for several pages at once; it is unpacked once
+        with _unpacked_lock:
+            if key in _unpacked:
+                _unpacked.move_to_end(key)
+                return BytesIO(_unpacked[key])
+        with TemporaryDirectory(prefix="inkshift-") as folder:
+            _unpack(path, Path(folder), format)
+            buffer = BytesIO()
+            with ZipFile(buffer, "w", ZIP_STORED, strict_timestamps=False) as result:  # the pages are compressed already
+                for unpacked in sorted(Path(folder).rglob("*")):
+                    if unpacked.is_file():
+                        result.write(unpacked, unpacked.relative_to(folder).as_posix())
+        data = buffer.getvalue()
+        if keep:
+            with _unpacked_lock:
+                _unpacked[key] = data
+                while len(_unpacked) > KEPT_UNPACKED:
+                    _unpacked.popitem(last=False)
+    return BytesIO(data)
+
+
 @contextmanager
-def _open_pages(path: Path) -> Iterator[tuple[ZipFile, list[ZipInfo]]]:
+def _open_pages(path: Path, keep: bool = True) -> Iterator[tuple[ZipFile, list[ZipInfo]]]:
     """Open the comic and list its pages in reading order; the only place that decides that order."""
     if not path.is_file():
         raise CbzError(f"Nie znaleziono pliku: {path}")
-    if path.suffix.lower() in {".cbr", ".pdf"}:
-        raise CbzError(f"Na razie działają tylko pliki CBZ, a to jest {path.suffix[1:].upper()}: {path}")
     try:
-        archive = ZipFile(path, "r")
+        archive = ZipFile(_zip_of(path, keep), "r")
     except BadZipFile as error:
-        # Collections hold CBR files renamed to .cbz.
         with open(path, "rb") as file:
             format = FORMATS.get(file.read(4))
         if format:
-            raise ArchiveError(f"To jest plik {format} z rozszerzeniem .cbz; ten format jeszcze nie działa: {path}", format) from error
-        raise ArchiveError(f"To nie jest poprawny plik CBZ: {path}") from error
+            raise ArchiveError(f"To jest plik {format}; ten format jeszcze nie działa: {path}", format) from error
+        raise ArchiveError(f"To nie jest poprawny plik CBZ, CBR ani CB7: {path}") from error
     except OSError as error:
         raise CbzError(f"Nie można otworzyć pliku: {path} ({error.strerror})") from error
 
@@ -123,9 +210,12 @@ def page_sizes(path: Path) -> list[tuple[int, int] | None]:
     return sizes
 
 
-def read_page(path: Path, number: int) -> tuple[str, bytes]:
-    """Return the file extension and the unchanged bytes of one page, counted from 1."""
-    with _open_pages(path) as (archive, entries):
+def read_page(path: Path, number: int, keep: bool = True) -> tuple[str, bytes]:
+    """Return the file extension and the unchanged bytes of one page, counted from 1.
+
+    `keep` False leaves an unpacked RAR or 7z out of memory, as for covers.
+    """
+    with _open_pages(path, keep) as (archive, entries):
         if not 1 <= number <= len(entries):
             raise CbzError(f"Nie ma strony {number}: {path}")
         info = entries[number - 1]
@@ -229,7 +319,7 @@ def save_comic(source: Path, edited: Mapping[str, tuple[str, bytes]], report: by
         # Hidden, so the reader never lists the unfinished comic.
         with TemporaryDirectory(dir=source.parent, prefix=".inkshift-") as folder:
             partial = Path(folder) / "comic.cbz"
-            with ZipFile(source) as original, ZipFile(partial, "w") as result:
+            with ZipFile(_zip_of(source, keep=True)) as original, ZipFile(partial, "w") as result:
                 result.comment = original.comment  # ComicBookInfo metadata lives here
                 _write_entries(original, result, edited)
                 if report is not None:

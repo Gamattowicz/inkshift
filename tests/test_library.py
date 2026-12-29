@@ -7,6 +7,7 @@ from typing import Any
 import pytest
 from PIL import Image
 
+import inkshift.cbz
 from inkshift.cbz import REPORT_NAME, ArchiveError
 from inkshift.library import (
     Folders,
@@ -19,7 +20,9 @@ from inkshift.library import (
     list_dirs,
     pick_folder,
 )
-from test_cbz import make_cbz, png
+from test_cbz import fake_7z, make_archive, make_cbz, png
+
+__all__ = ["fake_7z"]
 
 
 def test_original_is_joined_with_its_newest_polish_version(tmp_path: Path) -> None:
@@ -217,3 +220,11 @@ def test_findings_are_counted_once_per_file(tmp_path: Path, monkeypatch: pytest.
 
     make_cbz(tmp_path / "a-PL.cbz", {"1.png": png(), REPORT_NAME: b'{"total": 5, "findings": []}'})
     assert count_findings(comics["a"]) == 0  # a new translation
+
+
+def test_cover_of_a_rar_is_not_kept_unpacked(tmp_path: Path, fake_7z: list[Path]) -> None:
+    make_archive(tmp_path / "a.cbz", {"1.png": png((640, 960))})
+    [comic] = list_comics([tmp_path])
+
+    assert cover(comic) is not None
+    assert not inkshift.cbz._unpacked  # the comic being read keeps its place

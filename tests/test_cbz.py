@@ -1,3 +1,5 @@
+import subprocess
+from concurrent.futures import ThreadPoolExecutor
 from io import BytesIO
 from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile
@@ -6,7 +8,21 @@ import pytest
 from PIL import Image
 
 from inkshift import cbz
-from inkshift.cbz import CbzError, check_writable, encode_page, iter_pages, page_sizes, read_page, read_report, save_comic
+from inkshift.cbz import _seven_zip as real_seven_zip  # before the autouse fixture hides it
+from inkshift.cbz import (
+    ArchiveError,
+    CbzError,
+    check_writable,
+    encode_page,
+    iter_pages,
+    native_path,
+    page_sizes,
+    read_page,
+    read_report,
+    save_comic,
+)
+
+RAR, SEVEN_ZIP = b"Rar!\x1a\x07\x00", b"7z\xbc\xaf\x27\x1c"
 
 
 def png(size: tuple[int, int] = (64, 64)) -> bytes:
@@ -20,6 +36,28 @@ def make_cbz(path: Path, files: dict[str, bytes]) -> Path:
         for name, data in files.items():
             archive.writestr(name, data)
     return path
+
+
+def make_archive(path: Path, files: dict[str, bytes], header: bytes = RAR) -> Path:
+    """A stand-in for a RAR or 7z archive: its first bytes, then a ZIP that fake_7z unpacks."""
+    buffer = BytesIO()
+    make_cbz(buffer, files)  # type: ignore[arg-type]
+    path.write_bytes(header + buffer.getvalue())
+    return path
+
+
+@pytest.fixture
+def fake_7z(monkeypatch: pytest.MonkeyPatch) -> list[Path]:
+    """Stand in for 7-Zip; returns the archives it unpacked."""
+    unpacked: list[Path] = []
+
+    def unpack(archive: Path, folder: Path, format: str) -> None:
+        unpacked.append(archive)
+        with ZipFile(archive) as stand_in:  # ZipFile skips the header in front
+            stand_in.extractall(folder)
+
+    monkeypatch.setattr("inkshift.cbz._unpack", unpack)
+    return unpacked
 
 
 def test_natural_order_also_in_folders(tmp_path: Path) -> None:
@@ -94,9 +132,9 @@ def test_original_is_untouched(tmp_path: Path) -> None:
     [
         ("missing.cbz", None, "Nie znaleziono"),
         ("broken.cbz", b"not a zip", "poprawny plik CBZ"),
-        ("renamed.cbz", b"Rar!\x1a\x07\x00 rest", "To jest plik CBR z rozszerzeniem .cbz"),
-        ("a.cbr", b"Rar!", "tylko pliki CBZ"),
-        ("a.PDF", b"%PDF", "tylko pliki CBZ"),
+        ("renamed.cbz", b"Rar!\x1a\x07\x00 rest", "Do otwarcia pliku CBR potrzebny jest 7-Zip"),
+        ("a.cbr", b"7z\xbc\xaf", "Do otwarcia pliku CB7 potrzebny jest 7-Zip"),
+        ("a.PDF", b"%PDF", "plik PDF; ten format jeszcze nie działa"),
     ],
 )
 def test_unusable_file(tmp_path: Path, name: str, content: bytes | None, message: str) -> None:
@@ -227,3 +265,103 @@ def test_metadata_and_very_long_pages() -> None:
     with Image.open(BytesIO(encode_page(page)[1])) as saved:
         assert "icc_profile" not in saved.info
     assert encode_page(Image.new("RGB", (1, cbz.MAX_WEBP_SIDE + 1)))[0] == ".png"
+
+
+@pytest.mark.parametrize(("name", "header"), [("a.cbz", RAR), ("a.cbr", RAR), ("a.CBR", SEVEN_ZIP), ("a.cbz", SEVEN_ZIP)])
+def test_rar_and_7z_are_read_whatever_the_extension(tmp_path: Path, fake_7z: list[Path], name: str, header: bytes) -> None:
+    files = {"x/10.png": png((8, 4)), "x/2.png": png((3, 5)), "ComicInfo.xml": b"<x/>"}
+    comic = make_archive(tmp_path / name, files, header)
+    before = comic.read_bytes()
+
+    assert [page.name for page in iter_pages(comic)] == ["x/2.png", "x/10.png"]
+    assert page_sizes(comic) == [(3, 5), (8, 4)]
+    assert read_page(comic, 2) == (".png", files["x/10.png"])
+    assert fake_7z == [comic]  # unpacked once
+    assert comic.read_bytes() == before and list(tmp_path.iterdir()) == [comic]
+
+
+def test_few_unpacked_comics_are_kept(tmp_path: Path, fake_7z: list[Path]) -> None:
+    a, b, c = (make_archive(tmp_path / f"{name}.cbr", {"1.png": png()}) for name in "abc")
+
+    for comic in (a, b, a, c, b):  # c pushes out b, the one used longest ago
+        read_page(comic, 1)
+    assert fake_7z == [a, b, c, b]
+
+    fake_7z.clear()
+    for _ in range(2):
+        read_page(c, 1, keep=False)  # c is still kept: a cover reads it from memory
+        read_page(a, 1, keep=False)  # a is not, and a cover does not keep it
+    assert fake_7z == [a, a]
+    make_archive(b, {"1.png": png(), "2.png": png()})
+    assert len(page_sizes(b)) == 2  # a changed file is unpacked again
+
+
+def test_pages_asked_for_at_once_unpack_once(tmp_path: Path, fake_7z: list[Path]) -> None:
+    comic = make_archive(tmp_path / "a.cbr", {f"{number}.png": png() for number in range(1, 9)})
+
+    with ThreadPoolExecutor(8) as pool:
+        pages = list(pool.map(lambda number: read_page(comic, number), range(1, 9)))
+
+    assert len(pages) == 8 and fake_7z == [comic]
+
+
+def test_polish_version_of_a_rar_is_a_cbz(tmp_path: Path, fake_7z: list[Path]) -> None:
+    files = {"1.png": png(), "ComicInfo.xml": b"<x/>", "2.png": png()}
+    comic = make_archive(tmp_path / "a.cbr", files)
+    before = comic.read_bytes()
+
+    result = save_comic(comic, {"2.png": encode_page(Image.new("RGB", (5, 5), "red"))}, b"{}")
+
+    assert result == tmp_path / "a-PL.cbz"
+    with ZipFile(result) as archive:
+        assert archive.namelist() == ["1.png", "2.webp", "ComicInfo.xml", "inkshift-report.json"]
+        assert archive.read("1.png") == files["1.png"]
+    assert comic.read_bytes() == before and set(tmp_path.iterdir()) == {comic, result}
+
+
+def stand_in_program(tmp_path: Path, script: str) -> str:
+    program = tmp_path / "7z"
+    program.write_text(f"#!/bin/sh\n{script}\n")
+    program.chmod(0o755)
+    return str(program)
+
+
+@pytest.mark.parametrize(
+    ("script", "message"),
+    [
+        ('echo "$@" > "$(dirname "$0")/args"; cat; exit 2', "może jest uszkodzony, zaszyfrowany"),
+        ("exit 1", "żadnych obrazów"),  # a warning, but nothing unpacked
+        ("sleep 5", "nie rozpakował pliku CBR w 0.2 s"),
+    ],
+)
+def test_7zip_failure_is_explained(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, script: str, message: str) -> None:
+    program = stand_in_program(tmp_path, script)
+    monkeypatch.setattr("inkshift.cbz._seven_zip", lambda: program)
+    monkeypatch.setattr("inkshift.cbz.UNPACK_TIMEOUT", 0.2)
+    comic = make_archive(tmp_path / "a.cbz", {"1.png": png()})
+
+    with pytest.raises(ArchiveError, match=message) as raised:
+        read_page(comic, 1)
+
+    if "obrazów" not in message:
+        assert raised.value.format == "CBR"
+    if (tmp_path / "args").exists():  # no keyboard, and a made-up password instead of a question
+        assert (tmp_path / "args").read_text().split()[:3] == ["x", "-y", "-pinkshift"]
+
+
+def test_real_7zip_reads_and_saves(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    program = real_seven_zip()
+    if program is None:
+        pytest.skip("7-Zip is not installed")
+    monkeypatch.setattr("inkshift.cbz._seven_zip", lambda: program)
+    pages = tmp_path / "strony"
+    pages.mkdir()
+    files = {"strona ż 2.png": png(), "strona ż 10.png": png()}
+    for name, data in files.items():
+        (pages / name).write_bytes(data)
+    comic = tmp_path / "a.cbz"
+    subprocess.run([program, "a", "-t7z", "-bso0", native_path(program, comic), *files], cwd=pages, check=True)
+
+    assert [read_page(comic, number)[1] for number in (1, 2)] == [files["strona ż 2.png"], files["strona ż 10.png"]]
+    with ZipFile(save_comic(comic, {})) as result:
+        assert sorted(result.namelist()) == sorted(files)

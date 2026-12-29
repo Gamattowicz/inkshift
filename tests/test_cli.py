@@ -13,7 +13,9 @@ from inkshift.bubbles import Bubble
 from inkshift.cbz import REPORT_NAME, iter_pages
 from inkshift.library import Folders
 from inkshift.translate import TranslatorError
-from test_cbz import make_cbz, png
+from test_cbz import fake_7z, make_archive, make_cbz, png
+
+__all__ = ["fake_7z"]
 
 POLISH = {"HELLO": "Cześć", "W0RLD": "świecie", "TINY": "bardzo długi tekst " * 30, "PETER": ""}
 
@@ -56,6 +58,16 @@ def test_makes_a_polish_comic(
     out, err = capsys.readouterr()
     assert f"Strona 2/2\n\nGotowe: {result}\nLiczba dymków: 2\n" in out
     assert err == "Strona 1/2\nStrona 2/2\n"
+
+
+def test_cbr_gives_a_polish_cbz(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, fake_7z: list[Path]) -> None:
+    comic = make_archive(tmp_path / "a.cbr", {"1.png": png(), "2.png": png()})
+    before = comic.read_bytes()
+
+    assert run(comic, monkeypatch) == 0
+
+    assert [page.name for page in iter_pages(tmp_path / "a-PL.cbz")] == ["1.webp", "2.webp"]
+    assert comic.read_bytes() == before and fake_7z == [comic]  # saving reuses the unpacked pages
 
 
 def test_every_problem_is_reported(

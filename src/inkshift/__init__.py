@@ -73,10 +73,10 @@ def main() -> int:
         return _run_reader(sys.argv[2:])
     parser = argparse.ArgumentParser(
         prog="inkshift",
-        description="Tłumaczy dymki angielskiego komiksu i zapisuje obok polską wersję w CBZ.",
+        description="Tłumaczy dymki angielskiego komiksu (CBZ, CBR albo CB7) i zapisuje obok polską wersję w CBZ.",
         epilog="Biblioteka komiksów w przeglądarce: inkshift gui [folder]",
     )
-    parser.add_argument("plik", type=Path, help="ścieżka do komiksu w formacie CBZ")
+    parser.add_argument("plik", type=Path, help="ścieżka do komiksu w formacie CBZ, CBR albo CB7")
     path: Path = parser.parse_args().plik
     try:
         return _translate(path)

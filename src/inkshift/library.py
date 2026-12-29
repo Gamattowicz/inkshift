@@ -230,7 +230,7 @@ def cover(comic: Comic) -> bytes | None:
         except OSError:
             pass
         try:
-            with Image.open(BytesIO(read_page(path, 1)[1])) as image:
+            with Image.open(BytesIO(read_page(path, 1, keep=False)[1])) as image:
                 image.thumbnail((COVER_WIDTH, COVER_WIDTH * 10))  # also tells the JPEG decoder to decode it smaller
                 buffer = BytesIO()
                 image.convert("RGB").save(buffer, "WEBP", quality=80)
