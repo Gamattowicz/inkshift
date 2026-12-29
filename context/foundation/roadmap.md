@@ -37,7 +37,7 @@ Właściciel kolekcji komiksów ma je na dysku po angielsku, a swobodniej czyta 
 | S-06 | web-reader | użytkownik może otworzyć w przeglądarce komiks z listy i jednym przyciskiem przełączać stronę między polską wersją a oryginałem | S-02 | US-02, FR-007, FR-008 | done |
 | S-07 | web-translate | użytkownik może w przeglądarce uruchomić tłumaczenie komiksu, widzieć postęp i przejść z raportu do strony | S-06 | FR-009, NFR (postęp, raport) | done |
 | S-08 | library | użytkownik widzi na liście komiksy z kilku folderów jako osobne grupy, z okładkami, postępem czytania i liczbą uwag z raportu, ostatnio czytane na górze, i może szukać po tytule | S-07 | FR-007 (zmiana: wiele folderów zamiast jednego; rozszerzenie), FR-009 | done |
-| S-09 | reader-comfort | użytkownik może powiększać stronę, zajrzeć do oryginału przytrzymując klawisz, skakać po stronach przez siatkę miniatur i suwak z podglądem, przejść na końcu do następnego zeszytu, zobaczyć ściągę skrótów pod `?`, przewracać strony bez czekania i widzieć postęp tłumaczenia w tytule karty | S-08 | FR-007, FR-008, FR-009 (rozszerzenie) | proposed |
+| S-09 | reader-comfort | użytkownik może powiększać stronę, zajrzeć do oryginału przytrzymując klawisz, skakać po stronach przez siatkę miniatur i suwak z podglądem, przejść na końcu do następnego zeszytu, zobaczyć ściągę skrótów pod `?`, przewracać strony bez czekania i widzieć postęp tłumaczenia w tytule karty | S-08 | FR-007, FR-008, FR-009 (rozszerzenie) | done |
 
 Ustalona kolejność dalszych prac (2026-12-29): S-03, potem S-09. S-03 wrócił z odłożonych decyzją użytkownika, bo część kolekcji to pliki CBR, także z rozszerzeniem `.cbz`. S-05 jest odłożony (zob. „Parked”).
 
@@ -173,7 +173,7 @@ Brak osobnych prac przygotowawczych. Żadna brakująca warstwa nie blokuje S-01,
 - **Unknowns:**
   - Który klawisz do podglądu oryginału? Spacja już przełącza PL/EN. — Owner: użytkownik. Block: no.
 - **Risk:** Powiększanie musi działać w trzech widokach i z ramką z raportu; dziś Ctrl+kółko powiększa całą stronę przeglądarki. Miniatury i kolejność zeszytów pochodzą z S-08. Wczytywanie stron z wyprzedzeniem nie może zapchać serwera ani spowolnić tłumaczenia, które mocno obciąża procesor. Duży etap: plan podzieli go na kilka faz.
-- **Status:** proposed
+- **Status:** done
 
 ## Backlog Handoff
 
@@ -213,3 +213,4 @@ Brak osobnych prac przygotowawczych. Żadna brakująca warstwa nie blokuje S-01,
 - **S-07: użytkownik może w przeglądarce uruchomić tłumaczenie komiksu, widzieć postęp i przejść z raportu do strony** — Archived 2026-12-28 → `context/archive/2026-12-28-web-translate/`. Lesson: —.
 - **S-08: użytkownik widzi na liście komiksy z kilku folderów jako osobne grupy, z okładkami, postępem czytania i liczbą uwag z raportu, ostatnio czytane na górze, i może szukać po tytule** — Archived 2026-12-29 → `context/archive/2026-12-28-library/`. Lesson: —.
 - **S-03: użytkownik może wskazać plik CBR i dostać taki sam polski CBZ jak dla wejścia CBZ** — Archived 2026-12-29 → `context/archive/2026-12-29-cbr-input/`. Lesson: —.
+- **S-09: użytkownik może powiększać stronę, zajrzeć do oryginału przytrzymując klawisz, skakać po stronach przez siatkę miniatur i suwak z podglądem, przejść na końcu do następnego zeszytu, zobaczyć ściągę skrótów pod `?`, przewracać strony bez czekania i widzieć postęp tłumaczenia w tytule karty** — Archived 2026-12-29 → `context/archive/2026-12-29-reader-comfort/`. Lesson: —.
