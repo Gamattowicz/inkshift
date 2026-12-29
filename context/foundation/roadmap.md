@@ -31,15 +31,15 @@ Właściciel kolekcji komiksów ma je na dysku po angielsku, a swobodniej czyta 
 | --- | --- | --- | --- | --- | --- |
 | S-01 | read-bubble-text | użytkownik może wskazać plik CBZ i zobaczyć angielski tekst odczytany ze zwykłych dymków, strona po stronie, z widocznym postępem | — | US-01, FR-001, FR-002, NFR (postęp) | done |
 | S-02 | polish-cbz-output | użytkownik może wskazać angielski plik CBZ i dostać obok niego `<tytuł>-PL.cbz` z polskim tekstem w zwykłych dymkach, kompletem stron i nietkniętym oryginałem | S-01 | US-01, FR-003, FR-004, FR-005, FR-006, NFR (czas przetwarzania, koszt, raport) | done |
-| S-03 | cbr-input | użytkownik może wskazać plik CBR i dostać taki sam polski CBZ jak dla wejścia CBZ | S-02 | US-01, FR-001 | parked |
+| S-03 | cbr-input | użytkownik może wskazać plik CBR i dostać taki sam polski CBZ jak dla wejścia CBZ | S-02 | US-01, FR-001 | proposed |
 | S-04 | text-fit-and-report | użytkownik może przeczytać polski tekst, który nie dotyka konturów dymków, a za małe litery są zgłaszane według progu ustalonego na prawdziwych stronach | S-02 | FR-004 | done |
 | S-05 | pdf-input | użytkownik może wskazać komiks w pliku PDF i dostać polski CBZ z kompletem stron w tej samej kolejności | S-02 | FR-001 | parked |
 | S-06 | web-reader | użytkownik może otworzyć w przeglądarce komiks z listy i jednym przyciskiem przełączać stronę między polską wersją a oryginałem | S-02 | US-02, FR-007, FR-008 | done |
 | S-07 | web-translate | użytkownik może w przeglądarce uruchomić tłumaczenie komiksu, widzieć postęp i przejść z raportu do strony | S-06 | FR-009, NFR (postęp, raport) | done |
-| S-08 | library | użytkownik widzi na liście komiksy z kilku folderów jako osobne grupy, z okładkami, postępem czytania i liczbą uwag z raportu, ostatnio czytane na górze, i może szukać po tytule | S-07 | FR-007 (zmiana: wiele folderów zamiast jednego; rozszerzenie), FR-009 | proposed |
+| S-08 | library | użytkownik widzi na liście komiksy z kilku folderów jako osobne grupy, z okładkami, postępem czytania i liczbą uwag z raportu, ostatnio czytane na górze, i może szukać po tytule | S-07 | FR-007 (zmiana: wiele folderów zamiast jednego; rozszerzenie), FR-009 | done |
 | S-09 | reader-comfort | użytkownik może powiększać stronę, zajrzeć do oryginału przytrzymując klawisz, skakać po stronach przez siatkę miniatur i suwak z podglądem, przejść na końcu do następnego zeszytu, zobaczyć ściągę skrótów pod `?`, przewracać strony bez czekania i widzieć postęp tłumaczenia w tytule karty | S-08 | FR-007, FR-008, FR-009 (rozszerzenie) | proposed |
 
-Ustalona kolejność dalszych prac (2026-12-28): S-08, potem S-09. S-03 i S-05 są odłożone decyzją użytkownika (zob. „Parked”).
+Ustalona kolejność dalszych prac (2026-12-29): S-03, potem S-09. S-03 wrócił z odłożonych decyzją użytkownika, bo część kolekcji to pliki CBR, także z rozszerzeniem `.cbz`. S-05 jest odłożony (zob. „Parked”).
 
 ## Baseline
 
@@ -97,8 +97,8 @@ Brak osobnych prac przygotowawczych. Żadna brakująca warstwa nie blokuje S-01,
 - **Blockers:** —
 - **Unknowns:**
   - Czy użytkownik zgadza się doinstalować osobny program do rozpakowywania CBR, jeśli okaże się potrzebny? — Owner: użytkownik. Block: no.
-- **Risk:** Kolekcja to głównie CBR, więc ten etap jako pierwszy otwiera ją bez ręcznego przepakowywania; stoi po S-02, żeby format wejścia nie komplikował głównego przepływu.
-- **Status:** parked
+- **Risk:** Kolekcja to głównie CBR, więc ten etap jako pierwszy otwiera ją bez ręcznego przepakowywania; stoi po S-02, żeby format wejścia nie komplikował głównego przepływu. Format trzeba rozpoznawać po zawartości pliku, nie po rozszerzeniu: w kolekcji są archiwa RAR z rozszerzeniem `.cbz` (2026-12-29); czytnik pokazuje je dziś z komunikatem na okładce.
+- **Status:** proposed
 
 ### S-04: Próg czytelności i kontury
 
@@ -160,7 +160,7 @@ Brak osobnych prac przygotowawczych. Żadna brakująca warstwa nie blokuje S-01,
 - **Unknowns:**
   - Foldery podawać w wierszu poleceń czy dodawać w czytniku? — Owner: użytkownik. Block: no; najpierw wiersz poleceń, pole „Dodaj folder” tylko wtedy, gdy to nie wystarczy.
 - **Risk:** Komiks jest dziś rozpoznawany po ścieżce względem jednego folderu (`web.py`), więc ten sam `a.cbz` z dwóch folderów miałby jeden identyfikator. Pozycje czytania są w jednym cookie, które mieści ok. 30 komiksów, więc trzeba je przenieść na serwer, do pliku w katalogu użytkownika. Okładki i liczbę uwag trzeba trzymać w pamięci podręcznej (`~/.cache/inkshift/`), bo otwieranie setek archiwów przy każdym wyświetleniu listy byłoby za wolne. Wymaga zmiany FR-007 w PRD. Duży etap: plan podzieli go na kilka faz.
-- **Status:** proposed
+- **Status:** done
 
 ### S-09: Wygodniejszy czytnik
 
@@ -181,13 +181,13 @@ Brak osobnych prac przygotowawczych. Żadna brakująca warstwa nie blokuje S-01,
 | --- | --- | --- | --- | --- |
 | S-01 | read-bubble-text | Odczyt angielskiego tekstu z dymków w pliku CBZ | yes | Zrobione |
 | S-02 | polish-cbz-output | Tłumaczenie komiksu CBZ na polski i zapis nowego pliku | yes | Zrobione |
-| S-03 | cbr-input | Obsługa plików CBR na wejściu | no | Odłożone |
+| S-03 | cbr-input | Obsługa plików CBR na wejściu | yes | Uruchom `/10x-plan cbr-input` |
 | S-04 | text-fit-and-report | Próg czytelności i tekst niedotykający konturów | yes | Zrobione |
 | S-05 | pdf-input | Obsługa plików PDF na wejściu | no | Odłożone |
 | S-06 | web-reader | Czytnik w przeglądarce z przełącznikiem PL/EN | yes | Zrobione |
 | S-07 | web-translate | Tłumaczenie z przeglądarki z postępem i raportem | yes | Zrobione |
-| S-08 | library | Biblioteka: wiele folderów, okładki, postęp czytania, uwagi z raportu, szukanie | yes | Uruchom `/10x-plan library` |
-| S-09 | reader-comfort | Czytnik: powiększanie, podgląd oryginału, miniatury, suwak, następny zeszyt, skróty, wyprzedzanie stron, tytuł karty | no | Czeka na S-08 |
+| S-08 | library | Biblioteka: wiele folderów, okładki, postęp czytania, uwagi z raportu, szukanie | yes | Zrobione |
+| S-09 | reader-comfort | Czytnik: powiększanie, podgląd oryginału, miniatury, suwak, następny zeszyt, skróty, wyprzedzanie stron, tytuł karty | yes | Po S-03 |
 
 ## Open Roadmap Questions
 
@@ -196,7 +196,7 @@ Brak osobnych prac przygotowawczych. Żadna brakująca warstwa nie blokuje S-01,
 
 ## Parked
 
-- **Komiksy CBR i PDF (S-03, S-05)** — odłożone 2026-12-28 decyzją użytkownika: na razie niepotrzebne. FR-001 w PRD nadal ma priorytet must-have.
+- **Komiksy PDF (S-05)** — odłożone 2026-12-28 decyzją użytkownika: na razie niepotrzebne. FR-001 w PRD nadal ma priorytet must-have. CBR (S-03) wrócił do kolejki 2026-12-29.
 - **GitHub Actions** — zapisane w `tech-stack.md`, ale PRD tego nie wymaga; wraca, gdy będą testy do uruchamiania.
 - **Ręczna korekta i podgląd tłumaczeń przed zapisem** — PRD §Non-Goals. Czytnik gotowych plików to S-06.
 - **Przełączanie PL/EN pojedynczego dymka** — wymaga zapisywania pozycji dymków; wraca, jeśli przełączanie całej strony nie wystarczy.
