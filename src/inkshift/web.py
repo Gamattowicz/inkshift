@@ -22,6 +22,7 @@ from inkshift.library import (
     can_pick,
     count_findings,
     cover,
+    thumbnail,
     list_comics,
     list_directory,
     list_dirs,
@@ -305,6 +306,14 @@ class _Handler(BaseHTTPRequestHandler):
             if data is None:
                 raise CbzError("Ten komiks nie ma okładki.")
             self._send(200, "image/webp", data)
+        elif url.path == "/thumb":
+            comic, language, number = self._comic(query["path"]), query["lang"], int(query["number"])
+            if language not in comic.versions:
+                raise CbzError(f"Nie ma tej wersji komiksu: {language}")
+            data = thumbnail(comic, language, number)
+            if data is None:
+                raise CbzError(f"Strony {number} nie da się pokazać.")
+            self._send(200, "image/webp", data, KEPT if query.get("v") else "no-store")
         elif url.path == "/page":
             comic, language, number = self._comic(query["path"]), query["lang"], int(query["number"])
             if language not in comic.versions:

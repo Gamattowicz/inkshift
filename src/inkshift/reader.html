@@ -102,6 +102,14 @@
   .page { position: relative; overflow: clip; flex: none; height: min(100cqh, 100cqw / var(--ratio)); background: var(--ink-light); }
   #stage[data-mode="width"] { overflow-y: auto; }
   #stage[data-mode="width"] .page { width: 100%; height: auto; }
+  #slider { grid-column: 1 / -1; width: 100%; margin: 0; accent-color: var(--caption); cursor: pointer; }
+  #grid { grid-area: 1 / 1 / 3 / 2; z-index: 1; overflow-y: auto; background: var(--ink); }
+  #grid ol { display: grid; grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr)); gap: 1rem; margin: 0; padding: 1rem; list-style: none; }
+  #grid button { display: grid; gap: .3rem; width: 100%; padding: .3rem; text-align: center; }
+  #grid button:hover, #grid button[aria-current="true"] { background: var(--ink-light); }
+  #grid button[aria-current="true"] span { text-decoration: underline 3px; text-underline-offset: .3em; }
+  #grid img, #glimpse img { width: 100%; aspect-ratio: var(--ratio, 2 / 3); object-fit: contain; background: var(--ink-light); }
+  #glimpse { position: fixed; z-index: 2; width: 8rem; padding: .3rem; transform: translate(-50%, -100%); background: var(--ink); color: var(--on-ink); text-align: center; pointer-events: none; }
   #stage.zoomed { overflow: hidden; cursor: grab; touch-action: none; }
   #stage.dragging { cursor: grabbing; }
   /* Both versions lie on each other and stay painted, so switching shows no flash. */
@@ -200,12 +208,16 @@
   <div id="stage"></div>
   <div id="marker" aria-hidden="true"><p></p><p></p></div>
   <aside id="report" aria-label="Raport" hidden></aside>
+  <div id="grid" role="dialog" aria-label="Strony komiksu" hidden><ol></ol></div>
+  <div id="glimpse" aria-hidden="true" hidden><span></span></div>
   <div id="bar">
+    <input id="slider" type="range" min="1" value="1" aria-label="Strona">
     <div><button id="back">Komiksy</button><span id="title"></span></div>
     <div>
       <button id="previous" aria-label="Poprzednia strona" title="Strzałka w lewo">◀</button>
       <span id="position" aria-live="polite"></span>
       <button id="next" aria-label="Następna strona" title="Strzałka w prawo">▶</button>
+      <button id="grid-switch" aria-expanded="false" title="Klawisz G">Strony</button>
     </div>
     <div>
       <div id="modes" role="group" aria-label="Widok">
@@ -359,6 +371,8 @@
     $("marker").firstChild.textContent = comic.title;
     $("marker").lastChild.textContent = $("position").textContent;
     $("marker").style.setProperty("--ratio", drawn.get(index).style.getPropertyValue("--ratio"));
+    slider.max = comic.pages;
+    slider.value = all[index][0];
     $("previous").disabled = index === 0;
     $("next").disabled = index === all.length - 1;
     for (const button of $("modes").children) button.setAttribute("aria-pressed", button.dataset.mode === mode);
@@ -538,6 +552,64 @@
   stage.addEventListener("dragstart", (event) => event.preventDefault()); // the pictures would be dragged out
   stage.addEventListener("dblclick", (event) => (zoom.scale > 1 ? resetZoom() : zoomAt(2.5, event.clientX, event.clientY)));
   new ResizeObserver(() => comic && resetZoom()).observe(stage); // a new window size, or the report opened beside
+
+  // Small pictures of the pages, in the version being read; the browser keeps them like the pages.
+  const thumbUrl = (version, number) => "/thumb?" + new URLSearchParams({ path, lang: version, number, v: comic.stamps[version] });
+  const ratioOf = (number) => (comic.sizes[number - 1] || [2, 3]).join(" / ");
+
+  function openGrid() {
+    $("glimpse").hidden = true;
+    const shown = views()[current()];
+    const items = comic.sizes.map((_, index) => {
+      const number = index + 1;
+      const image = element("img", { alt: "", loading: "lazy", src: thumbUrl(language, number) });
+      image.style.setProperty("--ratio", ratioOf(number));
+      const button = element("button", { onclick: () => goTo(number) }, image, element("span", {}, String(number)));
+      button.setAttribute("aria-current", shown.includes(number));
+      return element("li", {}, button);
+    });
+    $("grid").firstChild.replaceChildren(...items);
+    $("grid").hidden = false;
+    $("grid-switch").setAttribute("aria-expanded", true);
+    const here = $("grid").querySelector('[aria-current="true"]');
+    here.scrollIntoView({ block: "center" });
+    here.focus({ preventScroll: true });
+  }
+  function closeGrid() {
+    $("grid").hidden = true;
+    $("grid-switch").setAttribute("aria-expanded", false);
+    $("grid-switch").focus();
+  }
+  function goTo(number) {
+    if (!$("grid").hidden) closeGrid();
+    marked = null;
+    page = number;
+    show();
+    stage.scrollTop = 0;
+  }
+
+  // The slider shows the page under the cursor; letting it go opens that page.
+  const slider = $("slider");
+  $("glimpse").prepend(element("img", { alt: "" })); // its picture is chosen under the cursor
+  function glimpse(number, x) {
+    const box = slider.getBoundingClientRect();
+    const image = $("glimpse").firstChild, url = thumbUrl(language, number);
+    if (image.getAttribute("src") !== url) image.src = url;
+    image.style.setProperty("--ratio", ratioOf(number));
+    $("glimpse").lastChild.textContent = String(number);
+    Object.assign($("glimpse").style, { left: `${Math.min(Math.max(x, box.left + 70), box.right - 70)}px`, top: `${box.top - 6}px` });
+    $("glimpse").hidden = false;
+  }
+  slider.addEventListener("pointermove", (event) => {
+    const box = slider.getBoundingClientRect();
+    const share = Math.min(Math.max((event.clientX - box.left) / box.width, 0), 1);
+    glimpse(Math.round(1 + share * (comic.pages - 1)), event.clientX);
+  });
+  slider.addEventListener("pointerleave", () => ($("glimpse").hidden = true));
+  slider.addEventListener("change", () => {
+    $("glimpse").hidden = true;
+    goTo(Number(slider.value));
+  });
 
   function setMode(next) {
     mode = next;
@@ -920,8 +992,15 @@
     marked = null;
     $("report").hidden = true;
     $("report-switch").setAttribute("aria-pressed", false);
+    $("grid").hidden = true;
+    $("glimpse").hidden = true;
     comic = opened;
     if (!comic) {
+      // The list drawn before is shown at once and brought up to date when the answer comes.
+      if ($("comics").childElementCount) {
+        $("reader").hidden = true;
+        $("list").hidden = false;
+      }
       try {
         await sending; // the list shows the page just left
         drawList(await get("/api/comics"));
@@ -958,6 +1037,7 @@
   $("back").onclick = () => (location.hash = "");
   $("previous").onclick = () => turn(-1);
   $("next").onclick = () => turn(1);
+  $("grid-switch").onclick = () => ($("grid").hidden ? openGrid() : closeGrid());
   $("switch").onclick = switchLanguage;
   $("fullscreen").onclick = toggleFullscreen;
   $("fullscreen").hidden = !document.fullscreenEnabled;
@@ -973,6 +1053,7 @@
       switchLanguage();
     },
     f: (event) => event.repeat || toggleFullscreen(),
+    g: (event) => event.repeat || openGrid(),
     ArrowLeft: () => sideways(-1),
     ArrowRight: () => sideways(1),
     ArrowUp: () => (zoom.scale > 1 ? moveZoom(0, 100) : stage.scrollBy(0, -100)),
@@ -988,6 +1069,11 @@
   addEventListener("keydown", (event) => {
     if (!comic && event.key === "Escape" && !$("folders").hidden) return closeFolders();
     const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
+    if (comic && !$("grid").hidden) {
+      if (key !== "Escape" && key !== "g") return; // Tab and Enter work on the pictures
+      event.preventDefault();
+      return closeGrid();
+    }
     if (!comic || event.ctrlKey || event.altKey || event.metaKey || !Object.hasOwn(KEYS, key)) return;
     event.preventDefault();
     KEYS[key](event);

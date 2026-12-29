@@ -490,25 +490,25 @@ Za ostatnią stroną czytnik proponuje następny zeszyt z tego samego folderu. P
 
 #### Automated
 
-- [x] 2.1 Wszystkie testy przechodzą: `uv run pytest`
-- [x] 2.2 Sprawdzanie typów przechodzi: `uv run mypy src`
+- [x] 2.1 Wszystkie testy przechodzą: `uv run pytest` — 50ba795
+- [x] 2.2 Sprawdzanie typów przechodzi: `uv run mypy src` — 50ba795
 
 #### Manual
 
-- [x] 2.3 Ctrl+kółko i gest szczypania na touchpadzie powiększają stronę w trzech widokach, a przeciąganie ją przesuwa; ramka z raportu zostaje na swoim dymku
-- [x] 2.4 Przytrzymanie spacji pokazuje oryginał, a puszczenie wraca do polskiej wersji; krótkie naciśnięcie przełącza jak wcześniej
+- [x] 2.3 Ctrl+kółko i gest szczypania na touchpadzie powiększają stronę w trzech widokach, a przeciąganie ją przesuwa; ramka z raportu zostaje na swoim dymku — 50ba795
+- [x] 2.4 Przytrzymanie spacji pokazuje oryginał, a puszczenie wraca do polskiej wersji; krótkie naciśnięcie przełącza jak wcześniej — 50ba795
 
 ### Phase 3: Miniatury, siatka stron i suwak
 
 #### Automated
 
-- [ ] 3.1 Wszystkie testy przechodzą: `uv run pytest`
-- [ ] 3.2 Sprawdzanie typów przechodzi: `uv run mypy src`
+- [x] 3.1 Wszystkie testy przechodzą: `uv run pytest`
+- [x] 3.2 Sprawdzanie typów przechodzi: `uv run mypy src`
 
 #### Manual
 
-- [ ] 3.3 Siatka stron prawdziwego komiksu (CBZ i RAR) otwiera się szybko, a drugie otwarcie jest natychmiastowe; miniatury pokazują wersję, która jest czytana
-- [ ] 3.4 Suwak pokazuje miniaturę strony pod kursorem i otwiera ją po puszczeniu; tłumaczenie uruchomione w tym czasie nie zwalnia wyraźnie
+- [x] 3.3 Siatka stron prawdziwego komiksu (CBZ i RAR) otwiera się szybko, a drugie otwarcie jest natychmiastowe; miniatury pokazują wersję, która jest czytana
+- [x] 3.4 Suwak pokazuje miniaturę strony pod kursorem i otwiera ją po puszczeniu; tłumaczenie uruchomione w tym czasie nie zwalnia wyraźnie
 
 ### Phase 4: Koniec komiksu i ściąga skrótów
 

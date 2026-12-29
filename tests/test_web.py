@@ -469,6 +469,19 @@ def test_a_page_with_the_version_of_its_file_may_be_kept(server: ReaderServer, f
     assert get_json(server, "/api/comic", path=str(comic))["stamps"]["en"] != stamp
 
 
+def test_small_pictures_of_pages_are_served(server: ReaderServer, folder: Path) -> None:
+    comic = make_cbz(folder / "a.cbz", {"1.png": png((640, 960)), "2.png": b"broken"})
+    stamp = get_json(server, "/api/comic", path=str(comic))["stamps"]["en"]
+    url = f"http://127.0.0.1:{server.server_port}/thumb?{urlencode({'path': str(comic), 'lang': 'en', 'number': 1, 'v': stamp})}"
+
+    with urlopen(url) as response:
+        assert (response.headers["Content-Type"], response.headers["Cache-Control"]) == ("image/webp", "private, max-age=31536000, immutable")
+        assert Image.open(BytesIO(response.read())).width == 320
+    status, _, body = get(server, "/thumb", path=str(comic), lang="en", number=2)
+    assert (status, json.loads(body)["error"]) == (404, "Strony 2 nie da się pokazać.")
+    assert get(server, "/thumb", path=str(comic), lang="pl", number=1)[0] == 404  # no Polish version
+
+
 def test_reading_progress_is_kept_on_the_server(server: ReaderServer, folder: Path) -> None:
     make_cbz(folder / "a.cbz", {f"{number}.png": png() for number in range(3)})
     comic = str(folder / "a.cbz")

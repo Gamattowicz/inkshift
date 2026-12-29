@@ -1,3 +1,4 @@
+import hashlib
 import os
 import subprocess
 from io import BytesIO
@@ -14,11 +15,13 @@ from inkshift.library import (
     LibraryError,
     PickerError,
     Progress,
+    cache_dir,
     count_findings,
     cover,
     list_comics,
     list_dirs,
     pick_folder,
+    thumbnail,
 )
 from test_cbz import fake_7z, make_archive, make_cbz, png
 
@@ -237,3 +240,27 @@ def test_cbr_is_listed_and_joined_with_its_polish_version(tmp_path: Path) -> Non
     found = {comic.title: sorted(comic.versions) for comic in list_comics([tmp_path])}
 
     assert found == {"a": ["en", "pl"], "B": ["en"], "c.TRANSL.POLiSH": ["pl"]}
+
+
+def test_pages_get_small_pictures_kept_on_the_disk(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    make_cbz(tmp_path / "a.cbz", {"1.png": png((640, 960)), "2.png": png((960, 640))})
+    make_cbz(tmp_path / "a-PL.cbz", {"1.png": png((640, 960)), "2.png": png((640, 960))})
+    [comic] = list_comics([tmp_path])
+
+    sizes = {language: Image.open(BytesIO(thumbnail(comic, language, 2) or b"")).size for language in ("en", "pl")}
+    assert sizes == {"en": (320, 213), "pl": (320, 480)}
+    with monkeypatch.context() as patch:
+        patch.setattr("inkshift.library.read_page", None)  # read from the disk
+        assert thumbnail(comic, "en", 2)
+    make_cbz(tmp_path / "a.cbz", {"1.png": png((640, 960)), "2.png": png((640, 960))})
+    assert Image.open(BytesIO(thumbnail(comic, "en", 2) or b"")).size == (320, 480)  # a changed file
+
+
+def test_cover_keeps_the_name_it_had(tmp_path: Path) -> None:
+    original = make_cbz(tmp_path / "a.cbz", {"1.png": png()})
+    [comic] = list_comics([tmp_path])
+    stat = original.stat()
+
+    assert cover(comic) == thumbnail(comic, "en", 1)
+    key = hashlib.sha256(f"{comic.id}\0{stat.st_mtime_ns}\0{stat.st_size}".encode()).hexdigest()
+    assert (cache_dir() / "covers" / f"{key}.webp").is_file()  # covers made before thumbnails are still used

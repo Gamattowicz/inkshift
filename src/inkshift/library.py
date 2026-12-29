@@ -147,12 +147,17 @@ class Comic:
     subfolder: str  # the directory of the files, relative to the folder; "" for the folder itself
 
 
-def _visible_comic(folder: Path, path: Path) -> bool:
-    return (
-        path.suffix.lower() in {".cbz", ".cbr"}  # the format is told by the content, see cbz._zip_of
-        and not any(part.startswith(".") for part in path.relative_to(folder).parts)
-        and path.is_file()
-    )
+def _comic_name(name: str) -> bool:
+    return not name.startswith(".") and name.lower().endswith((".cbz", ".cbr"))  # the format is told by the content
+
+
+def _comic_files(folder: Path) -> list[Path]:
+    """Find the comics in the folder and below; the walk tells files from directories without asking for each one."""
+    files: list[Path] = []
+    for directory, subdirectories, names in folder.walk():  # an unreadable directory is skipped
+        subdirectories[:] = [name for name in subdirectories if not name.startswith(".")]  # hidden, e.g. .venv
+        files += [directory / name for name in names if _comic_name(name)]
+    return files
 
 
 def _join(folder: Path, files: Iterable[Path]) -> list[Comic]:
@@ -189,7 +194,7 @@ def list_comics(folders: Iterable[Path]) -> list[Comic]:
     comics: list[Comic] = []
     for folder in folders:
         try:
-            comics += _join(folder, [path for path in folder.rglob("*") if _visible_comic(folder, path)])
+            comics += _join(folder, _comic_files(folder))
         except OSError:
             pass  # a disconnected drive, for example; the list says the folder is unavailable
     return comics
@@ -199,7 +204,8 @@ def list_directory(folder: Path, subfolder: str) -> list[Comic]:
     """Find the comics in one directory of the folder, without those below it."""
     directory = folder / subfolder
     try:
-        return _join(folder, [path for path in directory.iterdir() if _visible_comic(folder, path)])
+        with os.scandir(directory) as entries:
+            return _join(folder, [Path(entry.path) for entry in entries if entry.is_file() and _comic_name(entry.name)])
     except OSError:
         return []
 
@@ -208,17 +214,24 @@ _covering = Semaphore(2)  # decoding a 4-6 MB page is heavy; the list asks for d
 
 
 def cover(comic: Comic) -> bytes | None:
-    """Return the first page, 320 px wide, as WebP, kept on the disk; None when the page cannot be read.
+    """Return the first page of the original, or of the Polish version without one; see thumbnail."""
+    return thumbnail(comic, "en" if "en" in comic.versions else "pl", 1, keep=False)  # not kept: it would push out the comic being read
+
+
+def thumbnail(comic: Comic, language: str, number: int, keep: bool = True) -> bytes | None:
+    """Return a page, 320 px wide, as WebP, kept on the disk; None when the page cannot be read.
 
     ArchiveError means that the comic cannot be opened at all.
     """
-    path = comic.versions.get("en") or comic.versions["pl"]
+    path = comic.versions[language]
     try:
         stat = path.stat()
     except OSError:
         return None
-    # A changed file gets a new cover.
-    key = hashlib.sha256(f"{comic.id}\0{stat.st_mtime_ns}\0{stat.st_size}".encode()).hexdigest()
+    # A changed file gets a new picture. A cover keeps the key it had before there were other pages.
+    cover = number == 1 and path == (comic.versions.get("en") or comic.versions["pl"])
+    name = comic.id if cover else f"{comic.id}\0{language}\0{number}"
+    key = hashlib.sha256(f"{name}\0{stat.st_mtime_ns}\0{stat.st_size}".encode()).hexdigest()
     file = cache_dir() / "covers" / f"{key}.webp"
     try:
         return file.read_bytes()
@@ -230,7 +243,7 @@ def cover(comic: Comic) -> bytes | None:
         except OSError:
             pass
         try:
-            with Image.open(BytesIO(read_page(path, 1, keep=False)[1])) as image:
+            with Image.open(BytesIO(read_page(path, number, keep=keep)[1])) as image:
                 image.thumbnail((COVER_WIDTH, COVER_WIDTH * 10))  # also tells the JPEG decoder to decode it smaller
                 buffer = BytesIO()
                 image.convert("RGB").save(buffer, "WEBP", quality=80)
@@ -248,11 +261,13 @@ def cover(comic: Comic) -> bytes | None:
 def count_findings(comic: Comic) -> int | None:
     """Count all findings in the report of the newest Polish version; None when it has no report."""
     path = comic.versions.get("pl")
+    if path is None or not POLISH_NAME.fullmatch(path.stem):
+        return None  # only the files of inkshift have a report; a stat per Polish edition is slow on Windows drives
     try:
-        stat = path.stat() if path else None
+        stat = path.stat()
     except OSError:
         return None
-    return _count_findings(path, stat.st_mtime_ns, stat.st_size) if path and stat else None
+    return _count_findings(path, stat.st_mtime_ns, stat.st_size)
 
 
 @cache  # by file, date and size: opening every archive at each visit to the list is slow on Windows drives

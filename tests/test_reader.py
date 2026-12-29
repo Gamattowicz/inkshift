@@ -154,3 +154,31 @@ def test_space_held_only_peeks_at_the_original(page: Page, folder: Path) -> None
     page.wait_for_timeout(400)
     page.keyboard.up(" ")
     expect(language).to_have_attribute("data-lang", "pl")  # held: back to Polish
+
+
+def test_grid_and_slider_jump_to_a_page(page: Page, folder: Path) -> None:
+    comic = make_cbz(folder / "a.cbz", {f"{number}.png": png((200, 300)) for number in range(1, 8)})
+    open_comic(page, comic)
+
+    page.keyboard.press("g")
+    pictures = page.locator("#grid img")
+    expect(pictures).to_have_count(7)
+    page.locator("#grid button", has_text="5").click()
+    expect(page.locator("#grid")).to_be_hidden()
+    expect(page.locator("#position")).to_have_text("4–5 / 7")
+    page.keyboard.press("g")
+    expect(page.locator('#grid [aria-current="true"]')).to_have_count(2)  # both pages on the screen
+    page.keyboard.press("Escape")
+    expect(page.locator("#grid")).to_be_hidden()
+
+    slider = page.locator("#slider")
+    expect(slider).to_have_value("4")  # follows the pages
+    slider.focus()
+    page.keyboard.press("ArrowRight")
+    expect(page.locator("#position")).to_have_text("6–7 / 7")  # a view at a time, as anywhere else in the reader
+    expect(slider).to_have_value("6")
+    box = slider.bounding_box()
+    assert box
+    page.mouse.move(box["x"] + 2, box["y"] + box["height"] / 2)
+    expect(page.locator("#glimpse")).to_be_visible()
+    expect(page.locator("#glimpse span")).to_have_text("1")
