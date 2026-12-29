@@ -38,8 +38,9 @@ Komenda wypisuje adres czytnika. Ctrl+C kończy pracę. Czytnik jest dostępny t
 
 - Foldery z komiksami ustawia się w czytniku przyciskiem „Foldery”. „Dodaj folder” pozwala przejść po dysku albo wkleić ścieżkę (pod WSL otwiera okno wyboru folderu Windows), a „Usuń z listy” tylko zapomina folder: pliki zostają na dysku. `inkshift gui <folder>` też dopisuje folder do listy.
 - Każdy folder jest na liście osobną grupą, razem z podfolderami. Lista pokazuje pliki `.cbz` i `.cbr`. Pierwsze otwarcie komiksu RAR albo 7z trwa ok. sekundy, bo 7-Zip go rozpakowuje; dwa ostatnio otwarte zostają rozpakowane w pamięci czytnika. Plik, którego nie da się otworzyć (np. PDF, albo RAR bez zainstalowanego 7-Zip), ma komunikat na okładce.
-- Przy każdym komiksie jest okładka, postęp czytania i liczba uwag z raportu. Kliknięcie znaczka, np. „3 uwagi”, otwiera komiks z raportem. „Czytasz teraz” pokazuje do 6 ostatnio otwartych komiksów, nieprzeczytanych do końca.
-- Pole szukania filtruje listę po tytule i nazwie folderu, bez względu na wielkość liter i polskie znaki: „zolw” znajduje „Żółw”. Esc czyści pole.
+- Przy każdym komiksie jest okładka, postęp czytania (np. „6/12”, a ✓ przy przeczytanym) i liczba uwag z raportu. W lewym górnym rogu okładki są znaczki dostępnych wersji: żółty „PL” i biały „EN”. Przycisk „Przetłumacz” pojawia się na dole okładki pod kursorem albo z fokusem klawiatury (na ekranie dotykowym zawsze). Kliknięcie znaczka, np. „3 uwagi”, otwiera komiks z raportem. „Czytasz teraz” pokazuje do 6 ostatnio otwartych komiksów, nieprzeczytanych do końca.
+- Pole szukania filtruje listę po tytule i nazwie folderu, bez względu na wielkość liter i polskie znaki: „zolw” znajduje „Żółw”. Esc czyści pole. Przełączniki „Po polsku” i „Nieprzeczytane” obok zawężają listę razem z szukaniem; po odświeżeniu są wyłączone.
+- Kliknięcie nazwy folderu albo podfolderu zwija go i rozwija. Zwinięte zostają po odświeżeniu, a szukanie i filtry pokazują także to, co jest w nich.
 - Komiks otwiera się na ostatnio czytanej stronie. Postęp jest zapisany na serwerze, więc przetrwa restart i otwarcie w innej przeglądarce.
 
 Czytnik zapisuje w katalogu użytkownika (zmienne `XDG_CONFIG_HOME`, `XDG_DATA_HOME` i `XDG_CACHE_HOME` zmieniają te miejsca):

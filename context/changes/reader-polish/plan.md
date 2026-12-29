@@ -622,25 +622,25 @@ Lista wygląda jak półka z komiksami. Na pierwszy rzut oka widać, co jest po 
 
 #### Automated
 
-- [x] 3.1 Wszystkie testy przechodzą: `uv run pytest`
-- [x] 3.2 Sprawdzanie typów przechodzi: `uv run mypy src`
+- [x] 3.1 Wszystkie testy przechodzą: `uv run pytest` — c9392f5
+- [x] 3.2 Sprawdzanie typów przechodzi: `uv run mypy src` — c9392f5
 
 #### Manual
 
-- [x] 3.3 Prawdziwe tłumaczenie: pasek nad listą pokazuje stronę i szacowany czas, a wpisanie szukania go nie chowa; „Przerwij” pyta przed przerwaniem
-- [x] 3.4 Podczas czytania innego komiksu pasek czytnika pokazuje postęp, a po końcu pojawia się dymek „Gotowe” z linkiem
-- [x] 3.5 Nieudane tłumaczenie (np. przy zatrzymanej Ollamie) pokazuje błąd w ramce narratora z „Spróbuj ponownie”
-- [x] 3.6 Karta końca przed zeszytem bez polskiej wersji mówi „Tylko po angielsku” i pozwala go przetłumaczyć; plik PDF/uszkodzony nie ma aktywnego „Przetłumacz”
+- [x] 3.3 Prawdziwe tłumaczenie: pasek nad listą pokazuje stronę i szacowany czas, a wpisanie szukania go nie chowa; „Przerwij” pyta przed przerwaniem — c9392f5
+- [x] 3.4 Podczas czytania innego komiksu pasek czytnika pokazuje postęp, a po końcu pojawia się dymek „Gotowe” z linkiem — c9392f5
+- [x] 3.5 Nieudane tłumaczenie (np. przy zatrzymanej Ollamie) pokazuje błąd w ramce narratora z „Spróbuj ponownie” — c9392f5
+- [x] 3.6 Karta końca przed zeszytem bez polskiej wersji mówi „Tylko po angielsku” i pozwala go przetłumaczyć; plik PDF/uszkodzony nie ma aktywnego „Przetłumacz” — c9392f5
 
 ### Phase 4: Czytelniejsza lista
 
 #### Automated
 
-- [ ] 4.1 Wszystkie testy przechodzą: `uv run pytest`
-- [ ] 4.2 Sprawdzanie typów przechodzi: `uv run mypy src`
+- [x] 4.1 Wszystkie testy przechodzą: `uv run pytest`
+- [x] 4.2 Sprawdzanie typów przechodzi: `uv run mypy src`
 
 #### Manual
 
-- [ ] 4.3 Na prawdziwej kolekcji od razu widać, które komiksy mają polską wersję; lista nie ma ściany przycisków, a „Przetłumacz” pojawia się pod myszą i przy Tab
-- [ ] 4.4 Zwinięte foldery zostają zwinięte po odświeżeniu; filtry „Po polsku” i „Nieprzeczytane” działają razem z szukaniem
-- [ ] 4.5 Postęp czytania ma liczby, a wiersz pod tytułem przylega do okładki w każdej szerokości okna, także na telefonie (390 px)
+- [x] 4.3 Na prawdziwej kolekcji od razu widać, które komiksy mają polską wersję; lista nie ma ściany przycisków, a „Przetłumacz” pojawia się pod myszą i przy Tab
+- [x] 4.4 Zwinięte foldery zostają zwinięte po odświeżeniu; filtry „Po polsku” i „Nieprzeczytane” działają razem z szukaniem
+- [x] 4.5 Postęp czytania ma liczby, a wiersz pod tytułem przylega do okładki w każdej szerokości okna, także na telefonie (390 px)

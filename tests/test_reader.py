@@ -430,6 +430,67 @@ def test_the_next_issue_can_be_translated_from_the_end(page: Page, folder: Path)
 def test_a_file_that_cannot_be_opened_is_not_offered_for_translation(page: Page, folder: Path) -> None:
     (folder / "x.cbz").write_bytes(b"%PDF-1.7 not a comic")
     page.goto("/")
-    button = page.get_by_role("button", name="Przetłumacz: x")
+    button = page.locator(".tile .action")
     expect(button).to_have_attribute("aria-disabled", "true")
     expect(button).to_have_attribute("title", re.compile("PDF"))
+    expect(button).to_be_hidden()  # the notice on the cover says it instead
+
+
+def test_the_list_shows_the_polish_version_and_the_progress(page: Page, folder: Path, server: ReaderServer) -> None:
+    for name in ("a.cbz", "a-PL.cbz", "b.cbz", "c-PL.cbz"):
+        make_cbz(folder / name, {f"{number}.png": png() for number in range(12)})
+    server.scan()
+    server.progress.save(str(folder / "b.cbz"), 6, 12, False)
+    page.goto("/")
+    tile = lambda title: page.locator(f'#comics .part:not(:first-child) .tile[data-search^="{title} "]')
+    expect(tile("a").locator(".lang")).to_have_text(["PL", "EN"])
+    expect(tile("c").locator(".lang")).to_have_text(["PL"])
+    expect(tile("b").locator(".lang")).to_have_text(["EN"])
+    expect(tile("b").locator(".count")).to_have_text("6/12")
+    expect(tile("b").get_by_role("link")).to_contain_text("Tylko po angielsku")  # said in words to a screen reader
+
+    button = tile("b").get_by_role("button", name="Przetłumacz: b")
+    expect(button).to_be_hidden()
+    tile("b").hover()
+    expect(button).to_be_visible()
+    page.mouse.move(0, 0)
+    expect(button).to_be_hidden()
+    tile("b").get_by_role("link").focus()
+    page.keyboard.press("Tab")
+    expect(button).to_be_focused()
+
+
+def test_folders_fold_and_the_list_is_filtered(page: Page, folder: Path, server: ReaderServer) -> None:
+    (folder / "seria").mkdir()
+    for name in ("a.cbz", "a-PL.cbz", "b.cbz", "seria/c.cbz", "seria/d-PL.cbz"):
+        make_cbz(folder / name, {"1.png": png(), "2.png": png()})
+    server.scan()
+    server.progress.save(str(folder / "b.cbz"), 2, 2, True)
+    page.goto("/")
+    names = page.locator(".tile:visible .name")
+    expect(names).to_have_text(["a", "b", "c", "d"])
+
+    page.get_by_role("button", name="seria", exact=True).click()
+    expect(page.get_by_role("button", name="seria", exact=True)).to_have_attribute("aria-expanded", "false")
+    expect(names).to_have_text(["a", "b"])
+    page.reload()
+    expect(names).to_have_text(["a", "b"])  # kept
+    page.locator("#search").fill("d")
+    expect(names).to_have_text(["d"])  # a search shows what is folded
+    page.locator("#search").fill("")
+    expect(names).to_have_text(["a", "b"])
+
+    page.get_by_role("button", name="seria", exact=True).click()
+    page.get_by_role("button", name="Po polsku").click()
+    expect(names).to_have_text(["a", "d"])
+    page.get_by_role("button", name="Nieprzeczytane").click()
+    expect(names).to_have_text(["a", "d"])
+    page.get_by_role("button", name="Po polsku").click()
+    expect(names).to_have_text(["a", "c", "d"])  # not b, read to the end
+    page.locator("#search").fill("b")
+    expect(page.locator("#no-results")).to_have_text("Żaden komiks ani folder nie pasuje do „b” przy filtrach: nieprzeczytane.")
+    page.locator("#search").fill("")
+    page.get_by_role("button", name="Nieprzeczytane").click()
+    page.get_by_role("button", name="komiksy", exact=True).click()  # the whole folder
+    expect(page.get_by_role("button", name="komiksy", exact=True)).to_have_attribute("aria-expanded", "false")
+    expect(names).to_have_count(0)

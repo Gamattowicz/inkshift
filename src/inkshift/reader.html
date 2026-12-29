@@ -30,7 +30,7 @@
   /* A shelf of comics: fewer columns in a narrower window. */
   .shelf { display: grid; grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr)); gap: 2rem 1.5rem; margin-top: 1rem; }
   @media (max-width: 30rem) { .shelf { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem 1rem; } }
-  .tile { position: relative; display: flex; flex-direction: column; gap: .6rem; min-width: 0; }
+  .tile { position: relative; display: flex; flex-direction: column; gap: .6rem; min-width: 0; container-type: inline-size; }
   .tile > a { display: flex; flex-direction: column; gap: .45rem; color: inherit; text-decoration: none; border-radius: 4px; }
   /* The place is kept before the cover loads; without one the title is shown on the background. */
   .cover { position: relative; display: grid; place-items: center; aspect-ratio: 2 / 3; padding: .75rem; overflow: hidden; border-radius: 3px; background: var(--ink-light); color: var(--on-ink); text-align: center; overflow-wrap: anywhere; box-shadow: 0 .3rem 0 color-mix(in srgb, var(--ink) 20%, transparent); transition: translate .15s ease-out; }
@@ -42,17 +42,36 @@
   .badge { position: absolute; top: .5rem; right: .5rem; padding: .05rem .6rem; border: 2px solid var(--ink); border-radius: 1rem; background: var(--paper); color: var(--ink); font-size: .85rem; text-decoration: none; transition: translate .15s ease-out; }
   .badge:hover { background: var(--caption); }
   .tile:has(> a[href]:hover) .badge { translate: 0 -.25rem; }
+  /* The versions are the first thing to see on a cover: yellow PL can be told from afar. */
+  .langs { position: absolute; top: .5rem; left: .5rem; z-index: 1; display: flex; gap: .3rem; }
+  .lang { padding: .1rem .45rem; border: 2px solid var(--ink); border-radius: 3px; background: var(--paper); color: var(--ink); font-size: 1rem; font-weight: 800; letter-spacing: .05em; line-height: 1.2; box-shadow: 0 2px 0 var(--ink); }
+  .lang.pl { background: var(--caption); }
+  /* Translating is at hand on the bottom of the cover, not a wall of buttons under it. */
+  .tile > .action { position: absolute; left: .5rem; right: .5rem; top: calc(150cqw - .5rem); translate: 0 -100%; visibility: hidden; padding-inline: .5rem; font-size: .9rem; }
+  .tile:hover > .action, .tile:focus-within > .action { visibility: visible; }
+  @media (hover: none) { .tile > .action { visibility: visible; } }
+  .tile > .action.again { background: color-mix(in srgb, var(--paper) 80%, transparent); border-width: 1px; font-size: .85rem; }
+  .tile:has(.notice) > .action { display: none; } /* the notice on the cover says why */
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  /* Folded groups; a search or a filter shows what is in them, without changing what is kept. */
+  .fold { padding: 0; font-weight: inherit; text-align: left; }
+  .fold::before { content: "▾" / ""; display: inline-block; width: 1.2em; font-size: .7em; vertical-align: .1em; }
+  .fold[aria-expanded="false"]::before { content: "▸" / ""; }
+  .fold:hover { text-decoration: underline; }
+  #comics:not(.filtering) .folded > :not(h2, h3) { display: none; }
+  #tools .action[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
   #tools { display: flex; flex-wrap: wrap; gap: .75rem; }
   #search { flex: 0 1 24rem; min-width: 0; font: inherit; color: inherit; padding: .25rem .6rem; border: 2px solid var(--ink); border-radius: 4px; background: var(--paper); }
   #no-results { margin: 2rem 0; }
   /* A narrator's box on a file that cannot be opened. */
   .notice { position: absolute; inset: auto .5rem .5rem; padding: .35rem .5rem; border: 2px solid var(--ink); border-radius: 2px; background: var(--caption); color: var(--ink); font-size: .85rem; line-height: 1.25; text-align: left; }
   .tile > a[href]:hover .name { text-decoration: underline; }
-  .name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; min-height: 2.5em; font-size: 1.05rem; line-height: 1.25; overflow-wrap: anywhere; }
-  .tile .action { padding-inline: .5rem; font-size: .9rem; }
+  .name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; font-size: 1.05rem; line-height: 1.25; overflow-wrap: anywhere; }
   .meta { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .5rem .75rem; min-height: 1.4rem; font-size: .9rem; }
-  /* The reading progress has a slot of its own, so the flags stay in one place. */
-  .meta .mark { position: relative; display: flex; align-items: center; width: 4.5rem; }
+  .meta:empty { display: none; }
+  .meta .mark { position: relative; display: flex; align-items: center; gap: .5rem; }
+  .meta .progress { width: 3.5rem; }
+  .count { font-variant-numeric: tabular-nums; }
   /* The tooltip of the bar and the tick, under the mouse or the keyboard focus on the row. */
   .mark:has(.progress:hover, .read:hover)::after, a:focus-visible .mark[data-tip]::after {
     content: attr(data-tip); position: absolute; z-index: 1; left: 0; bottom: calc(100% + .55rem);
@@ -70,8 +89,6 @@
   .read { width: 1.4rem; height: 1.4rem; color: var(--ink); animation: pop .4s cubic-bezier(.3, 1.6, .5, 1); }
   @keyframes pop { from { transform: scale(.3); opacity: 0; } }
   @media (prefers-reduced-motion: reduce) { .meta .progress span, .read, .mark::before, .mark::after { animation: none !important; } }
-  .flags { display: flex; gap: .4rem; }
-  .flags svg { width: 1.6rem; height: 1rem; box-shadow: 0 0 0 1px var(--ink); border-radius: 1px; }
   .action { background: var(--paper); border: 2px solid var(--ink); padding: .25rem .9rem; }
   .action:enabled:not([aria-disabled="true"]):hover { background: var(--caption); }
   /* The translation has its own place above the list, so neither the search nor a long scroll hides it. */
@@ -211,15 +228,6 @@
 <!-- Flags drawn here: Windows shows no flag emoji. -->
 <svg width="0" height="0" style="position: absolute" aria-hidden="true">
   <symbol id="icon-read" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="currentColor"/><path d="M7 12.5l3.2 3.2L17 9" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
-  <symbol id="flag-pl" viewBox="0 0 16 10"><rect width="16" height="10" fill="#fff"/><rect y="5" width="16" height="5" fill="#dc143c"/></symbol>
-  <symbol id="flag-en" viewBox="0 0 60 30" preserveAspectRatio="xMidYMid slice">
-    <clipPath id="flag-en-clip"><path d="M30 15h30v15zv15H0zH0V0zV0h30z"/></clipPath>
-    <rect width="60" height="30" fill="#012169"/>
-    <path d="M0 0l60 30m0-30L0 30" stroke="#fff" stroke-width="6"/>
-    <path d="M0 0l60 30m0-30L0 30" clip-path="url(#flag-en-clip)" stroke="#c8102e" stroke-width="4"/>
-    <path d="M30 0v30M0 15h60" stroke="#fff" stroke-width="10"/>
-    <path d="M30 0v30M0 15h60" stroke="#c8102e" stroke-width="6"/>
-  </symbol>
 </svg>
 
 <main id="list" hidden>
@@ -228,6 +236,8 @@
   <div id="tools">
     <button id="folders-switch" class="action" aria-expanded="false" aria-controls="folders">Foldery</button>
     <input id="search" type="search" placeholder="Szukaj po tytule albo folderze" aria-label="Szukaj komiksów" autocomplete="off" spellcheck="false" hidden>
+    <button id="only-pl" class="action filter" aria-pressed="false" hidden>Po polsku</button>
+    <button id="unread" class="action filter" aria-pressed="false" hidden>Nieprzeczytane</button>
   </div>
   <section id="folders" aria-labelledby="folders-title" hidden>
     <h2 id="folders-title">Foldery biblioteki</h2>
@@ -962,12 +972,6 @@
   }
 
   // One flag per version of the comic; the words are for the tooltip and screen readers.
-  function flags(versions, label) {
-    const box = element("span", { className: "flags", title: label, role: "img", ariaLabel: label });
-    box.append(...versions.map((version) => symbol(`flag-${version}`)));
-    return box;
-  }
-
   // A bar for a comic being read, a tick for one read to the end; the words are in the tooltip.
   function progressMark(progress) {
     const mark = element("span", { className: "mark" });
@@ -983,7 +987,7 @@
       Object.assign(bar, { ariaValueMin: "1", ariaValueMax: String(progress.pages), ariaValueNow: String(progress.page), ariaValueText: text });
       bar.style.setProperty("--value", progress.page / progress.pages);
       bar.append(element("span"));
-      mark.append(bar);
+      mark.append(bar, element("span", { className: "count", ariaHidden: "true" }, `${progress.page}/${progress.pages}`));
     }
     return mark;
   }
@@ -1006,23 +1010,27 @@
   function drawItem(item, withButton) {
     const both = item.versions.length === 2;
     const state = both ? "Po polsku i oryginał" : item.versions[0] === "pl" ? "Tylko po polsku" : "Tylko po angielsku";
-    const meta = element("span", { className: "meta" }, progressMark(item.progress), flags(item.versions, state));
+    const mark = progressMark(item.progress);
+    const meta = element("span", { className: "meta" }, ...(mark.childElementCount ? [mark] : []));
     const cover = element("span", { className: "cover" }, element("span", { ariaHidden: "true" }, item.title));
+    cover.append(element("span", { className: "langs", ariaHidden: "true" }, ...item.versions.map((version) => element("span", { className: `lang ${version}` }, version.toUpperCase()))));
     const image = element("img", { alt: "", loading: "lazy", decoding: "async", onerror: () => unreadable(image, item.path) });
     image.src = "/cover?" + new URLSearchParams({ path: item.path });
     cover.append(image);
     const name = element("span", { className: "name", title: item.title }, item.title);
-    const link = element("a", { href: "#" + encodeURIComponent(item.path) }, cover, name, meta);
+    const link = element("a", { href: "#" + encodeURIComponent(item.path) }, cover, name, element("span", { className: "sr" }, state), meta);
     const button =
       withButton &&
       item.versions.includes("en") &&
-      element("button", { className: "action", onclick: () => translate(item) }, both ? "Przetłumacz ponownie" : "Przetłumacz");
+      element("button", { className: both ? "action again" : "action", onclick: () => translate(item) }, both ? "Przetłumacz ponownie" : "Przetłumacz");
     if (button) button.ariaLabel = `${button.textContent}: ${item.title}`;
     const badge = item.findings > 0 && element("a", { className: "badge", href: `#${encodeURIComponent(item.path)}&raport` }, findingsText(item.findings));
     if (badge) badge.ariaLabel = `Raport: ${findingsText(item.findings)}, ${item.title}`;
     const row = element("li", { className: "tile" }, link, ...(badge ? [badge] : []), ...(button ? [button] : []));
     row.dataset.search = normalize(`${item.title} ${item.folderName} ${item.subfolder}`);
     row.dataset.path = item.path;
+    if (item.versions.includes("pl")) row.dataset.pl = "";
+    if (item.progress?.finished) row.dataset.finished = "";
     if (withButton) rows.set(item.path, { row, button });
     return row;
   }
@@ -1037,12 +1045,44 @@
 
   function filterList() {
     const typed = $("search").value, words = normalize(typed).split(" ").filter(Boolean);
-    for (const tile of $("comics").querySelectorAll(".tile")) tile.hidden = !words.every((word) => tile.dataset.search.includes(word));
+    const polish = $("only-pl").ariaPressed === "true", unread = $("unread").ariaPressed === "true";
+    const filtering = words.length > 0 || polish || unread;
+    for (const tile of $("comics").querySelectorAll(".tile"))
+      tile.hidden = !(
+        words.every((word) => tile.dataset.search.includes(word)) &&
+        (!polish || "pl" in tile.dataset) &&
+        (!unread || !("finished" in tile.dataset))
+      );
     // Groups and subfolders without a match disappear, the "Czytasz teraz" shelf too.
-    for (const part of $("comics").querySelectorAll(".part")) part.hidden = words.length > 0 && !part.querySelector(".tile:not([hidden])");
-    const none = words.length > 0 && !$("comics").querySelector(".tile:not([hidden])");
+    for (const part of $("comics").querySelectorAll(".part")) part.hidden = filtering && !part.querySelector(".tile:not([hidden])");
+    $("comics").classList.toggle("filtering", filtering);
+    const none = filtering && !$("comics").querySelector(".tile:not([hidden])");
+    const filters = [...(polish ? ["po polsku"] : []), ...(unread ? ["nieprzeczytane"] : [])];
     $("no-results").hidden = !none;
-    $("no-results").textContent = none ? `Żaden komiks ani folder nie pasuje do „${typed.trim()}”.` : "";
+    $("no-results").textContent = !none
+      ? ""
+      : (words.length ? `Żaden komiks ani folder nie pasuje do „${typed.trim()}”` : "Żaden komiks nie pasuje") +
+        (filters.length ? ` przy filtrach: ${filters.join(", ")}.` : ".");
+  }
+
+  // Folded groups are kept in a cookie of their own, as short hashes of the folder and the subfolder.
+  const hash = (text) => {
+    let value = 0x811c9dc5;
+    for (const char of text) value = Math.imul(value ^ char.codePointAt(0), 0x01000193) >>> 0;
+    return value.toString(16).padStart(8, "0");
+  };
+  const folds = new Set((document.cookie.match(/(?:^|; )inkshift-folds=([^;]*)/)?.[1] || "").split(".").filter(Boolean));
+  function foldable(heading, part, key, label) {
+    const button = element("button", { className: "fold", ariaExpanded: String(!folds.has(key)) }, label);
+    part.classList.toggle("folded", folds.has(key));
+    button.onclick = () => {
+      folds.has(key) ? folds.delete(key) : folds.add(key);
+      button.ariaExpanded = String(!folds.has(key));
+      part.classList.toggle("folded", folds.has(key));
+      document.cookie = `inkshift-folds=${[...folds].join(".")}; path=/; max-age=31536000; SameSite=Strict`;
+    };
+    heading.append(button);
+    return heading;
   }
 
   function drawList({ folders, picker: canPick }) {
@@ -1065,7 +1105,8 @@
         element("button", { className: "action", onclick: () => openFolders(true) }, "Dodaj folder z komiksami"),
       );
     for (const folder of folders) {
-      const group = part("section", element("h2", { title: folder.path }, folder.name));
+      const group = part("section");
+      group.append(foldable(element("h2", { title: folder.path }), group, hash(folder.path + "\0"), folder.name));
       parts.push(group);
       if (!folder.available) {
         group.append(element("p", {}, `Folder jest niedostępny, może dysk jest odłączony: ${folder.path}`));
@@ -1080,11 +1121,14 @@
       for (const [subfolder, items] of subfolders) {
         if (!items.length) continue;
         const shelf = element("ul", { className: "shelf" }, ...items.map((item) => drawItem(item, true)));
-        group.append(part("div", ...(subfolder ? [element("h3", {}, subfolder)] : []), shelf));
+        const piece = part("div");
+        if (subfolder) piece.append(foldable(element("h3"), piece, hash(folder.path + "\0" + subfolder), subfolder));
+        piece.append(shelf);
+        group.append(piece);
       }
     }
     $("comics").replaceChildren(...parts);
-    $("search").hidden = !folders.length;
+    $("search").hidden = $("only-pl").hidden = $("unread").hidden = !folders.length;
     filterList();
   }
 
@@ -1177,6 +1221,11 @@
   }
 
   $("search").oninput = filterList;
+  for (const button of [$("only-pl"), $("unread")])
+    button.onclick = () => {
+      button.ariaPressed = String(button.ariaPressed !== "true");
+      filterList();
+    };
   $("search").onkeydown = (event) => {
     if (event.key !== "Escape" || !$("search").value) return;
     event.preventDefault();
