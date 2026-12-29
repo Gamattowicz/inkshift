@@ -31,6 +31,16 @@ from inkshift.translate import TranslatorError
 
 PORT = 8765  # fixed: the browser remembers the last page per address, and the port is part of it
 MAX_BODY = 64 * 1024  # bytes; a request holds one path
+KEPT = "private, max-age=31536000, immutable"  # for an address with the version of the file in it
+
+
+def stamp(path: Path) -> str:
+    """Name the version of a file; a changed file gets a new one, so the browser may keep what it got under the old."""
+    try:
+        stat = path.stat()
+    except OSError:
+        return ""
+    return f"{stat.st_mtime_ns}-{stat.st_size}"
 
 
 def page_views(sizes: Sequence[tuple[int, int] | None]) -> list[list[int]]:
@@ -75,6 +85,7 @@ def describe(comic: Comic) -> dict[str, Any]:
         "sizes": shown,
         "views": page_views(shown),
         "versions": list(sizes),
+        "stamps": {language: stamp(comic.versions[language]) for language in sizes},
         "problem": problem,
         "report": find_report(comic) is not None,
     }
@@ -299,7 +310,8 @@ class _Handler(BaseHTTPRequestHandler):
             if language not in comic.versions:
                 raise CbzError(f"Nie ma tej wersji komiksu: {language}")
             suffix, data = read_page(comic.versions[language], number)
-            self._send(200, guess_type("page" + suffix)[0] or "application/octet-stream", data)
+            kept = KEPT if query.get("v") else "no-store"
+            self._send(200, guess_type("page" + suffix)[0] or "application/octet-stream", data, kept)
         else:
             self._send_error(404, "Nie ma takiej strony.")
 
@@ -375,11 +387,11 @@ class _Handler(BaseHTTPRequestHandler):
     def _send_json(self, status: int, content: object) -> None:
         self._send(status, "application/json; charset=utf-8", json.dumps(content).encode())
 
-    def _send(self, status: int, content_type: str, body: bytes) -> None:
+    def _send(self, status: int, content_type: str, body: bytes, cache: str = "no-store") -> None:
         self.send_response(status)
         self.send_header("Content-Type", content_type)
         self.send_header("Content-Length", str(len(body)))
-        self.send_header("Cache-Control", "no-store")
+        self.send_header("Cache-Control", cache)
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("Cross-Origin-Resource-Policy", "same-origin")
         # The page may load nothing from the internet.

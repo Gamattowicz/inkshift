@@ -86,7 +86,9 @@ def test_both_versions_of_a_page_are_served_unchanged(server: ReaderServer, fold
     [comic] = group.pop("comics")
     assert group == {"path": str(folder), "name": "komiksy", "available": True}
     assert comic == {"path": str(folder / "ą & b.cbz"), "title": "ą & b", "versions": ["pl", "en"], "subfolder": "", "progress": None, "findings": None}
-    assert get_json(server, "/api/comic", path=comic["path"]) == {
+    described = get_json(server, "/api/comic", path=comic["path"])
+    assert described.pop("stamps").keys() == {"pl", "en"}
+    assert described == {
         "title": "ą & b",
         "pages": 3,
         "sizes": [[64, 64]] * 3,
@@ -450,6 +452,21 @@ def test_rar_is_read_and_has_a_cover(server: ReaderServer, folder: Path, fake_7z
     assert get(server, "/page", path=str(comic), lang="en", number=2) == (200, "image/png", pages[1])
     assert get(server, "/cover", path=str(comic))[:2] == (200, "image/webp")
     assert fake_7z == [comic]  # the cover found it unpacked for reading
+
+
+def test_a_page_with_the_version_of_its_file_may_be_kept(server: ReaderServer, folder: Path) -> None:
+    comic = make_cbz(folder / "a.cbz", {"1.png": png()})
+    stamp = get_json(server, "/api/comic", path=str(comic))["stamps"]["en"]
+
+    def cache(**query: object) -> str:
+        url = f"http://127.0.0.1:{server.server_port}/page?{urlencode({'path': str(comic), 'lang': 'en', 'number': 1} | query)}"
+        with urlopen(url) as response:
+            return str(response.headers["Cache-Control"])
+
+    assert cache(v=stamp) == "private, max-age=31536000, immutable"
+    assert cache() == "no-store"  # an old address may show another file
+    make_cbz(comic, {"1.png": png(), "2.png": png()})
+    assert get_json(server, "/api/comic", path=str(comic))["stamps"]["en"] != stamp
 
 
 def test_reading_progress_is_kept_on_the_server(server: ReaderServer, folder: Path) -> None:
