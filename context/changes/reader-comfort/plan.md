@@ -502,22 +502,22 @@ Za ostatnią stroną czytnik proponuje następny zeszyt z tego samego folderu. P
 
 #### Automated
 
-- [x] 3.1 Wszystkie testy przechodzą: `uv run pytest`
-- [x] 3.2 Sprawdzanie typów przechodzi: `uv run mypy src`
+- [x] 3.1 Wszystkie testy przechodzą: `uv run pytest` — 0282a85
+- [x] 3.2 Sprawdzanie typów przechodzi: `uv run mypy src` — 0282a85
 
 #### Manual
 
-- [x] 3.3 Siatka stron prawdziwego komiksu (CBZ i RAR) otwiera się szybko, a drugie otwarcie jest natychmiastowe; miniatury pokazują wersję, która jest czytana
-- [x] 3.4 Suwak pokazuje miniaturę strony pod kursorem i otwiera ją po puszczeniu; tłumaczenie uruchomione w tym czasie nie zwalnia wyraźnie
+- [x] 3.3 Siatka stron prawdziwego komiksu (CBZ i RAR) otwiera się szybko, a drugie otwarcie jest natychmiastowe; miniatury pokazują wersję, która jest czytana — 0282a85
+- [x] 3.4 Suwak pokazuje miniaturę strony pod kursorem i otwiera ją po puszczeniu; tłumaczenie uruchomione w tym czasie nie zwalnia wyraźnie — 0282a85
 
 ### Phase 4: Koniec komiksu i ściąga skrótów
 
 #### Automated
 
-- [ ] 4.1 Wszystkie testy przechodzą: `uv run pytest`
-- [ ] 4.2 Sprawdzanie typów przechodzi: `uv run mypy src`
+- [x] 4.1 Wszystkie testy przechodzą: `uv run pytest`
+- [x] 4.2 Sprawdzanie typów przechodzi: `uv run mypy src`
 
 #### Manual
 
-- [ ] 4.3 Na końcu zeszytu z serii (np. Dark Avengers 03) karta pokazuje okładkę następnego (04), a „Czytaj dalej” go otwiera; na ostatnim zeszycie folderu karta mówi, że to ostatni
-- [ ] 4.4 `?` pokazuje ściągę, której skróty zgadzają się z tym, jak czytnik działa
+- [x] 4.3 Na końcu zeszytu z serii (np. Dark Avengers 03) karta pokazuje okładkę następnego (04), a „Czytaj dalej” go otwiera; na ostatnim zeszycie folderu karta mówi, że to ostatni
+- [x] 4.4 `?` pokazuje ściągę, której skróty zgadzają się z tym, jak czytnik działa

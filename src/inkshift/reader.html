@@ -104,6 +104,20 @@
   #stage[data-mode="width"] .page { width: 100%; height: auto; }
   #slider { grid-column: 1 / -1; width: 100%; margin: 0; accent-color: var(--caption); cursor: pointer; }
   #grid { grid-area: 1 / 1 / 3 / 2; z-index: 1; overflow-y: auto; background: var(--ink); }
+  #end { grid-area: 1 / 1 / 3 / 2; z-index: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1rem; padding: 1rem; background: var(--ink); text-align: center; }
+  #end img { width: 12rem; aspect-ratio: 2 / 3; object-fit: contain; background: var(--ink-light); }
+  #end h2 { margin: 0; max-width: 30rem; font-size: 1.3rem; overflow-wrap: anywhere; }
+  #end div { display: flex; gap: .75rem; }
+  #end button { padding: .4rem 1.1rem; border: 2px solid var(--on-ink); border-radius: 1rem; }
+  #end button:first-child:not(:only-child) { color: var(--ink); background: var(--paper); border-color: var(--paper); }
+  #keys { max-width: 34rem; padding: 1.25rem 1.5rem; color: var(--ink); background: var(--paper); border: 0; border-radius: 6px; }
+  #keys::backdrop { background: rgb(0 0 0 / .5); }
+  #keys h2 { margin: 0 0 .75rem; font-size: 1.3rem; }
+  #keys dl { display: grid; grid-template-columns: auto 1fr; gap: .4rem 1rem; margin: 0 0 1rem; }
+  #keys dt { font-weight: bold; white-space: nowrap; }
+  #keys dd { margin: 0; }
+  #keys form { text-align: right; }
+  #keys form button { border: 2px solid var(--ink); }
   #grid ol { display: grid; grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr)); gap: 1rem; margin: 0; padding: 1rem; list-style: none; }
   #grid button { display: grid; gap: .3rem; width: 100%; padding: .3rem; text-align: center; }
   #grid button:hover, #grid button[aria-current="true"] { background: var(--ink-light); }
@@ -209,6 +223,24 @@
   <div id="marker" aria-hidden="true"><p></p><p></p></div>
   <aside id="report" aria-label="Raport" hidden></aside>
   <div id="grid" role="dialog" aria-label="Strony komiksu" hidden><ol></ol></div>
+  <section id="end" aria-label="Koniec zeszytu" hidden></section>
+  <dialog id="keys" aria-labelledby="keys-title">
+    <h2 id="keys-title">Skróty</h2>
+    <dl>
+      <dt>← →, kółko</dt><dd>poprzednia i następna strona</dd>
+      <dt>↑ ↓, PageUp, PageDown</dt><dd>przewijanie w „Szerokości okna”, przesuwanie powiększonej strony</dd>
+      <dt>Spacja</dt><dd>przełącza polską wersję i oryginał; przytrzymana tylko pokazuje drugą wersję</dd>
+      <dt>Ctrl + kółko, + −</dt><dd>powiększa i pomniejsza stronę</dd>
+      <dt>0, dwuklik</dt><dd>wraca do zwykłej wielkości; dwuklik też powiększa</dd>
+      <dt>Przeciąganie</dt><dd>przesuwa powiększoną stronę</dd>
+      <dt>G</dt><dd>siatka wszystkich stron</dd>
+      <dt>F</dt><dd>pełny ekran</dd>
+      <dt>Enter, →</dt><dd>na końcu zeszytu: następny zeszyt</dd>
+      <dt>Esc</dt><dd>zamyka siatkę, tę ściągę i kartę końca zeszytu</dd>
+      <dt>?</dt><dd>ta ściąga</dd>
+    </dl>
+    <form method="dialog"><button>Zamknij</button></form>
+  </dialog>
   <div id="glimpse" aria-hidden="true" hidden><span></span></div>
   <div id="bar">
     <input id="slider" type="range" min="1" value="1" aria-label="Strona">
@@ -227,6 +259,7 @@
       </div>
       <button id="report-switch" aria-pressed="false">Raport</button>
       <button id="fullscreen" aria-pressed="false" title="Klawisz F">Pełny ekran</button>
+      <button id="keys-switch" aria-label="Skróty" title="Skróty (?)">?</button>
       <button id="switch"></button>
     </div>
   </div>
@@ -366,6 +399,8 @@
     for (const [number, view] of drawn) view.classList.toggle("current", number === index);
     resetZoom();
 
+    ended = false;
+    $("end").hidden = true;
     stage.dataset.mode = mode;
     $("position").textContent = `${all[index].join("–")} / ${comic.pages}`;
     $("marker").firstChild.textContent = comic.title;
@@ -374,7 +409,7 @@
     slider.max = comic.pages;
     slider.value = all[index][0];
     $("previous").disabled = index === 0;
-    $("next").disabled = index === all.length - 1;
+    $("next").disabled = false; // past the last page is the end of the issue
     for (const button of $("modes").children) button.setAttribute("aria-pressed", button.dataset.mode === mode);
     drawFrame();
     save();
@@ -441,9 +476,36 @@
     $("report-switch").setAttribute("aria-pressed", true);
   }
 
+  // After the last page comes a card with the next issue; it opens only on purpose, never by spinning the wheel.
+  let ended = false;
+  function showEnd() {
+    ended = true;
+    resetZoom();
+    const next = comic.next;
+    const back = element("button", { onclick: () => (location.hash = "") }, "Wróć do listy");
+    const content = next
+      ? [
+          element("p", {}, "Następny zeszyt"),
+          element("img", { alt: "", src: "/cover?" + new URLSearchParams({ path: next.path }), onerror: (event) => event.target.remove() }),
+          element("h2", {}, next.title),
+          element("div", {}, element("button", { onclick: openNext }, "Czytaj dalej"), back),
+        ]
+      : [element("p", {}, "To ostatni zeszyt w tym folderze."), element("div", {}, back)];
+    $("end").replaceChildren(...content);
+    $("end").hidden = false;
+    $("position").textContent = "Koniec";
+    $("marker").lastChild.textContent = "Koniec";
+    $("next").disabled = true;
+    $("end").querySelector("button").focus();
+  }
+  function openNext() {
+    if (comic.next) location.hash = "#" + encodeURIComponent(comic.next.path);
+  }
+
   function turn(step) {
+    if (ended) return step < 0 && show(); // back to the last page
     const pages = views()[current() + step];
-    if (!pages) return;
+    if (!pages) return step > 0 && showEnd();
     marked = null;
     page = pages[0];
     show();
@@ -994,6 +1056,9 @@
     $("report-switch").setAttribute("aria-pressed", false);
     $("grid").hidden = true;
     $("glimpse").hidden = true;
+    $("end").hidden = true;
+    ended = false;
+    if ($("keys").open) $("keys").close();
     comic = opened;
     if (!comic) {
       // The list drawn before is shown at once and brought up to date when the answer comes.
@@ -1038,6 +1103,7 @@
   $("previous").onclick = () => turn(-1);
   $("next").onclick = () => turn(1);
   $("grid-switch").onclick = () => ($("grid").hidden ? openGrid() : closeGrid());
+  $("keys-switch").onclick = () => $("keys").showModal();
   $("switch").onclick = switchLanguage;
   $("fullscreen").onclick = toggleFullscreen;
   $("fullscreen").hidden = !document.fullscreenEnabled;
@@ -1054,6 +1120,7 @@
     },
     f: (event) => event.repeat || toggleFullscreen(),
     g: (event) => event.repeat || openGrid(),
+    "?": () => $("keys").showModal(),
     ArrowLeft: () => sideways(-1),
     ArrowRight: () => sideways(1),
     ArrowUp: () => (zoom.scale > 1 ? moveZoom(0, 100) : stage.scrollBy(0, -100)),
@@ -1069,6 +1136,20 @@
   addEventListener("keydown", (event) => {
     if (!comic && event.key === "Escape" && !$("folders").hidden) return closeFolders();
     const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
+    if (comic && $("keys").open) {
+      if (key !== "?") return; // Esc closes it by itself
+      event.preventDefault();
+      return $("keys").close();
+    }
+    if (comic && ended) {
+      if (event.repeat || event.ctrlKey || event.altKey || event.metaKey) return; // a held arrow must not fall into the next issue
+      if (key === "ArrowRight") openNext();
+      else if (key === "ArrowLeft") show();
+      else if (key === "Escape") location.hash = "";
+      else if (key === "?") $("keys").showModal();
+      else return; // Enter and Tab work on the buttons
+      return event.preventDefault();
+    }
     if (comic && !$("grid").hidden) {
       if (key !== "Escape" && key !== "g") return; // Tab and Enter work on the pictures
       event.preventDefault();

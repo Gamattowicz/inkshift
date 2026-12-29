@@ -97,6 +97,7 @@ def test_both_versions_of_a_page_are_served_unchanged(server: ReaderServer, fold
         "problem": "",
         "report": False,
         "page": 1,
+        "next": None,
     }
     for language, pages in (("en", english), ("pl", polish)):
         for number, data in enumerate(pages, start=1):
@@ -480,6 +481,20 @@ def test_small_pictures_of_pages_are_served(server: ReaderServer, folder: Path) 
     status, _, body = get(server, "/thumb", path=str(comic), lang="en", number=2)
     assert (status, json.loads(body)["error"]) == (404, "Strony 2 nie da się pokazać.")
     assert get(server, "/thumb", path=str(comic), lang="pl", number=1)[0] == 404  # no Polish version
+
+
+def test_next_issue_is_the_next_comic_of_the_directory(server: ReaderServer, folder: Path) -> None:
+    (folder / "inne").mkdir()
+    for name in ("Seria 10.cbz", "Seria 2.cbz", "Seria 3-PL.cbz", "inne/Seria 11.cbz"):
+        make_cbz(folder / name, {"1.png": png()})
+
+    def following(name: str) -> object:
+        return get_json(server, "/api/comic", path=str(folder / name))["next"]
+
+    assert following("Seria 2.cbz") == {"path": str(folder / "Seria 3-PL.cbz"), "title": "Seria 3"}  # 2 before 10
+    assert following("Seria 3-PL.cbz") == {"path": str(folder / "Seria 10.cbz"), "title": "Seria 10"}
+    assert following("Seria 10.cbz") is None  # not the one in another directory
+    assert following("inne/Seria 11.cbz") is None
 
 
 def test_reading_progress_is_kept_on_the_server(server: ReaderServer, folder: Path) -> None:

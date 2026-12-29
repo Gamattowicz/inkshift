@@ -275,7 +275,11 @@ class _Handler(BaseHTTPRequestHandler):
             # A translation may have been added since the list was shown.
             comic = self.server.refresh(self._comic(query["path"]))
             saved = self.server.progress.get(comic.id)
-            self._send_json(200, describe(comic) | {"page": saved["page"] if saved else 1})
+            # The next issue is the next comic of the same directory, in the order of the list.
+            here = [other for other in self.server.comics.values() if (other.folder, other.subfolder) == (comic.folder, comic.subfolder)]
+            after = here[here.index(comic) + 1] if here.index(comic) + 1 < len(here) else None
+            following = {"path": after.id, "title": after.title} if after else None
+            self._send_json(200, describe(comic) | {"page": saved["page"] if saved else 1, "next": following})
         elif url.path == "/api/dirs":
             try:
                 folder, parent, names = list_dirs(Path(query.get("path") or Path.home()))

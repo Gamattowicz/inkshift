@@ -182,3 +182,46 @@ def test_grid_and_slider_jump_to_a_page(page: Page, folder: Path) -> None:
     page.mouse.move(box["x"] + 2, box["y"] + box["height"] / 2)
     expect(page.locator("#glimpse")).to_be_visible()
     expect(page.locator("#glimpse span")).to_have_text("1")
+
+
+def test_end_of_an_issue_offers_the_next(page: Page, folder: Path) -> None:
+    make_cbz(folder / "Seria 1.cbz", {"1.png": png(), "2.png": png()})
+    make_cbz(folder / "Seria 2.cbz", {"1.png": png()})
+    open_comic(page, folder / "Seria 1.cbz")
+
+    page.keyboard.press("ArrowRight")
+    expect(page.locator("#position")).to_have_text("2 / 2")
+    page.keyboard.press("ArrowRight")
+    card = page.locator("#end")
+    expect(card).to_contain_text("Seria 2")
+    expect(page.locator("#position")).to_have_text("Koniec")
+    page.mouse.wheel(0, 500)
+    page.wait_for_timeout(300)
+    expect(card).to_be_visible()  # spinning the wheel does not open the next issue
+    page.keyboard.press("ArrowLeft")
+    expect(card).to_be_hidden()
+    page.keyboard.press("ArrowRight")
+    expect(page.get_by_role("button", name="Czytaj dalej")).to_be_focused()
+    page.keyboard.press("Enter")
+    expect(page.locator("#title")).to_have_text("Seria 2")
+
+    page.keyboard.press("ArrowRight")
+    expect(card).to_contain_text("To ostatni zeszyt w tym folderze.")
+    expect(card.get_by_role("button")).to_have_text(["Wróć do listy"])
+    page.keyboard.press("Escape")
+    expect(page.locator("#list")).to_be_visible()
+
+
+def test_shortcuts_are_listed_under_question_mark(page: Page, folder: Path) -> None:
+    open_comic(page, make_cbz(folder / "a.cbz", {"1.png": png()}))
+
+    page.keyboard.press("?")
+    sheet = page.locator("#keys")
+    expect(sheet).to_be_visible()
+    expect(sheet).to_contain_text("Spacja")
+    page.keyboard.press("Escape")
+    expect(sheet).to_be_hidden()
+    page.locator("#keys-switch").click()
+    expect(sheet).to_be_visible()
+    page.keyboard.press("?")
+    expect(sheet).to_be_hidden()
