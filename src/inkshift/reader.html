@@ -91,19 +91,30 @@
   #paste input { flex: 1 1 16rem; font: inherit; color: inherit; padding: .25rem .5rem; border: 2px solid var(--ink); border-radius: 4px; }
   #error, #folders-error { background: var(--caption); border: 2px solid var(--ink); padding: .6rem .9rem; margin: 0 0 1.5rem; }
 
-  #reader { --panel: 0px; height: 100vh; display: grid; grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr) var(--panel); background: var(--ink); color: var(--on-ink); }
+  #reader { --panel: 0px; height: 100vh; display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) var(--panel); background: var(--ink); color: var(--on-ink); }
   #reader :focus-visible { outline-color: var(--caption); }
   #reader:has(#report:not([hidden])) { --panel: min(22rem, 45vw); }
   #problem { grid-column: 1 / -1; margin: 0; padding: .3rem .9rem; background: var(--caption); color: var(--ink); }
-  #stage { grid-row: 2; position: relative; container-type: size; overflow: hidden; }
+  #stage { grid-area: 2 / 1; position: relative; container-type: size; overflow: hidden; }
   .view { display: none; }
   .view.current { display: flex; justify-content: center; align-items: center; min-height: 100%; transform-origin: 0 0; }
   /* --ratio is the width of the whole view divided by its height, so the pages fit before they load. */
   .page { position: relative; overflow: clip; flex: none; height: min(100cqh, 100cqw / var(--ratio)); background: var(--ink-light); }
   #stage[data-mode="width"] { overflow-y: auto; }
   #stage[data-mode="width"] .page { width: 100%; height: auto; }
-  #slider { grid-column: 1 / -1; width: 100%; margin: 0; accent-color: var(--caption); cursor: pointer; }
+  /* A thin, quiet track that turns yellow only when it is used. --share is the part read so far. */
+  #slider { --on: color-mix(in srgb, var(--on-ink) 55%, transparent); --off: color-mix(in srgb, var(--on-ink) 18%, transparent); grid-column: 1 / -1; width: 100%; height: 1rem; margin: 0; appearance: none; background: none; cursor: pointer; }
+  #slider:hover, #slider:focus-visible { --on: var(--caption); }
+  #slider::-webkit-slider-runnable-track { height: 3px; border-radius: 99px; background: linear-gradient(to right, var(--on) var(--share, 0%), var(--off) 0); }
+  #slider::-webkit-slider-thumb { appearance: none; width: .8rem; height: .8rem; margin-top: calc(1.5px - .4rem); border-radius: 50%; background: var(--on); }
+  #slider::-moz-range-track { height: 3px; border-radius: 99px; background: var(--off); }
+  #slider::-moz-range-progress { height: 3px; border-radius: 99px; background: var(--on); }
+  #slider::-moz-range-thumb { width: .8rem; height: .8rem; border: 0; border-radius: 50%; background: var(--on); }
   #grid { grid-area: 1 / 1 / 3 / 2; z-index: 1; overflow-y: auto; background: var(--ink); }
+  #grid header { position: sticky; top: 0; z-index: 1; display: flex; justify-content: space-between; align-items: center; padding: .5rem 1rem; background: var(--ink); }
+  #grid h2 { margin: 0; font-size: 1.2rem; }
+  #grid header button { padding: .1rem .55rem; font-size: 2rem; line-height: 1; }
+  #grid header button:hover { background: var(--ink-light); }
   #end { grid-area: 1 / 1 / 3 / 2; z-index: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1rem; padding: 1rem; background: var(--ink); text-align: center; }
   #end img { width: 12rem; aspect-ratio: 2 / 3; object-fit: contain; background: var(--ink-light); }
   #end h2 { margin: 0; max-width: 30rem; font-size: 1.3rem; overflow-wrap: anywhere; }
@@ -118,14 +129,18 @@
   #keys dd { margin: 0; }
   #keys form { text-align: right; }
   #keys form button { border: 2px solid var(--ink); }
-  #grid ol { display: grid; grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr)); gap: 1rem; margin: 0; padding: 1rem; list-style: none; }
-  #grid button { display: grid; gap: .3rem; width: 100%; padding: .3rem; text-align: center; }
-  #grid button:hover, #grid button[aria-current="true"] { background: var(--ink-light); }
-  #grid button[aria-current="true"] span { text-decoration: underline 3px; text-underline-offset: .3em; }
+  #grid ol { display: grid; grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr)); gap: 1rem; margin: 0; padding: 0 1rem 5rem; list-style: none; }
+  #grid ol button { display: grid; gap: .3rem; width: 100%; padding: .3rem; text-align: center; }
+  #grid ol button:hover, #grid ol button[aria-current="true"] { background: var(--ink-light); }
+  #grid ol button[aria-current="true"] span { text-decoration: underline 3px; text-underline-offset: .3em; }
   #grid img, #glimpse img { width: 100%; aspect-ratio: var(--ratio, 2 / 3); object-fit: contain; background: var(--ink-light); }
   #glimpse { position: fixed; z-index: 2; width: 8rem; padding: .3rem; transform: translate(-50%, -100%); background: var(--ink); color: var(--on-ink); text-align: center; pointer-events: none; }
   #stage.zoomed { overflow: hidden; cursor: grab; touch-action: none; }
   #stage.dragging { cursor: grabbing; }
+  /* The zoom level, while the page is zoomed. */
+  #zoom-level { grid-area: 2 / 1; z-index: 1; align-self: start; justify-self: end; margin: .75rem; padding: .2rem .7rem; border-radius: 4px; background: var(--ink); font-variant-numeric: tabular-nums; pointer-events: none; }
+  /* Said once, after the first switch. */
+  #hint { grid-area: 2 / 1 / 3 / -1; z-index: 2; align-self: end; justify-self: end; margin: 0 .75rem 4.5rem; padding: .35rem .8rem; border: 2px solid var(--ink); border-radius: 2px; background: var(--caption); color: var(--ink); pointer-events: none; }
   /* Both versions lie on each other and stay painted, so switching shows no flash. */
   .version { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; will-change: opacity; }
   #stage[data-lang="pl"] .en, #stage[data-lang="en"] .pl { opacity: 0; }
@@ -143,26 +158,31 @@
   #report li button[aria-current="true"] { background: var(--caption); }
   #report small { display: block; font-size: .85rem; }
 
-  #bar { grid-area: 3 / 1 / auto / -1; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 1rem; padding: .35rem .75rem; }
+  /* The bar lies over the bottom of the pages and goes away when the mouse rests, in a window and on a full screen alike. */
+  #bar { grid-area: 2 / 1 / 3 / -1; z-index: 2; align-self: end; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 0 1rem; padding: .2rem .75rem .35rem; background: var(--ink); transition: opacity .2s ease-out; }
+  #reader.idle:not(:has(#bar:hover, #bar :focus-visible, #grid:not([hidden]), #end:not([hidden]), #keys[open])) #bar { opacity: 0; }
+  #reader.idle #stage:not(.zoomed) { cursor: none; }
+  @media (prefers-reduced-motion: reduce) { #bar { transition: none; } }
   #bar > div { display: flex; align-items: center; gap: .5rem; min-width: 0; }
   #bar > div:last-child { justify-content: flex-end; }
   #bar button:enabled:hover { background: var(--ink-light); }
   #title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   #position { min-width: 6.5rem; text-align: center; font-variant-numeric: tabular-nums; }
-  #modes { display: flex; flex: none; }
-  #modes button, #fullscreen, #report-switch { flex: none; white-space: nowrap; }
-  #bar button[aria-pressed="true"] { text-decoration: underline 3px; text-underline-offset: .3em; }
-  /* The switch is a speech bubble in Polish and a narrator's box for the original. */
-  #bar #switch { position: relative; flex: none; min-width: 10.5rem; padding: .3rem 1rem; color: var(--ink); background: var(--paper); border-radius: 1rem; opacity: 1; }
-  #bar #switch::before { content: ""; position: absolute; left: 1.4rem; top: -.6rem; width: 1.1rem; height: .7rem; background: inherit; clip-path: polygon(0 0, 100% 100%, 25% 100%); }
-  #bar #switch[data-lang="en"] { background: var(--caption); border-radius: 2px; }
-  #bar #switch[data-lang="en"]::before { content: none; }
-  /* On a full screen the pages take the whole height; the bar returns under the mouse or the keyboard focus. */
-  :fullscreen #bar { position: fixed; z-index: 1; inset: auto 0 0; background: var(--ink); opacity: 0; }
-  :fullscreen #bar:hover, :fullscreen #bar:has(:focus-visible) { opacity: 1; }
-  /* The marker is as wide as the empty margin beside the pages; without a margin only the page number is left. */
-  #marker { display: none; }
-  :fullscreen #marker { display: block; position: fixed; left: 0; bottom: 3.5rem; width: max(6.5rem, (100vw - var(--panel) - 100vh * var(--ratio)) / 2); container-type: inline-size; pointer-events: none; }
+  #mode, #fullscreen, #report-switch { flex: none; white-space: nowrap; }
+  #bar button[aria-pressed="true"], #bar button[aria-expanded="true"] { text-decoration: underline 3px; text-underline-offset: .3em; }
+  /* Both versions side by side: Polish is a speech bubble, the original a narrator's box; the one on the screen is filled. */
+  #switch { display: flex; flex: none; gap: .5rem; }
+  #bar #switch button { position: relative; padding: .2rem .9rem; border: 2px solid color-mix(in srgb, var(--on-ink) 45%, transparent); text-decoration: none; }
+  #switch [data-lang="pl"] { border-radius: 1rem; }
+  #switch [data-lang="en"] { border-radius: 2px; }
+  #bar #switch button[aria-pressed="true"] { color: var(--ink); background: var(--paper); border-color: var(--paper); }
+  #bar #switch [data-lang="en"][aria-pressed="true"] { background: var(--caption); border-color: var(--caption); }
+  #bar #switch [data-lang="en"]:enabled:hover:not([aria-pressed="true"]) { background: var(--ink-light); }
+  #switch [data-lang="pl"][aria-pressed="true"]::before { content: ""; position: absolute; left: 1.2rem; top: -.6rem; width: 1rem; height: .65rem; background: inherit; clip-path: polygon(0 0, 100% 100%, 25% 100%); }
+  #only { flex: none; padding: .3rem .4rem; color: color-mix(in srgb, var(--on-ink) 60%, transparent); }
+  /* With the bar gone, the title and the page are in the corner, as wide as the empty margin beside the pages; without a margin only the page number is left. */
+  #marker { display: none; position: fixed; left: 0; bottom: 0; width: max(6.5rem, (100vw - var(--panel) - 100vh * var(--ratio)) / 2); container-type: inline-size; pointer-events: none; }
+  #reader.idle:not(:has(#bar:hover, #bar :focus-visible, #grid:not([hidden]), #end:not([hidden]), #keys[open])) #marker { display: block; }
   #stage[data-mode="width"] + #marker { width: 6.5rem !important; }
   #marker p { margin: 0; padding: .2rem .9rem; max-width: 18rem; background: var(--ink); overflow-wrap: anywhere; }
   #marker p:last-child { font-size: 1.4rem; }
@@ -222,7 +242,12 @@
   <div id="stage"></div>
   <div id="marker" aria-hidden="true"><p></p><p></p></div>
   <aside id="report" aria-label="Raport" hidden></aside>
-  <div id="grid" role="dialog" aria-label="Strony komiksu" hidden><ol></ol></div>
+  <div id="grid" role="dialog" aria-modal="true" aria-labelledby="grid-title" hidden>
+    <header><h2 id="grid-title">Strony</h2><button id="grid-close" aria-label="Zamknij siatkę" title="Esc">×</button></header>
+    <ol></ol>
+  </div>
+  <p id="zoom-level" hidden></p>
+  <p id="hint" role="status" hidden>Przytrzymaj spację, żeby tylko zerknąć na drugą wersję</p>
   <section id="end" aria-label="Koniec zeszytu" hidden></section>
   <dialog id="keys" aria-labelledby="keys-title">
     <h2 id="keys-title">Skróty</h2>
@@ -233,6 +258,7 @@
       <dt>Ctrl + kółko, + −</dt><dd>powiększa i pomniejsza stronę</dd>
       <dt>0, dwuklik</dt><dd>wraca do zwykłej wielkości; dwuklik też powiększa</dd>
       <dt>Przeciąganie</dt><dd>przesuwa powiększoną stronę</dd>
+      <dt>V</dt><dd>następny widok: dwie strony, jedna strona, szerokość okna</dd>
       <dt>G</dt><dd>siatka wszystkich stron</dd>
       <dt>F</dt><dd>pełny ekran</dd>
       <dt>Enter, →</dt><dd>na końcu zeszytu: następny zeszyt</dd>
@@ -252,15 +278,15 @@
       <button id="grid-switch" aria-expanded="false" title="Klawisz G">Strony</button>
     </div>
     <div>
-      <div id="modes" role="group" aria-label="Widok">
-        <button data-mode="two">Dwie strony</button>
-        <button data-mode="one">Jedna strona</button>
-        <button data-mode="width">Szerokość okna</button>
-      </div>
+      <button id="mode" title="Klawisz V: następny widok"></button>
       <button id="report-switch" aria-pressed="false">Raport</button>
       <button id="fullscreen" aria-pressed="false" title="Klawisz F">Pełny ekran</button>
       <button id="keys-switch" aria-label="Skróty" title="Skróty (?)">?</button>
-      <button id="switch"></button>
+      <div id="switch" role="group" aria-label="Wersja" title="Spacja przełącza; przytrzymana tylko pokazuje drugą wersję">
+        <button data-lang="pl">Po polsku</button>
+        <button data-lang="en">Oryginał</button>
+      </div>
+      <span id="only" hidden></span>
     </div>
   </div>
 </main>
@@ -269,18 +295,20 @@
   "use strict";
   const $ = (id) => document.getElementById(id);
   const LANGUAGES = { pl: "Po polsku", en: "Oryginał" };
+  const MODES = { two: "Dwie strony", one: "Jedna strona", width: "Szerokość okna" };
   const stage = $("stage");
 
-  // The view in a cookie, not localStorage: editors forward the server under a changing port, and cookies ignore ports.
-  function loadMode() {
+  // The view, and whether the peek was explained, in a cookie, not localStorage: editors forward the server under a changing port, and cookies ignore ports.
+  function loadSettings() {
     try {
-      return JSON.parse(decodeURIComponent(document.cookie.match(/(?:^|; )inkshift=([^;]*)/)[1])).mode;
+      return JSON.parse(decodeURIComponent(document.cookie.match(/(?:^|; )inkshift=([^;]*)/)[1])) || {};
     } catch {
-      return undefined;
+      return {};
     }
   }
+  let hinted = !!loadSettings().hinted;
   function save() {
-    document.cookie = `inkshift=${encodeURIComponent(JSON.stringify({ mode }))}; path=/; max-age=31536000; SameSite=Strict`;
+    document.cookie = `inkshift=${encodeURIComponent(JSON.stringify({ mode, hinted }))}; path=/; max-age=31536000; SameSite=Strict`;
     const all = views();
     sendProgress({ path, page, pages: comic.pages, finished: current() === all.length - 1 });
   }
@@ -370,11 +398,13 @@
         const image = new Image();
         image.className = `version ${version}`;
         image.alt = `Strona ${number}, ${LANGUAGES[version].toLowerCase()}`;
+        image.ariaHidden = String(version !== language); // a screen reader hears only the version on the screen
         image.decoding = "sync";
         image.onload = () => image.decode().catch(() => {});
         image.onerror = () => {
           const message = document.createElement("p");
           message.className = image.className;
+          message.ariaHidden = image.ariaHidden;
           message.textContent = `Strony ${number} nie da się pokazać w tej wersji.`;
           image.replaceWith(message);
         };
@@ -408,9 +438,10 @@
     $("marker").style.setProperty("--ratio", drawn.get(index).style.getPropertyValue("--ratio"));
     slider.max = comic.pages;
     slider.value = all[index][0];
+    slider.style.setProperty("--share", `${comic.pages > 1 ? ((all[index][0] - 1) / (comic.pages - 1)) * 100 : 100}%`);
     $("previous").disabled = index === 0;
     $("next").disabled = false; // past the last page is the end of the issue
-    for (const button of $("modes").children) button.setAttribute("aria-pressed", button.dataset.mode === mode);
+    $("mode").textContent = `Widok: ${MODES[mode].toLowerCase()}`;
     drawFrame();
     save();
     preload();
@@ -551,6 +582,8 @@
     for (const other of drawn.values()) if (other !== view) other.style.transform = "";
     if (view) view.style.transform = zoom.scale > 1 ? `translate(${zoom.x}px, ${zoom.y}px) scale(${zoom.scale})` : "";
     stage.classList.toggle("zoomed", zoom.scale > 1);
+    $("zoom-level").hidden = zoom.scale === 1;
+    $("zoom-level").textContent = `${Math.round(zoom.scale * 100)}% · 0 przywraca`;
   }
   function resetZoom() {
     zoom = { scale: 1, x: 0, y: 0 };
@@ -619,7 +652,10 @@
   const thumbUrl = (version, number) => "/thumb?" + new URLSearchParams({ path, lang: version, number, v: comic.stamps[version] });
   const ratioOf = (number) => (comic.sizes[number - 1] || [2, 3]).join(" / ");
 
+  // The focus goes back to the bar only when the grid was opened from it; after the G key the bar may go away.
+  let gridFrom = null;
   function openGrid() {
+    gridFrom = $("bar").contains(document.activeElement) ? document.activeElement : null;
     $("glimpse").hidden = true;
     const shown = views()[current()];
     const items = comic.sizes.map((_, index) => {
@@ -630,7 +666,8 @@
       button.setAttribute("aria-current", shown.includes(number));
       return element("li", {}, button);
     });
-    $("grid").firstChild.replaceChildren(...items);
+    $("grid-title").textContent = `Strony · ${comic.pages}`;
+    $("grid").querySelector("ol").replaceChildren(...items);
     $("grid").hidden = false;
     $("grid-switch").setAttribute("aria-expanded", true);
     const here = $("grid").querySelector('[aria-current="true"]');
@@ -640,7 +677,8 @@
   function closeGrid() {
     $("grid").hidden = true;
     $("grid-switch").setAttribute("aria-expanded", false);
-    $("grid-switch").focus();
+    if (gridFrom) gridFrom.focus();
+    else document.activeElement?.blur();
   }
   function goTo(number) {
     if (!$("grid").hidden) closeGrid();
@@ -673,6 +711,10 @@
     goTo(Number(slider.value));
   });
 
+  function nextMode() {
+    const order = Object.keys(MODES);
+    setMode(order[(order.indexOf(mode) + 1) % order.length]);
+  }
   function setMode(next) {
     mode = next;
     for (const view of drawn.values()) view.remove();
@@ -683,15 +725,25 @@
   function setLanguage(next) {
     language = next;
     stage.dataset.lang = next;
-    const button = $("switch"), other = comic.versions.find((version) => version !== next);
-    button.dataset.lang = next;
-    button.disabled = !other;
-    button.textContent = other ? LANGUAGES[next] : { pl: "Tylko po polsku", en: "Tylko po angielsku" }[next];
-    button.title = other ? `Spacja: ${LANGUAGES[other].toLowerCase()}; przytrzymaj, żeby tylko zerknąć` : "";
+    for (const image of stage.querySelectorAll(".version")) image.ariaHidden = String(!image.classList.contains(next));
+    const both = comic.versions.length === 2;
+    $("switch").hidden = !both;
+    for (const button of $("switch").children) button.setAttribute("aria-pressed", button.dataset.lang === next);
+    // With one version there is nothing to switch, so it is said, not offered.
+    $("only").hidden = both;
+    $("only").textContent = { pl: "Tylko po polsku", en: "Tylko po angielsku" }[next];
   }
+  let hintTimer = 0;
   function switchLanguage() {
     const other = comic.versions.find((version) => version !== language);
-    if (other) setLanguage(other);
+    if (!other) return;
+    setLanguage(other);
+    if (hinted) return;
+    hinted = true;
+    save();
+    $("hint").hidden = false;
+    clearTimeout(hintTimer);
+    hintTimer = setTimeout(() => ($("hint").hidden = true), 4000);
   }
 
   function toggleFullscreen() {
@@ -1057,6 +1109,7 @@
     $("grid").hidden = true;
     $("glimpse").hidden = true;
     $("end").hidden = true;
+    $("hint").hidden = true;
     ended = false;
     if ($("keys").open) $("keys").close();
     comic = opened;
@@ -1084,7 +1137,7 @@
     ahead = [];
     watch(); // the title shows a translation that runs while reading
 
-    const saved = loadMode();
+    const saved = loadSettings().mode;
     path = wanted;
     page = Math.min(Math.max(Math.trunc(comic.page) || 1, 1), comic.pages);
     mode = ["two", "one", "width"].includes(saved) ? saved : "two";
@@ -1095,6 +1148,7 @@
     setLanguage(comic.versions[0]); // Polish comes first
     show();
     stage.scrollTop = 0;
+    wake(); // the bar is seen for a moment, then the pages have the screen
     if (flag === "raport" && comic.report) openReport();
   }
 
@@ -1104,13 +1158,27 @@
   $("next").onclick = () => turn(1);
   $("grid-switch").onclick = () => ($("grid").hidden ? openGrid() : closeGrid());
   $("keys-switch").onclick = () => $("keys").showModal();
-  $("switch").onclick = switchLanguage;
+  for (const button of $("switch").children) button.onclick = () => language !== button.dataset.lang && switchLanguage();
+  $("grid-close").onclick = closeGrid;
+  $("mode").onclick = nextMode;
   $("fullscreen").onclick = toggleFullscreen;
   $("fullscreen").hidden = !document.fullscreenEnabled;
   addEventListener("fullscreenchange", () => $("fullscreen").setAttribute("aria-pressed", !!document.fullscreenElement));
   // A button clicked with the mouse must not keep the focus, or the bar would stay on the full screen.
   $("bar").addEventListener("click", (event) => event.detail && document.activeElement.blur());
-  for (const button of $("modes").children) button.onclick = () => setMode(button.dataset.mode);
+
+  // The bar comes with the mouse and goes when it rests; turning pages with the keys leaves it away.
+  let idleTimer = 0, pointer = "";
+  function wake(event) {
+    const at = event ? `${event.clientX},${event.clientY}` : "";
+    if (event?.type === "pointermove" && at === pointer) return; // the page moved under a mouse at rest
+    pointer = at;
+    $("reader").classList.remove("idle");
+    clearTimeout(idleTimer);
+    idleTimer = setTimeout(() => $("reader").classList.add("idle"), 2000);
+  }
+  $("reader").addEventListener("pointermove", wake);
+  $("reader").addEventListener("pointerdown", wake);
 
   const KEYS = {
     " ": (event) => {
@@ -1120,6 +1188,7 @@
     },
     f: (event) => event.repeat || toggleFullscreen(),
     g: (event) => event.repeat || openGrid(),
+    v: (event) => event.repeat || nextMode(),
     "?": () => $("keys").showModal(),
     ArrowLeft: () => sideways(-1),
     ArrowRight: () => sideways(1),

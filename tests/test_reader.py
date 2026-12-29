@@ -127,9 +127,11 @@ def test_page_is_zoomed_not_the_browser(page: Page, folder: Path) -> None:
 
     page.keyboard.press("0")
     assert scale(page) == 1
+    expect(page.locator("#zoom-level")).to_be_hidden()
     page.keyboard.press("+")
     page.keyboard.press("+")
     assert scale(page) > 1
+    expect(page.locator("#zoom-level")).to_have_text("156% · 0 przywraca")  # how much, and the way back
     page.locator("#next").click()
     expect(page.locator("#position")).to_have_text("2–3 / 3")
     assert scale(page) == 1  # turning the page sets it back
@@ -168,7 +170,12 @@ def test_grid_and_slider_jump_to_a_page(page: Page, folder: Path) -> None:
     expect(page.locator("#position")).to_have_text("4–5 / 7")
     page.keyboard.press("g")
     expect(page.locator('#grid [aria-current="true"]')).to_have_count(2)  # both pages on the screen
+    expect(page.locator("#grid-title")).to_have_text("Strony · 7")
+    expect(page.locator("#grid-switch")).to_have_attribute("aria-expanded", "true")
     page.keyboard.press("Escape")
+    expect(page.locator("#grid")).to_be_hidden()
+    page.locator("#grid-switch").click()
+    page.get_by_role("button", name="Zamknij siatkę").click()
     expect(page.locator("#grid")).to_be_hidden()
 
     slider = page.locator("#slider")
@@ -225,3 +232,76 @@ def test_shortcuts_are_listed_under_question_mark(page: Page, folder: Path) -> N
     expect(sheet).to_be_visible()
     page.keyboard.press("?")
     expect(sheet).to_be_hidden()
+
+
+def opacity(page: Page, selector: str) -> float:
+    return float(page.evaluate("(selector) => getComputedStyle(document.querySelector(selector)).opacity", selector))
+
+
+def test_bar_goes_away_while_the_mouse_rests(page: Page, folder: Path) -> None:
+    page.emulate_media(reduced_motion="reduce")
+    page.clock.install()
+    open_comic(page, make_cbz(folder / "a.cbz", {"1.png": png(), "2.png": png()}))
+    assert opacity(page, "#bar") == 1  # seen at first
+    expect(page.locator("#marker")).to_be_hidden()
+
+    page.clock.run_for(2500)
+    wait_until(page, lambda: opacity(page, "#bar") == 0)
+    expect(page.locator("#marker")).to_be_visible()  # the title and the page are in the corner instead
+    page.keyboard.press("ArrowRight")
+    expect(page.locator("#position")).to_have_text("2 / 2")
+    assert opacity(page, "#bar") == 0  # turning pages with the keys does not bring it back
+
+    page.mouse.move(300, 200)
+    wait_until(page, lambda: opacity(page, "#bar") == 1)
+    expect(page.locator("#marker")).to_be_hidden()
+    page.clock.run_for(2500)
+    wait_until(page, lambda: opacity(page, "#bar") == 0)
+
+    page.keyboard.press("Tab")  # into the bar
+    wait_until(page, lambda: opacity(page, "#bar") == 1)
+    page.clock.run_for(2500)
+    assert opacity(page, "#bar") == 1  # it stays while it has the focus
+
+
+def test_one_button_goes_through_the_views(page: Page, folder: Path) -> None:
+    open_comic(page, make_cbz(folder / "a.cbz", {f"{number}.png": png((200, 300)) for number in range(1, 4)}))
+    stage, button = page.locator("#stage"), page.locator("#mode")
+    expect(stage).to_have_attribute("data-mode", "two")
+    expect(button).to_have_text("Widok: dwie strony")
+
+    button.click()
+    expect(stage).to_have_attribute("data-mode", "one")
+    expect(button).to_have_text("Widok: jedna strona")
+    page.keyboard.press("v")
+    expect(stage).to_have_attribute("data-mode", "width")
+    expect(button).to_have_text("Widok: szerokość okna")
+    page.keyboard.press("v")
+    expect(stage).to_have_attribute("data-mode", "two")
+
+
+def test_switch_shows_both_versions(page: Page, folder: Path) -> None:
+    make_cbz(folder / "a.cbz", {"1.png": png()})
+    make_cbz(folder / "a-PL.cbz", {"1.png": png()})
+    open_comic(page, folder / "a.cbz")
+    polish, original = page.get_by_role("button", name="Po polsku"), page.get_by_role("button", name="Oryginał")
+    expect(polish).to_have_attribute("aria-pressed", "true")
+    expect(original).to_have_attribute("aria-pressed", "false")
+    expect(page.locator(".view.current img.en")).to_have_attribute("aria-hidden", "true")  # one page for a screen reader
+
+    original.click()
+    expect(page.locator("#stage")).to_have_attribute("data-lang", "en")
+    expect(original).to_have_attribute("aria-pressed", "true")
+    expect(page.locator(".view.current img.pl")).to_have_attribute("aria-hidden", "true")
+    expect(page.locator("#hint")).to_be_visible()  # the peek is explained the first time
+    polish.click()
+    expect(page.locator("#stage")).to_have_attribute("data-lang", "pl")
+
+    page.reload()
+    page.keyboard.press(" ")
+    expect(page.locator("#stage")).to_have_attribute("data-lang", "en")
+    expect(page.locator("#hint")).to_be_hidden()  # and only once
+
+    open_comic(page, make_cbz(folder / "b.cbz", {"1.png": png()}))
+    expect(page.locator("#switch")).to_be_hidden()
+    expect(page.locator("#only")).to_have_text("Tylko po angielsku")  # said, not offered
