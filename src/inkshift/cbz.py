@@ -33,9 +33,10 @@ class CbzError(Exception):
 class ArchiveError(CbzError):
     """The file is no comic archive that can be read: not a ZIP, or without images."""
 
-    def __init__(self, message: str, format: str | None = None) -> None:
+    def __init__(self, message: str, format: str | None = None, notice: str = "Tego pliku nie da się otworzyć.") -> None:
         super().__init__(message)
-        self.format = format  # e.g. "CBR" for a RAR archive renamed to .cbz
+        self.format = format  # e.g. "PDF" for a PDF renamed to .cbz
+        self.notice = notice  # one sentence for the cover on the list
 
 
 FORMATS = {b"Rar!": "CBR", b"7z\xbc\xaf": "CB7", b"%PDF": "PDF"}  # by the first bytes of the file
@@ -96,6 +97,7 @@ def _unpack(archive: Path, folder: Path, format: str) -> None:
             f"Do otwarcia pliku {format} potrzebny jest 7-Zip. Zainstaluj go w Windows (https://7-zip.org) "
             f"albo w Ubuntu: sudo apt install 7zip 7zip-rar. Plik: {archive}",
             format,
+            f"Do plików {format} potrzebny jest 7-Zip.",
         )
     try:
         # Without the keyboard and with a made-up password: an encrypted archive fails instead of asking.
@@ -106,11 +108,17 @@ def _unpack(archive: Path, folder: Path, format: str) -> None:
             timeout=UNPACK_TIMEOUT,
         )
     except subprocess.TimeoutExpired as error:
-        raise ArchiveError(f"7-Zip nie rozpakował pliku {format} w {UNPACK_TIMEOUT} s: {archive}", format) from error
+        raise ArchiveError(
+            f"7-Zip nie rozpakował pliku {format} w {UNPACK_TIMEOUT} s: {archive}", format, "7-Zip nie zdążył rozpakować pliku."
+        ) from error
     except (OSError, subprocess.CalledProcessError) as error:  # wslpath or 7-Zip could not be started
-        raise ArchiveError(f"Nie udało się uruchomić 7-Zip ({program}): {error}", format) from error
+        raise ArchiveError(f"Nie udało się uruchomić 7-Zip ({program}): {error}", format, "Nie udało się uruchomić 7-Zip.") from error
     if unpacked.returncode > 1:  # 1 is a warning, e.g. data after the end of the archive
-        raise ArchiveError(f"7-Zip nie rozpakował pliku {format}; może jest uszkodzony, zaszyfrowany albo wieloczęściowy: {archive}", format)
+        raise ArchiveError(
+            f"7-Zip nie rozpakował pliku {format}; może jest uszkodzony, zaszyfrowany albo wieloczęściowy: {archive}",
+            format,
+            "7-Zip nie rozpakował tego pliku.",
+        )
 
 
 _unpacked: OrderedDict[tuple[str, int, int], bytes] = OrderedDict()  # the comic, as an uncompressed ZIP
@@ -168,7 +176,9 @@ def _open_pages(path: Path, keep: bool = True) -> Iterator[tuple[ZipFile, list[Z
         with open(path, "rb") as file:
             format = FORMATS.get(file.read(4))
         if format:
-            raise ArchiveError(f"To jest plik {format}; ten format jeszcze nie działa: {path}", format) from error
+            raise ArchiveError(
+                f"To jest plik {format}; ten format jeszcze nie działa: {path}", format, f"To plik {format}. Czytnik jeszcze go nie otwiera."
+            ) from error
         raise ArchiveError(f"To nie jest poprawny plik CBZ, CBR ani CB7: {path}") from error
     except OSError as error:
         raise CbzError(f"Nie można otworzyć pliku: {path} ({error.strerror})") from error
@@ -179,7 +189,7 @@ def _open_pages(path: Path, keep: bool = True) -> Iterator[tuple[ZipFile, list[Z
             key=lambda info: natural_key(info.filename),
         )
         if not entries:
-            raise ArchiveError(f"W pliku nie ma żadnych obrazów: {path}")
+            raise ArchiveError(f"W pliku nie ma żadnych obrazów: {path}", notice="W pliku nie ma obrazów.")
         yield archive, entries
 
 

@@ -1,6 +1,6 @@
 # inkshift
 
-Lokalne narzędzie wiersza poleceń, które zamienia angielski komiks CBZ w polski. Odczytuje tekst dymków i ramek narratora, tłumaczy go modelem działającym na Twoim komputerze i zapisuje obok nowy plik `<tytuł>-PL.cbz`.
+Lokalne narzędzie wiersza poleceń, które zamienia angielski komiks (CBZ, CBR albo CB7) w polski. Odczytuje tekst dymków i ramek narratora, tłumaczy go modelem działającym na Twoim komputerze i zapisuje obok nowy plik `<tytuł>-PL.cbz`.
 
 ## Instalacja
 
@@ -11,6 +11,8 @@ uv sync
 ollama pull SpeakLeash/bielik-11b-v3.2-instruct:Q8_0
 ```
 
+Do komiksów CBR (RAR) i CB7 (7z) potrzebny jest [7-Zip](https://7-zip.org). Pod WSL wystarczy 7-Zip zainstalowany w Windows; w samym Ubuntu: `sudo apt install 7zip 7zip-rar`. Pliki CBZ go nie potrzebują.
+
 ## Użycie
 
 ```
@@ -18,6 +20,7 @@ uv run inkshift "ścieżka/do/komiksu.cbz"
 ```
 
 - Oryginalny plik nie jest zmieniany, a strony i tekst komiksu nie opuszczają komputera.
+- Format jest rozpoznawany po zawartości pliku, nie po rozszerzeniu, więc działa też archiwum RAR albo 7z nazwane `.cbz`. Wynik to zawsze `<tytuł>-PL.cbz`. PDF jeszcze nie działa.
 - Istniejący plik nigdy nie jest nadpisywany: kolejny wynik to `<tytuł>-PL (2).cbz`, potem `(3)` itd.
 - Zmienione strony są zapisane jako bezstratny WebP, więc nowy plik jest większy od oryginału. Pozostałe strony są skopiowane bez zmian. Strona, której nie da się wyjąć z archiwum, zostaje zastąpiona pustą.
 - Tekst leżący prosto na rysunku i onomatopeje zostają po angielsku i nie ma ich w raporcie.
@@ -34,7 +37,7 @@ Komenda wypisuje adres czytnika. Ctrl+C kończy pracę. Czytnik jest dostępny t
 #### Biblioteka
 
 - Foldery z komiksami ustawia się w czytniku przyciskiem „Foldery”. „Dodaj folder” pozwala przejść po dysku albo wkleić ścieżkę (pod WSL otwiera okno wyboru folderu Windows), a „Usuń z listy” tylko zapomina folder: pliki zostają na dysku. `inkshift gui <folder>` też dopisuje folder do listy.
-- Każdy folder jest na liście osobną grupą, razem z podfolderami. Lista pokazuje pliki CBZ. Plik w innym formacie, np. CBR z rozszerzeniem `.cbz`, ma komunikat na okładce i się nie otwiera.
+- Każdy folder jest na liście osobną grupą, razem z podfolderami. Lista pokazuje pliki `.cbz` i `.cbr`. Pierwsze otwarcie komiksu RAR albo 7z trwa ok. sekundy, bo 7-Zip go rozpakowuje; dwa ostatnio otwarte zostają rozpakowane w pamięci czytnika. Plik, którego nie da się otworzyć (np. PDF, albo RAR bez zainstalowanego 7-Zip), ma komunikat na okładce.
 - Przy każdym komiksie jest okładka, postęp czytania i liczba uwag z raportu. Kliknięcie znaczka, np. „3 uwagi”, otwiera komiks z raportem. „Czytasz teraz” pokazuje do 6 ostatnio otwartych komiksów, nieprzeczytanych do końca.
 - Pole szukania filtruje listę po tytule i nazwie folderu, bez względu na wielkość liter i polskie znaki: „zolw” znajduje „Żółw”. Esc czyści pole.
 - Komiks otwiera się na ostatnio czytanej stronie. Postęp jest zapisany na serwerze, więc przetrwa restart i otwarcie w innej przeglądarce.

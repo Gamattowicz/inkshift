@@ -581,8 +581,7 @@
     image.remove();
     const answer = await get(image.src).then(() => null, (problem) => problem.answer);
     if (!answer?.unreadable) return;
-    const text = answer.format ? `To plik ${answer.format}, nie CBZ. Czytnik jeszcze go nie otwiera.` : "Tego pliku nie da się otworzyć.";
-    cover.append(element("span", { className: "notice", title: answer.error }, text));
+    cover.append(element("span", { className: "notice", title: answer.error }, answer.notice));
     cover.parentNode.removeAttribute("href"); // opening it would only repeat the notice
   }
 
@@ -652,7 +651,7 @@
         group.append(element("p", {}, `Folder jest niedostępny, może dysk jest odłączony: ${folder.path}`));
         continue;
       }
-      if (!folder.comics.length) group.append(element("p", {}, "W tym folderze nie ma plików CBZ."));
+      if (!folder.comics.length) group.append(element("p", {}, "W tym folderze nie ma plików CBZ ani CBR."));
       const subfolders = new Map([["", []]]); // the comics of the folder itself come first
       for (const item of folder.comics) {
         if (!subfolders.has(item.subfolder)) subfolders.set(item.subfolder, []);

@@ -147,9 +147,9 @@ class Comic:
     subfolder: str  # the directory of the files, relative to the folder; "" for the folder itself
 
 
-def _visible_cbz(folder: Path, path: Path) -> bool:
+def _visible_comic(folder: Path, path: Path) -> bool:
     return (
-        path.suffix.lower() == ".cbz"
+        path.suffix.lower() in {".cbz", ".cbr"}  # the format is told by the content, see cbz._zip_of
         and not any(part.startswith(".") for part in path.relative_to(folder).parts)
         and path.is_file()
     )
@@ -189,7 +189,7 @@ def list_comics(folders: Iterable[Path]) -> list[Comic]:
     comics: list[Comic] = []
     for folder in folders:
         try:
-            comics += _join(folder, [path for path in folder.rglob("*") if _visible_cbz(folder, path)])
+            comics += _join(folder, [path for path in folder.rglob("*") if _visible_comic(folder, path)])
         except OSError:
             pass  # a disconnected drive, for example; the list says the folder is unavailable
     return comics
@@ -199,7 +199,7 @@ def list_directory(folder: Path, subfolder: str) -> list[Comic]:
     """Find the comics in one directory of the folder, without those below it."""
     directory = folder / subfolder
     try:
-        return _join(folder, [path for path in directory.iterdir() if _visible_cbz(folder, path)])
+        return _join(folder, [path for path in directory.iterdir() if _visible_comic(folder, path)])
     except OSError:
         return []
 

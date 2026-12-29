@@ -1,6 +1,6 @@
 # Repository Guidelines
 
-inkshift is a local, single-user Python 3.13 CLI, managed with `uv`, that turns an English comic file into a Polish CBZ. `inkshift <file>.cbz` works end to end; CBR and PDF input do not exist yet. `inkshift gui [folder]` opens a library in the browser (saved folders, covers, reading progress, findings, search) and a reader that switches between Polish and the original, translates one comic at a time and shows its report.
+inkshift is a local, single-user Python 3.13 CLI, managed with `uv`, that turns an English comic file into a Polish CBZ. `inkshift <file>` works end to end for CBZ, CBR (RAR) and CB7 (7z), told apart by content, not extension; RAR and 7z are unpacked by 7-Zip (Linux `7z`/`7zz`, or the Windows `7z.exe` under WSL). PDF input does not exist yet. `inkshift gui [folder]` opens a library in the browser (saved folders, covers, reading progress, findings, search) and a reader that switches between Polish and the original, translates one comic at a time and shows its report.
 
 ## Hard Rules
 
@@ -29,7 +29,7 @@ inkshift is a local, single-user Python 3.13 CLI, managed with `uv`, that turns 
 
 ## Style & Testing
 
-- The library lives in the user's directories: `folders.json` in `$XDG_CONFIG_HOME/inkshift/`, `progress.json` in `$XDG_DATA_HOME/inkshift/`, `covers/` and the detector in `$XDG_CACHE_HOME/inkshift/`. `tests/conftest.py` points all three variables at a temporary folder for every test, so tests never touch the user's files.
+- The library lives in the user's directories: `folders.json` in `$XDG_CONFIG_HOME/inkshift/`, `progress.json` in `$XDG_DATA_HOME/inkshift/`, `covers/` and the detector in `$XDG_CACHE_HOME/inkshift/`. `tests/conftest.py` points all three variables at a temporary folder for every test, so tests never touch the user's files. It also hides 7-Zip: RAR and 7z tests use the `fake_7z` fixture from `tests/test_cbz.py`, and only `test_real_7zip_reads_and_saves` runs the real program, skipped when it is missing.
 - Annotate every function signature, as `main() -> int` does; mypy skips the bodies of unannotated functions by default.
 - No formatter, linter or CI workflow is configured. Run mypy and pytest locally before handing work over.
 

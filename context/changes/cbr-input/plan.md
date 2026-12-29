@@ -209,23 +209,23 @@ Pierwsze otwarcie RAR/7z kosztuje ok. 1 s (rozpakowanie do folderu w WSL i spako
 
 #### Automated
 
-- [x] 1.1 Wszystkie testy przechodzą: `uv run pytest`
-- [x] 1.2 Sprawdzanie typów przechodzi: `uv run mypy src`
-- [x] 1.3 Test z prawdziwym 7-Zip jest uruchomiony, nie pominięty, na komputerze użytkownika: `uv run pytest -rs` nie zgłasza go jako skipped
+- [x] 1.1 Wszystkie testy przechodzą: `uv run pytest` — 79e3235
+- [x] 1.2 Sprawdzanie typów przechodzi: `uv run mypy src` — 79e3235
+- [x] 1.3 Test z prawdziwym 7-Zip jest uruchomiony, nie pominięty, na komputerze użytkownika: `uv run pytest -rs` nie zgłasza go jako skipped — 79e3235
 
 #### Manual
 
-- [x] 1.4 W czytniku otwierają się Dark Avengers 03-05 (RAR z rozszerzeniem `.cbz`), komiks RAR5 i komiks 7z z kolekcji; mają okładki, a przewracanie stron jest płynne po pierwszym otwarciu
-- [x] 1.5 `uv run inkshift <angielski plik>.cbr` tworzy obok `<tytuł>-PL.cbz`, który otwiera się w czytniku, a oryginał jest nietknięty
+- [x] 1.4 W czytniku otwierają się Dark Avengers 03-05 (RAR z rozszerzeniem `.cbz`), komiks RAR5 i komiks 7z z kolekcji; mają okładki, a przewracanie stron jest płynne po pierwszym otwarciu — 79e3235
+- [x] 1.5 `uv run inkshift <angielski plik>.cbr` tworzy obok `<tytuł>-PL.cbz`, który otwiera się w czytniku, a oryginał jest nietknięty — 79e3235
 
 ### Phase 2: CBR na liście i dokumentacja
 
 #### Automated
 
-- [ ] 2.1 Wszystkie testy przechodzą: `uv run pytest`
-- [ ] 2.2 Sprawdzanie typów przechodzi: `uv run mypy src`
+- [x] 2.1 Wszystkie testy przechodzą: `uv run pytest`
+- [x] 2.2 Sprawdzanie typów przechodzi: `uv run mypy src`
 
 #### Manual
 
-- [ ] 2.3 Lista pokazuje komiksy `.cbr` z kolekcji z okładkami; pierwsze wejście na folder z wieloma CBR nie blokuje otwarcia komiksu ani tłumaczenia
-- [ ] 2.4 Tłumaczenie komiksu `.cbr` z kafelka daje `-PL.cbz`, który pojawia się w tym samym kafelku jako polska wersja
+- [x] 2.3 Lista pokazuje komiksy `.cbr` z kolekcji z okładkami; pierwsze wejście na folder z wieloma CBR nie blokuje otwarcia komiksu ani tłumaczenia
+- [x] 2.4 Tłumaczenie komiksu `.cbr` z kafelka daje `-PL.cbz`, który pojawia się w tym samym kafelku jako polska wersja

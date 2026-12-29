@@ -421,14 +421,25 @@ def test_cover_is_served(server: ReaderServer, folder: Path) -> None:
     assert get(server, "/cover", path=str(folder.parent / "c.cbz"))[0] == 404
 
 
-@pytest.mark.parametrize(("content", "format"), [(b"Rar!\x1a\x07\x00 rest", "CBR"), (b"not a zip", None)])
-def test_unreadable_file_is_named_on_its_cover(server: ReaderServer, folder: Path, content: bytes, format: str | None) -> None:
-    (folder / "a.cbz").write_bytes(content)
+@pytest.mark.parametrize(
+    ("name", "content", "format", "notice"),
+    [
+        ("a.cbr", b"Rar!\x1a\x07\x00 rest", "CBR", "Do plików CBR potrzebny jest 7-Zip."),  # 7-Zip is missing
+        ("a.cbz", b"%PDF-1.7", "PDF", "To plik PDF. Czytnik jeszcze go nie otwiera."),
+        ("a.cbz", b"not a zip", None, "Tego pliku nie da się otworzyć."),
+    ],
+)
+def test_unreadable_file_is_named_on_its_cover(
+    server: ReaderServer, folder: Path, name: str, content: bytes, format: str | None, notice: str
+) -> None:
+    (folder / name).write_bytes(content)
 
-    status, _, body = get(server, "/cover", path=str(folder / "a.cbz"))
+    status, _, body = get(server, "/cover", path=str(folder / name))
 
     answer = json.loads(body)
-    assert (status, answer["unreadable"], answer["format"]) == (404, True, format)
+    assert (status, answer["unreadable"], answer["format"], answer["notice"]) == (404, True, format, notice)
+    if format == "CBR":
+        assert "7-zip.org" in answer["error"]  # the full message says where to get it
 
 
 def test_rar_is_read_and_has_a_cover(server: ReaderServer, folder: Path, fake_7z: list[Path]) -> None:

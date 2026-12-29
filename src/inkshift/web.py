@@ -289,7 +289,7 @@ class _Handler(BaseHTTPRequestHandler):
                 data = cover(self._comic(query["path"]))
             except ArchiveError as error:
                 # The list says so on the tile; only this way the reader learns why there is no cover.
-                self._send_json(404, {"error": str(error), "unreadable": True, "format": error.format})
+                self._send_json(404, {"error": str(error), "unreadable": True, "format": error.format, "notice": error.notice})
                 return
             if data is None:
                 raise CbzError("Ten komiks nie ma okładki.")

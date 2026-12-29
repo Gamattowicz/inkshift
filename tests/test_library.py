@@ -228,3 +228,12 @@ def test_cover_of_a_rar_is_not_kept_unpacked(tmp_path: Path, fake_7z: list[Path]
 
     assert cover(comic) is not None
     assert not inkshift.cbz._unpacked  # the comic being read keeps its place
+
+
+def test_cbr_is_listed_and_joined_with_its_polish_version(tmp_path: Path) -> None:
+    for name in ("a.cbr", "a-PL.cbz", "B.CBR", "c.TRANSL.POLiSH.cbr", "notatki.rar"):
+        (tmp_path / name).touch()
+
+    found = {comic.title: sorted(comic.versions) for comic in list_comics([tmp_path])}
+
+    assert found == {"a": ["en", "pl"], "B": ["en"], "c.TRANSL.POLiSH": ["pl"]}
