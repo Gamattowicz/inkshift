@@ -80,6 +80,13 @@ def test_pages_ahead_are_fetched_before_they_are_turned_to(page: Page, folder: P
     assert len(read) == fetched  # the browser kept them
 
 
+def test_the_fonts_of_the_reader_load(page: Page) -> None:
+    page.goto("/")
+    faces = page.evaluate("""() => Promise.all(
+        ["Jost", "Caveat", "Courier Prime"].map((family) => document.fonts.load(`700 1rem "${family}"`).then((found) => found.length)))""")
+    assert faces == [1, 1, 1]  # a font that cannot be fetched would reject
+
+
 def test_tab_title_shows_the_translation(page: Page, folder: Path) -> None:
     comic = make_cbz(folder / "a.cbz", {"1.png": png()})
     state: dict[str, object] = {"state": "running", "path": "x", "title": "b", "page": 3, "pages": 10}

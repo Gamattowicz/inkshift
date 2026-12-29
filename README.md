@@ -95,4 +95,5 @@ Pierwsze uruchomienie pobiera model do wykrywania dymków (ok. 170 MB) do `~/.ca
 - Wykrywanie dymków: [ogkalu/comic-text-and-bubble-detector](https://huggingface.co/ogkalu/comic-text-and-bubble-detector), licencja Apache 2.0.
 - Odczyt tekstu: [RapidOCR](https://github.com/RapidAI/RapidOCR), modele są w paczce.
 - Tłumaczenie: [Bielik 11B v3.2](https://huggingface.co/speakleash/Bielik-11B-v3.2-Instruct), licencja Apache 2.0.
-- Font: [Comic Neue Bold](https://github.com/google/fonts/tree/main/ofl/comicneue), licencja SIL OFL 1.1 (`src/inkshift/ComicNeue-OFL.txt`).
+- Font w dymkach: [Comic Neue Bold](https://github.com/google/fonts/tree/main/ofl/comicneue), licencja SIL OFL 1.1 (`src/inkshift/ComicNeue-OFL.txt`).
+- Fonty czytnika: [Jost](https://github.com/google/fonts/tree/main/ofl/jost), [Caveat](https://github.com/google/fonts/tree/main/ofl/caveat) i [Courier Prime](https://github.com/google/fonts/tree/main/ofl/courierprime), licencja SIL OFL 1.1 (`src/inkshift/fonts/`).

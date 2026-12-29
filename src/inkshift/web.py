@@ -34,6 +34,7 @@ from inkshift.translate import TranslatorError
 PORT = 8765  # fixed: the browser remembers the last page per address, and the port is part of it
 MAX_BODY = 64 * 1024  # bytes; a request holds one path
 KEPT = "private, max-age=31536000, immutable"  # for an address with the version of the file in it
+FONTS = ("Jost.ttf", "Caveat.ttf", "CourierPrime-Bold.ttf")  # the fonts of the reader, in fonts/
 
 
 def stamp(path: Path) -> str:
@@ -279,8 +280,8 @@ class _Handler(BaseHTTPRequestHandler):
         query = dict(parse_qsl(url.query))
         if url.path == "/":
             self._send(200, "text/html; charset=utf-8", Path(__file__).with_name("reader.html").read_bytes())
-        elif url.path == "/ComicNeue-Bold.ttf":
-            self._send(200, "font/ttf", Path(__file__).with_name("ComicNeue-Bold.ttf").read_bytes())
+        elif url.path.startswith("/fonts/") and url.path.removeprefix("/fonts/") in FONTS:
+            self._send(200, "font/ttf", (Path(__file__).parent / url.path[1:]).read_bytes(), "private, max-age=604800")
         elif url.path == "/api/comics":
             self._send_json(200, self.server.scan())
         elif url.path == "/api/comic":

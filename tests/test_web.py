@@ -108,9 +108,13 @@ def test_both_versions_of_a_page_are_served_unchanged(server: ReaderServer, fold
     assert {path: path.read_bytes() for path in folder.iterdir()} == before
 
 
-def test_reader_page_and_its_font_are_served(server: ReaderServer) -> None:
+def test_reader_page_and_its_fonts_are_served(server: ReaderServer) -> None:
     assert get(server, "/")[:2] == (200, "text/html; charset=utf-8")
-    assert get(server, "/ComicNeue-Bold.ttf")[:2] == (200, "font/ttf")
+    for name in inkshift.web.FONTS:
+        assert get(server, f"/fonts/{name}")[:2] == (200, "font/ttf")
+    # Only the listed names: nothing else of the package can be asked for.
+    assert get(server, "/fonts/Jost-OFL.txt")[0] == 404
+    assert get(server, "/fonts/../web.py")[0] == 404
 
 
 def test_tiff_is_converted_for_the_browser(server: ReaderServer, folder: Path) -> None:
