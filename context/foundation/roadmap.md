@@ -3,7 +3,7 @@ project: inkshift
 version: 1
 status: draft
 created: 2026-12-26
-updated: 2026-12-28
+updated: 2026-12-29
 prd_version: 1
 main_goal: low-complexity
 top_blocker: decisions
@@ -211,3 +211,4 @@ Brak osobnych prac przygotowawczych. Żadna brakująca warstwa nie blokuje S-01,
 - **S-04: użytkownik może przeczytać polski tekst, który nie dotyka konturów dymków, a za małe litery są zgłaszane według progu ustalonego na prawdziwych stronach** — Archived 2026-12-28 → `context/archive/2026-12-28-text-fit-and-report/`. Lesson: —.
 - **S-06: użytkownik może otworzyć w przeglądarce komiks z listy i jednym przyciskiem przełączać stronę między polską wersją a oryginałem** — Archived 2026-12-28 → `context/archive/2026-12-28-web-reader/`. Lesson: —.
 - **S-07: użytkownik może w przeglądarce uruchomić tłumaczenie komiksu, widzieć postęp i przejść z raportu do strony** — Archived 2026-12-28 → `context/archive/2026-12-28-web-translate/`. Lesson: —.
+- **S-08: użytkownik widzi na liście komiksy z kilku folderów jako osobne grupy, z okładkami, postępem czytania i liczbą uwag z raportu, ostatnio czytane na górze, i może szukać po tytule** — Archived 2026-12-29 → `context/archive/2026-12-28-library/`. Lesson: —.
