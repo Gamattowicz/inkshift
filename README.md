@@ -52,12 +52,13 @@ Czytnik zapisuje w katalogu użytkownika (zmienne `XDG_CONFIG_HOME`, `XDG_DATA_H
 
 - Pasek na dole jest widoczny, gdy rusza się mysz, i chowa się po 2 sekundach bez ruchu, w oknie i na pełnym ekranie. Zostaje, gdy kursor jest nad nim albo ma w sobie fokus klawiatury (Tab). Przewracanie stron klawiszami go nie przywołuje. Gdy paska nie ma, tytuł i numer strony są w lewym dolnym rogu.
 - **Spacja** albo przełącznik „Po polsku │ Oryginał” w prawym dolnym rogu zmienia wersję; wypełniona jest ta na ekranie. Przytrzymana spacja pokazuje drugą wersję tylko na czas trzymania (podpowiedź o tym pojawia się raz). Komiks w jednej wersji ma w tym miejscu tylko napis „Tylko po angielsku” albo „Tylko po polsku”. Gdy są pliki `-PL.cbz`, `-PL (2).cbz` itd., pokazywany jest najnowszy.
-- **Kółko myszy** albo **strzałki w lewo i prawo** zmieniają stronę. W widoku „Szerokość okna” kółko i strzałki w górę i w dół przewijają stronę; na jej końcu kolejny ruch kółka przechodzi do następnej.
+- **Kółko myszy** albo **strzałki w lewo i prawo** zmieniają stronę, a **Home** i **End** przechodzą na pierwszą i ostatnią. Komiks przeczytany do końca otwiera się znów od pierwszej strony. W widoku „Szerokość okna” kółko i strzałki w górę i w dół przewijają stronę; na jej końcu kolejny ruch kółka przechodzi do następnej.
 - **Dwie strony** to widok domyślny: pierwsza strona sama, potem 2–3, 4–5 itd. Gotowa rozkładówka jest pokazywana sama. Pozostałe widoki to „Jedna strona” i „Szerokość okna”. Przycisk „Widok” albo klawisz **V** przechodzi do następnego.
 - **F** albo przycisk „Pełny ekran” włącza i wyłącza pełny ekran (wyłącza go też Esc).
 - **Ctrl+kółko** (także szczypanie na touchpadzie), **+** i **−** powiększają stronę do 4×, a **dwuklik** powiększa ją w klikniętym miejscu. Powiększoną stronę przesuwa się myszą, kółkiem albo strzałkami. **0**, kolejny dwuklik albo przewrócenie strony wraca do zwykłej wielkości. W prawym górnym rogu widać wtedy poziom powiększenia.
 - **G** albo przycisk „Strony” pokazuje miniatury wszystkich stron; kliknięcie otwiera stronę, a ×, Esc albo G zamyka siatkę. Suwak nad paskiem pokazuje miniaturę strony pod kursorem i otwiera ją po puszczeniu.
-- Za ostatnią stroną jest karta z okładką następnego zeszytu z tego samego folderu (w kolejności listy). Otwiera go „Czytaj dalej”, Enter albo strzałka w prawo; kółko myszy go nie otwiera.
+- Za ostatnią stroną jest karta z okładką następnego zeszytu z tego samego folderu (w kolejności listy). Otwiera go „Czytaj dalej”, Enter albo strzałka w prawo; kółko myszy go nie otwiera. Po ostatnim zeszycie folderu karta proponuje komiks, który czytasz i nie skończyłeś.
+- **Esc** zamyka raport, a bez niego wraca do listy (na pełnym ekranie najpierw wyłącza pełny ekran).
 - **?** albo przycisk „?” pokazuje ściągę wszystkich skrótów.
 - Kolejne strony wczytują się w tle, więc przewracanie do przodu nie czeka.
 
@@ -68,7 +69,7 @@ Przycisk „Przetłumacz” na liście robi to samo co komenda `inkshift <plik>.
 - Naraz tłumaczy się jeden komiks. W tym czasie można czytać inne, odświeżyć stronę albo zamknąć kartę. Tytuł karty przeglądarki pokazuje postęp, np. „Tłumaczę 12/25”, także podczas czytania.
 - „Przerwij” kończy pracę po bieżącej stronie i polski plik nie powstaje. Tak samo działa Ctrl+C w terminalu; drugie Ctrl+C kończy od razu. Podczas przygotowania modeli przerwanie czeka, aż się załadują (przy pierwszym uruchomieniu także na pobranie detektora).
 - „Przetłumacz ponownie” tworzy kolejny plik, a dotychczasowy zostaje.
-- Przycisk „Raport” w czytniku otwiera raport obok stron. Kliknięcie pozycji pokazuje stronę z ramką wokół dymku, a spacja porównuje go z oryginałem.
+- Przycisk „Raport” w czytniku otwiera raport obok stron, z liczbą uwag u góry i × do zamknięcia. Kliknięcie pozycji pokazuje stronę z ramką wokół dymku, a spacja porównuje go z oryginałem.
 
 ### Raport tłumaczenia
 

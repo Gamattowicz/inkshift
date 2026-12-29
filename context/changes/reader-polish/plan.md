@@ -593,30 +593,30 @@ Lista wygląda jak półka z komiksami. Na pierwszy rzut oka widać, co jest po 
 
 #### Automated
 
-- [x] 1.1 Wszystkie testy przechodzą: `uv run pytest`
-- [x] 1.2 Sprawdzanie typów przechodzi: `uv run mypy src`
-- [x] 1.3 Testy czytnika są uruchomione, nie pominięte: `uv run pytest -rs tests/test_reader.py`
+- [x] 1.1 Wszystkie testy przechodzą: `uv run pytest` — d578f43
+- [x] 1.2 Sprawdzanie typów przechodzi: `uv run mypy src` — d578f43
+- [x] 1.3 Testy czytnika są uruchomione, nie pominięte: `uv run pytest -rs tests/test_reader.py` — d578f43
 
 #### Manual
 
-- [x] 1.4 W oknie i na pełnym ekranie pasek znika po chwili bez ruchu myszy, wraca po ruchu, a pod kursorem albo z fokusem Tab zostaje; tytuł i numer strony w rogu nie chowają się pod paskiem
-- [x] 1.5 Przycisk widoku i klawisz V przechodzą przez trzy widoki; suwak w spoczynku nie razi, żółknie pod kursorem
-- [x] 1.6 Przełącznik „Po polsku │ Oryginał” jasno pokazuje bieżącą wersję; komiks tylko po angielsku pokazuje przygaszony napis zamiast przycisku
-- [x] 1.7 Podczas powiększenia widać procent; podpowiedź o zerkaniu pojawia się raz i nie wraca po odświeżeniu
+- [x] 1.4 W oknie i na pełnym ekranie pasek znika po chwili bez ruchu myszy, wraca po ruchu, a pod kursorem albo z fokusem Tab zostaje; tytuł i numer strony w rogu nie chowają się pod paskiem — d578f43
+- [x] 1.5 Przycisk widoku i klawisz V przechodzą przez trzy widoki; suwak w spoczynku nie razi, żółknie pod kursorem — d578f43
+- [x] 1.6 Przełącznik „Po polsku │ Oryginał” jasno pokazuje bieżącą wersję; komiks tylko po angielsku pokazuje przygaszony napis zamiast przycisku — d578f43
+- [x] 1.7 Podczas powiększenia widać procent; podpowiedź o zerkaniu pojawia się raz i nie wraca po odświeżeniu — d578f43
 
 ### Phase 2: Nawigacja i raport
 
 #### Automated
 
-- [ ] 2.1 Wszystkie testy przechodzą: `uv run pytest`
-- [ ] 2.2 Sprawdzanie typów przechodzi: `uv run mypy src`
+- [x] 2.1 Wszystkie testy przechodzą: `uv run pytest`
+- [x] 2.2 Sprawdzanie typów przechodzi: `uv run mypy src`
 
 #### Manual
 
-- [ ] 2.3 Komiks przeczytany do końca otwiera się od strony 1, a przerwany w środku na swojej stronie; Home i End działają
-- [ ] 2.4 Esc w czytniku zamyka raport, a bez raportu wraca do listy; na pełnym ekranie najpierw wychodzi z pełnego ekranu
-- [ ] 2.5 Raport prawdziwego komiksu ma nagłówek z liczbą uwag i ×, a szczegóły czyta się jak zdania
-- [ ] 2.6 Na ostatnim zeszycie folderu karta proponuje komiks z „Czytasz teraz” i otwiera go
+- [x] 2.3 Komiks przeczytany do końca otwiera się od strony 1, a przerwany w środku na swojej stronie; Home i End działają
+- [x] 2.4 Esc w czytniku zamyka raport, a bez raportu wraca do listy; na pełnym ekranie najpierw wychodzi z pełnego ekranu
+- [x] 2.5 Raport prawdziwego komiksu ma nagłówek z liczbą uwag i ×, a szczegóły czyta się jak zdania
+- [x] 2.6 Na ostatnim zeszycie folderu karta proponuje komiks z „Czytasz teraz” i otwiera go
 
 ### Phase 3: Widoczne tłumaczenie
 

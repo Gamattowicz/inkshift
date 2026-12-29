@@ -117,6 +117,10 @@ class Progress:
     def get(self, id: str) -> dict[str, Any] | None:
         return self._saved.get(id)
 
+    def items(self) -> list[tuple[str, dict[str, Any]]]:
+        with self._lock:
+            return list(self._saved.items())
+
     def save(self, id: str, page: int, pages: int, finished: bool) -> None:
         """Remember the page; a comic once read to the end stays read when the reader goes back."""
         with self._lock:

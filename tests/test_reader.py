@@ -110,7 +110,7 @@ def test_page_is_zoomed_not_the_browser(page: Page, folder: Path) -> None:
     make_cbz(folder / "a.cbz", {f"{number}.png": png((200, 300)) for number in range(1, 4)})
     make_cbz(folder / "a-PL.cbz", {**{f"{number}.png": png((200, 300)) for number in range(1, 4)}, REPORT_NAME: b'{"total": 1, "findings": [' + finding + b"]}"})
     page.goto("/#" + quote(str(folder / "a.cbz"), safe="") + "&raport")
-    page.locator("#report button").click()
+    page.locator("#report li button").click()
     frame = page.locator(".frame")
     before = frame.bounding_box()
     assert before
@@ -298,6 +298,7 @@ def test_switch_shows_both_versions(page: Page, folder: Path) -> None:
     expect(page.locator("#stage")).to_have_attribute("data-lang", "pl")
 
     page.reload()
+    expect(page.locator("#reader")).to_be_visible()
     page.keyboard.press(" ")
     expect(page.locator("#stage")).to_have_attribute("data-lang", "en")
     expect(page.locator("#hint")).to_be_hidden()  # and only once
@@ -305,3 +306,55 @@ def test_switch_shows_both_versions(page: Page, folder: Path) -> None:
     open_comic(page, make_cbz(folder / "b.cbz", {"1.png": png()}))
     expect(page.locator("#switch")).to_be_hidden()
     expect(page.locator("#only")).to_have_text("Tylko po angielsku")  # said, not offered
+
+
+def test_a_comic_read_to_the_end_opens_from_the_start(page: Page, folder: Path, server: ReaderServer) -> None:
+    comic = make_cbz(folder / "a.cbz", {f"{number}.png": png((200, 300)) for number in range(1, 6)})  # [1], [2, 3], [4, 5]
+    server.progress.save(str(comic), 4, 5, True)
+    open_comic(page, comic)
+    expect(page.locator("#position")).to_have_text("1 / 5")
+    wait_until(page, lambda: (server.progress.get(str(comic)) or {}).get("page") == 1)  # the reader has sent its page
+
+    server.progress.save(str(comic), 2, 5, True)  # read again, up to the middle
+    page.reload()
+    expect(page.locator("#position")).to_have_text("2–3 / 5")
+    page.keyboard.press("End")
+    expect(page.locator("#position")).to_have_text("4–5 / 5")
+    page.keyboard.press("Home")
+    expect(page.locator("#position")).to_have_text("1 / 5")
+
+
+def test_escape_closes_the_report_and_then_the_reader(page: Page, folder: Path) -> None:
+    finding = '{"kind": "uncertain", "page": 1, "bubble": 1, "box": [20, 30, 100, 80], "detail": "HELL0 -> cześć"}'
+    make_cbz(folder / "a.cbz", {"1.png": png()})
+    make_cbz(folder / "a-PL.cbz", {"1.png": png(), REPORT_NAME: ('{"total": 1, "findings": [' + finding + "]}").encode()})
+    page.goto("/#" + quote(str(folder / "a.cbz"), safe="") + "&raport")
+    report = page.locator("#report")
+    expect(report.locator("header h2")).to_have_text("Raport · 1 uwaga na 1 dymek")
+    expect(report.locator("li small")).to_have_text("odczytano „HELL0”, przetłumaczono „cześć”")  # words, not a log
+    report.get_by_role("button", name="Zamknij raport").click()
+    expect(report).to_be_hidden()
+
+    page.locator("#report-switch").click()
+    expect(report).to_be_visible()
+    page.keyboard.press("Escape")
+    expect(report).to_be_hidden()
+    expect(page.locator("#reader")).to_be_visible()
+    page.keyboard.press("Escape")
+    expect(page.locator("#list")).to_be_visible()
+
+
+def test_after_the_last_issue_the_comic_being_read_is_offered(page: Page, folder: Path, server: ReaderServer) -> None:
+    (folder / "inne").mkdir()
+    make_cbz(folder / "Seria 1.cbz", {"1.png": png()})
+    other = make_cbz(folder / "inne" / "b.cbz", {"1.png": png(), "2.png": png()})
+    server.scan()
+    server.progress.save(str(other), 1, 2, False)
+    open_comic(page, folder / "Seria 1.cbz")
+
+    page.keyboard.press("ArrowRight")
+    card = page.locator("#end")
+    expect(card).to_contain_text("To ostatni zeszyt w tym folderze. Czytasz też:")
+    expect(card.locator("h2")).to_have_text("b")
+    card.get_by_role("button", name="Czytaj", exact=True).click()
+    expect(page.locator("#title")).to_have_text("b")

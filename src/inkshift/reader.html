@@ -25,6 +25,7 @@
   h1 { font-size: 2.6rem; line-height: 1.1; margin: 0 0 1.5rem; }
   h2 { font-size: 1.6rem; margin: 2.5rem 0 .25rem; overflow-wrap: anywhere; }
   h3 { font-size: 1.25rem; margin: 1.5rem 0 .25rem; overflow-wrap: anywhere; }
+  h1, h2, h3 { text-wrap: balance; }
   ul { list-style: none; margin: 0; padding: 0; }
   /* A shelf of comics: fewer columns in a narrower window. */
   .shelf { display: grid; grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr)); gap: 2rem 1.5rem; margin-top: 1rem; }
@@ -118,6 +119,7 @@
   #end { grid-area: 1 / 1 / 3 / 2; z-index: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1rem; padding: 1rem; background: var(--ink); text-align: center; }
   #end img { width: 12rem; aspect-ratio: 2 / 3; object-fit: contain; background: var(--ink-light); }
   #end h2 { margin: 0; max-width: 30rem; font-size: 1.3rem; overflow-wrap: anywhere; }
+  #end p { margin: 0; }
   #end div { display: flex; gap: .75rem; }
   #end button { padding: .4rem 1.1rem; border: 2px solid var(--on-ink); border-radius: 1rem; }
   #end button:first-child:not(:only-child) { color: var(--ink); background: var(--paper); border-color: var(--paper); }
@@ -151,6 +153,10 @@
   #report { grid-area: 2 / 2; overflow-y: auto; padding: 1rem 1rem 4rem; background: var(--board); color: var(--ink); }
   #reader #report :focus-visible { outline-color: var(--ink); }
   #report p { margin: 0; }
+  #report header { display: flex; justify-content: space-between; align-items: center; gap: .5rem; margin: -.4rem -.4rem .5rem 0; }
+  #report header h2 { margin: 0; font-size: 1.15rem; }
+  #report header button { flex: none; padding: .1rem .55rem; font-size: 1.8rem; line-height: 1; }
+  #report header button:hover { background: var(--paper); }
   #report h2 { font-size: 1rem; margin: 1.25rem 0 .25rem; }
   #report li { display: block; }
   #report li button { width: calc(100% + 1.2rem); margin: 0 -.6rem; text-align: left; overflow-wrap: anywhere; }
@@ -261,8 +267,9 @@
       <dt>V</dt><dd>następny widok: dwie strony, jedna strona, szerokość okna</dd>
       <dt>G</dt><dd>siatka wszystkich stron</dd>
       <dt>F</dt><dd>pełny ekran</dd>
+      <dt>Home, End</dt><dd>pierwsza i ostatnia strona</dd>
       <dt>Enter, →</dt><dd>na końcu zeszytu: następny zeszyt</dd>
-      <dt>Esc</dt><dd>zamyka siatkę, tę ściągę i kartę końca zeszytu</dd>
+      <dt>Esc</dt><dd>zamyka siatkę, tę ściągę, kartę końca i raport; potem wraca do listy (na pełnym ekranie najpierw go wyłącza)</dd>
       <dt>?</dt><dd>ta ściąga</dd>
     </dl>
     <form method="dialog"><button>Zamknij</button></form>
@@ -483,22 +490,25 @@
   async function openReport() {
     const opened = comic;
     let content;
+    const header = (title) =>
+      element("header", {}, element("h2", {}, title), element("button", { ariaLabel: "Zamknij raport", title: "Esc", onclick: closeReport }, "×"));
     try {
       const { total, groups } = await get("/api/report?" + new URLSearchParams({ path }));
-      content = [element("p", {}, `Liczba dymków: ${total}`)];
-      if (!groups.length) content.push(element("p", {}, "Wszystkie są przetłumaczone, bez uwag."));
+      const count = groups.reduce((sum, group) => sum + group.findings.length, 0);
+      content = [header(count ? `Raport · ${findingsText(count)} na ${bubblesText(total)}` : `Raport · bez uwag, ${bubblesText(total)}`)];
+      if (!groups.length) content.push(element("p", {}, "Wszystkie dymki są przetłumaczone."));
       for (const { title, findings } of groups) {
         const list = element("ul");
         for (const finding of findings) {
           const place = `Strona ${finding.page}` + (finding.bubble === null ? "" : `, dymek ${finding.bubble}`);
           const button = element("button", { finding, onclick: () => showFinding(finding) }, place);
-          if (finding.detail) button.append(element("small", {}, finding.detail));
+          if (finding.detail) button.append(element("small", {}, describeDetail(finding)));
           list.append(element("li", {}, button));
         }
         content.push(element("h2", {}, `${title}: ${findings.length}`), list);
       }
     } catch (problem) {
-      content = [element("p", {}, problem.message)];
+      content = [header("Raport"), element("p", {}, problem.message)];
     }
     if (comic !== opened) return; // the user has already gone elsewhere
     $("report").replaceChildren(...content);
@@ -507,19 +517,31 @@
     $("report-switch").setAttribute("aria-pressed", true);
   }
 
+  // The detail of a finding in words; the report in the file keeps its own form.
+  function describeDetail({ kind, detail }) {
+    const arrow = detail.indexOf(" -> ");
+    if (kind === "uncertain" && arrow >= 0) return `odczytano „${detail.slice(0, arrow)}”, przetłumaczono „${detail.slice(arrow + 4)}”`;
+    if (kind === "untranslated") return `„${detail}”`;
+    if (kind === "damaged" || kind === "repeated") return `plik: ${detail}`;
+    return detail;
+  }
+
   // After the last page comes a card with the next issue; it opens only on purpose, never by spinning the wheel.
   let ended = false;
   function showEnd() {
     ended = true;
     resetZoom();
-    const next = comic.next;
+    const { next, elsewhere } = comic;
     const back = element("button", { onclick: () => (location.hash = "") }, "Wróć do listy");
+    const cover = (item) => element("img", { alt: "", src: "/cover?" + new URLSearchParams({ path: item.path }), onerror: (event) => event.target.remove() });
     const content = next
+      ? [element("p", {}, "Następny zeszyt"), cover(next), element("h2", {}, next.title), element("div", {}, element("button", { onclick: openNext }, "Czytaj dalej"), back)]
+      : elsewhere
       ? [
-          element("p", {}, "Następny zeszyt"),
-          element("img", { alt: "", src: "/cover?" + new URLSearchParams({ path: next.path }), onerror: (event) => event.target.remove() }),
-          element("h2", {}, next.title),
-          element("div", {}, element("button", { onclick: openNext }, "Czytaj dalej"), back),
+          element("p", {}, "To ostatni zeszyt w tym folderze. Czytasz też:"),
+          cover(elsewhere),
+          element("h2", {}, elsewhere.title),
+          element("div", {}, element("button", { onclick: () => (location.hash = "#" + encodeURIComponent(elsewhere.path)) }, "Czytaj"), back),
         ]
       : [element("p", {}, "To ostatni zeszyt w tym folderze."), element("div", {}, back)];
     $("end").replaceChildren(...content);
@@ -926,6 +948,7 @@
 
   const PLURAL = new Intl.PluralRules("pl");
   const findingsText = (count) => `${count} ${{ one: "uwaga", few: "uwagi", many: "uwag" }[PLURAL.select(count)]}`;
+  const bubblesText = (count) => `${count} ${{ one: "dymek", few: "dymki", many: "dymków" }[PLURAL.select(count)]}`;
 
   // For the search: "Żółw" and "zolw", "Dark.Avengers" and "dark avengers" are the same. "ł" has no accent to strip.
   const normalize = (text) =>
@@ -1146,6 +1169,8 @@
     $("problem").hidden = !comic.problem;
     $("report-switch").hidden = !comic.report;
     setLanguage(comic.versions[0]); // Polish comes first
+    // Left on the last view: read to the end, so it opens from the start. "finished" stays for good, so it cannot tell.
+    if (views().length > 1 && current() === views().length - 1) page = 1;
     show();
     stage.scrollTop = 0;
     wake(); // the bar is seen for a moment, then the pages have the screen
@@ -1198,6 +1223,8 @@
     "=": () => zoomBy(1.25),
     "-": () => zoomBy(1 / 1.25),
     0: () => resetZoom(),
+    Home: () => goTo(1),
+    End: () => goTo(comic.pages),
     PageUp: () => stage.scrollBy(0, -stage.clientHeight * 0.9),
     PageDown: () => stage.scrollBy(0, stage.clientHeight * 0.9),
   };
@@ -1223,6 +1250,10 @@
       if (key !== "Escape" && key !== "g") return; // Tab and Enter work on the pictures
       event.preventDefault();
       return closeGrid();
+    }
+    if (comic && key === "Escape" && !document.fullscreenElement) {
+      event.preventDefault();
+      return $("report").hidden ? (location.hash = "") : closeReport();
     }
     if (!comic || event.ctrlKey || event.altKey || event.metaKey || !Object.hasOwn(KEYS, key)) return;
     event.preventDefault();

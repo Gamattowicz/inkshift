@@ -98,6 +98,7 @@ def test_both_versions_of_a_page_are_served_unchanged(server: ReaderServer, fold
         "report": False,
         "page": 1,
         "next": None,
+        "elsewhere": None,
     }
     for language, pages in (("en", english), ("pl", polish)):
         for number, data in enumerate(pages, start=1):
@@ -495,6 +496,22 @@ def test_next_issue_is_the_next_comic_of_the_directory(server: ReaderServer, fol
     assert following("Seria 3-PL.cbz") == {"path": str(folder / "Seria 10.cbz"), "title": "Seria 10"}
     assert following("Seria 10.cbz") is None  # not the one in another directory
     assert following("inne/Seria 11.cbz") is None
+
+
+def test_after_the_last_issue_comes_the_comic_being_read(server: ReaderServer, folder: Path) -> None:
+    (folder / "inne").mkdir()
+    for name in ("Seria 1.cbz", "Seria 2.cbz", "inne/a.cbz", "inne/b.cbz", "inne/c.cbz"):
+        make_cbz(folder / name, {"1.png": png(), "2.png": png()})
+
+    def elsewhere(name: str) -> object:
+        return get_json(server, "/api/comic", path=str(folder / name))["elsewhere"]
+
+    assert elsewhere("Seria 2.cbz") is None  # nothing is being read
+    for name, finished in (("inne/a.cbz", False), ("inne/b.cbz", True), ("Seria 2.cbz", False)):
+        assert post(server, "/api/progress", {"path": str(folder / name), "page": 1, "pages": 2, "finished": finished}) == 200
+    assert elsewhere("Seria 2.cbz") == {"path": str(folder / "inne/a.cbz"), "title": "a"}  # not itself, not a finished one
+    assert elsewhere("inne/c.cbz") == {"path": str(folder / "Seria 2.cbz"), "title": "Seria 2"}  # the latest
+    assert elsewhere("Seria 1.cbz") is None  # it has a next issue
 
 
 def test_reading_progress_is_kept_on_the_server(server: ReaderServer, folder: Path) -> None:

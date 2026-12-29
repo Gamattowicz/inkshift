@@ -279,7 +279,18 @@ class _Handler(BaseHTTPRequestHandler):
             here = [other for other in self.server.comics.values() if (other.folder, other.subfolder) == (comic.folder, comic.subfolder)]
             after = here[here.index(comic) + 1] if here.index(comic) + 1 < len(here) else None
             following = {"path": after.id, "title": after.title} if after else None
-            self._send_json(200, describe(comic) | {"page": saved["page"] if saved else 1, "next": following})
+            # After the last issue of a directory: the comic read most recently and not to the end.
+            elsewhere = None
+            if after is None:
+                reading = [
+                    (entry["opened"], id)
+                    for id, entry in self.server.progress.items()
+                    if not entry["finished"] and id != comic.id and id in self.server.comics
+                ]
+                if reading:
+                    other = self.server.comics[max(reading)[1]]
+                    elsewhere = {"path": other.id, "title": other.title}
+            self._send_json(200, describe(comic) | {"page": saved["page"] if saved else 1, "next": following, "elsewhere": elsewhere})
         elif url.path == "/api/dirs":
             try:
                 folder, parent, names = list_dirs(Path(query.get("path") or Path.home()))
