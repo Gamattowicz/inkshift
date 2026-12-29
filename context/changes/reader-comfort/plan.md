@@ -476,27 +476,27 @@ Za ostatnią stroną czytnik proponuje następny zeszyt z tego samego folderu. P
 
 #### Automated
 
-- [x] 1.1 Wszystkie testy przechodzą: `uv run pytest`
-- [x] 1.2 Sprawdzanie typów przechodzi: `uv run mypy src`
-- [x] 1.3 Testy czytnika są uruchomione, nie pominięte: `uv run pytest -rs tests/test_reader.py` nie zgłasza ich jako skipped
+- [x] 1.1 Wszystkie testy przechodzą: `uv run pytest` — 2ecfc73
+- [x] 1.2 Sprawdzanie typów przechodzi: `uv run mypy src` — 2ecfc73
+- [x] 1.3 Testy czytnika są uruchomione, nie pominięte: `uv run pytest -rs tests/test_reader.py` nie zgłasza ich jako skipped — 2ecfc73
 
 #### Manual
 
-- [x] 1.4 W prawdziwym komiksie (CBZ i RAR) przewracanie do przodu po pierwszych stronach jest natychmiastowe, także przy powrocie o kilka stron
-- [x] 1.5 Podczas tłumaczenia z listy tytuł karty przeglądarki pokazuje „Tłumaczę N/M”, także po otwarciu innego komiksu do czytania, a po końcu pokazuje „Przetłumaczone”
-- [x] 1.6 Ponowne przetłumaczenie komiksu pokazuje w czytniku nowe polskie strony, nie stare z pamięci przeglądarki
+- [x] 1.4 W prawdziwym komiksie (CBZ i RAR) przewracanie do przodu po pierwszych stronach jest natychmiastowe, także przy powrocie o kilka stron — 2ecfc73
+- [x] 1.5 Podczas tłumaczenia z listy tytuł karty przeglądarki pokazuje „Tłumaczę N/M”, także po otwarciu innego komiksu do czytania, a po końcu pokazuje „Przetłumaczone” — 2ecfc73
+- [x] 1.6 Ponowne przetłumaczenie komiksu pokazuje w czytniku nowe polskie strony, nie stare z pamięci przeglądarki — 2ecfc73
 
 ### Phase 2: Powiększanie i podgląd oryginału
 
 #### Automated
 
-- [ ] 2.1 Wszystkie testy przechodzą: `uv run pytest`
-- [ ] 2.2 Sprawdzanie typów przechodzi: `uv run mypy src`
+- [x] 2.1 Wszystkie testy przechodzą: `uv run pytest`
+- [x] 2.2 Sprawdzanie typów przechodzi: `uv run mypy src`
 
 #### Manual
 
-- [ ] 2.3 Ctrl+kółko i gest szczypania na touchpadzie powiększają stronę w trzech widokach, a przeciąganie ją przesuwa; ramka z raportu zostaje na swoim dymku
-- [ ] 2.4 Przytrzymanie spacji pokazuje oryginał, a puszczenie wraca do polskiej wersji; krótkie naciśnięcie przełącza jak wcześniej
+- [x] 2.3 Ctrl+kółko i gest szczypania na touchpadzie powiększają stronę w trzech widokach, a przeciąganie ją przesuwa; ramka z raportu zostaje na swoim dymku
+- [x] 2.4 Przytrzymanie spacji pokazuje oryginał, a puszczenie wraca do polskiej wersji; krótkie naciśnięcie przełącza jak wcześniej
 
 ### Phase 3: Miniatury, siatka stron i suwak
 

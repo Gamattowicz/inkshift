@@ -11,6 +11,7 @@ from playwright.sync_api import Browser, Page, Route, expect, sync_playwright
 
 import inkshift.web
 from inkshift.web import ReaderServer
+from inkshift.cbz import REPORT_NAME
 from test_cbz import make_cbz, png
 from test_web import folder, server
 
@@ -98,3 +99,58 @@ def test_tab_title_shows_the_translation(page: Page, folder: Path) -> None:
 
     page.evaluate("location.hash = ''")
     expect(page).to_have_title("inkshift")  # seen, so it is gone
+
+
+def scale(page: Page) -> float:
+    return float(page.evaluate("new DOMMatrix(getComputedStyle(document.querySelector('.view.current')).transform).a"))
+
+
+def test_page_is_zoomed_not_the_browser(page: Page, folder: Path) -> None:
+    finding = b'{"kind": "unread", "page": 1, "bubble": 1, "box": [20, 30, 100, 80], "detail": ""}'
+    make_cbz(folder / "a.cbz", {f"{number}.png": png((200, 300)) for number in range(1, 4)})
+    make_cbz(folder / "a-PL.cbz", {**{f"{number}.png": png((200, 300)) for number in range(1, 4)}, REPORT_NAME: b'{"total": 1, "findings": [' + finding + b"]}"})
+    page.goto("/#" + quote(str(folder / "a.cbz"), safe="") + "&raport")
+    page.locator("#report button").click()
+    frame = page.locator(".frame")
+    before = frame.bounding_box()
+    assert before
+
+    page.mouse.move(640, 300)
+    page.keyboard.down("Control")
+    page.mouse.wheel(0, -400)
+    page.keyboard.up("Control")
+    page.wait_for_timeout(100)
+    assert scale(page) > 1.5
+    assert page.evaluate("visualViewport.scale * devicePixelRatio") == 1  # the browser page stays as it was
+    after = frame.bounding_box()
+    assert after and after["width"] > before["width"] * 1.5  # the frame is on its bubble, zoomed with the page
+
+    page.keyboard.press("0")
+    assert scale(page) == 1
+    page.keyboard.press("+")
+    page.keyboard.press("+")
+    assert scale(page) > 1
+    page.locator("#next").click()
+    expect(page.locator("#position")).to_have_text("2–3 / 3")
+    assert scale(page) == 1  # turning the page sets it back
+    page.locator("#stage").dblclick(position={"x": 300, "y": 200})
+    assert scale(page) == 2.5
+
+
+def test_space_held_only_peeks_at_the_original(page: Page, folder: Path) -> None:
+    make_cbz(folder / "a.cbz", {"1.png": png()})
+    make_cbz(folder / "a-PL.cbz", {"1.png": png()})
+    open_comic(page, folder / "a.cbz")
+    language = page.locator("#stage")
+    expect(language).to_have_attribute("data-lang", "pl")
+
+    page.keyboard.press(" ")
+    expect(language).to_have_attribute("data-lang", "en")  # a short press switches
+    page.keyboard.press(" ")
+    expect(language).to_have_attribute("data-lang", "pl")
+
+    page.keyboard.down(" ")
+    expect(language).to_have_attribute("data-lang", "en")
+    page.wait_for_timeout(400)
+    page.keyboard.up(" ")
+    expect(language).to_have_attribute("data-lang", "pl")  # held: back to Polish
