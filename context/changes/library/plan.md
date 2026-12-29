@@ -383,11 +383,11 @@ Pierwsze wejście na listę czyta raporty wszystkich wersji PL; kolejne korzysta
 
 #### Automated
 
-- [x] 4.1 Wszystkie testy przechodzą: `uv run pytest`
-- [x] 4.2 Sprawdzanie typów przechodzi: `uv run mypy src`
+- [x] 4.1 Wszystkie testy przechodzą: `uv run pytest` — b7274ef
+- [x] 4.2 Sprawdzanie typów przechodzi: `uv run mypy src` — b7274ef
 
 #### Manual
 
-- [x] 4.3 Znaczek zgadza się z raportem w czytniku i prowadzi do niego
-- [x] 4.4 Szukanie „zolw” i nazwy folderu daje oczekiwane wyniki
-- [x] 4.5 Obsługa biblioteki jest dla użytkownika wygodna
+- [x] 4.3 Znaczek zgadza się z raportem w czytniku i prowadzi do niego — b7274ef
+- [x] 4.4 Szukanie „zolw” i nazwy folderu daje oczekiwane wyniki — b7274ef
+- [x] 4.5 Obsługa biblioteki jest dla użytkownika wygodna — b7274ef
