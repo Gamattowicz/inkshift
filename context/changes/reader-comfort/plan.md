@@ -514,10 +514,10 @@ Za ostatnią stroną czytnik proponuje następny zeszyt z tego samego folderu. P
 
 #### Automated
 
-- [x] 4.1 Wszystkie testy przechodzą: `uv run pytest`
-- [x] 4.2 Sprawdzanie typów przechodzi: `uv run mypy src`
+- [x] 4.1 Wszystkie testy przechodzą: `uv run pytest` — eb2c9e0
+- [x] 4.2 Sprawdzanie typów przechodzi: `uv run mypy src` — eb2c9e0
 
 #### Manual
 
-- [x] 4.3 Na końcu zeszytu z serii (np. Dark Avengers 03) karta pokazuje okładkę następnego (04), a „Czytaj dalej” go otwiera; na ostatnim zeszycie folderu karta mówi, że to ostatni
-- [x] 4.4 `?` pokazuje ściągę, której skróty zgadzają się z tym, jak czytnik działa
+- [x] 4.3 Na końcu zeszytu z serii (np. Dark Avengers 03) karta pokazuje okładkę następnego (04), a „Czytaj dalej” go otwiera; na ostatnim zeszycie folderu karta mówi, że to ostatni — eb2c9e0
+- [x] 4.4 `?` pokazuje ściągę, której skróty zgadzają się z tym, jak czytnik działa — eb2c9e0
