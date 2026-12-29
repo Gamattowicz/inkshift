@@ -31,7 +31,7 @@ Właściciel kolekcji komiksów ma je na dysku po angielsku, a swobodniej czyta 
 | --- | --- | --- | --- | --- | --- |
 | S-01 | read-bubble-text | użytkownik może wskazać plik CBZ i zobaczyć angielski tekst odczytany ze zwykłych dymków, strona po stronie, z widocznym postępem | — | US-01, FR-001, FR-002, NFR (postęp) | done |
 | S-02 | polish-cbz-output | użytkownik może wskazać angielski plik CBZ i dostać obok niego `<tytuł>-PL.cbz` z polskim tekstem w zwykłych dymkach, kompletem stron i nietkniętym oryginałem | S-01 | US-01, FR-003, FR-004, FR-005, FR-006, NFR (czas przetwarzania, koszt, raport) | done |
-| S-03 | cbr-input | użytkownik może wskazać plik CBR i dostać taki sam polski CBZ jak dla wejścia CBZ | S-02 | US-01, FR-001 | proposed |
+| S-03 | cbr-input | użytkownik może wskazać plik CBR i dostać taki sam polski CBZ jak dla wejścia CBZ | S-02 | US-01, FR-001 | done |
 | S-04 | text-fit-and-report | użytkownik może przeczytać polski tekst, który nie dotyka konturów dymków, a za małe litery są zgłaszane według progu ustalonego na prawdziwych stronach | S-02 | FR-004 | done |
 | S-05 | pdf-input | użytkownik może wskazać komiks w pliku PDF i dostać polski CBZ z kompletem stron w tej samej kolejności | S-02 | FR-001 | parked |
 | S-06 | web-reader | użytkownik może otworzyć w przeglądarce komiks z listy i jednym przyciskiem przełączać stronę między polską wersją a oryginałem | S-02 | US-02, FR-007, FR-008 | done |
@@ -98,7 +98,7 @@ Brak osobnych prac przygotowawczych. Żadna brakująca warstwa nie blokuje S-01,
 - **Unknowns:**
   - Czy użytkownik zgadza się doinstalować osobny program do rozpakowywania CBR, jeśli okaże się potrzebny? — Owner: użytkownik. Block: no.
 - **Risk:** Kolekcja to głównie CBR, więc ten etap jako pierwszy otwiera ją bez ręcznego przepakowywania; stoi po S-02, żeby format wejścia nie komplikował głównego przepływu. Format trzeba rozpoznawać po zawartości pliku, nie po rozszerzeniu: w kolekcji są archiwa RAR z rozszerzeniem `.cbz` (2026-12-29); czytnik pokazuje je dziś z komunikatem na okładce.
-- **Status:** proposed
+- **Status:** done
 
 ### S-04: Próg czytelności i kontury
 
@@ -212,3 +212,4 @@ Brak osobnych prac przygotowawczych. Żadna brakująca warstwa nie blokuje S-01,
 - **S-06: użytkownik może otworzyć w przeglądarce komiks z listy i jednym przyciskiem przełączać stronę między polską wersją a oryginałem** — Archived 2026-12-28 → `context/archive/2026-12-28-web-reader/`. Lesson: —.
 - **S-07: użytkownik może w przeglądarce uruchomić tłumaczenie komiksu, widzieć postęp i przejść z raportu do strony** — Archived 2026-12-28 → `context/archive/2026-12-28-web-translate/`. Lesson: —.
 - **S-08: użytkownik widzi na liście komiksy z kilku folderów jako osobne grupy, z okładkami, postępem czytania i liczbą uwag z raportu, ostatnio czytane na górze, i może szukać po tytule** — Archived 2026-12-29 → `context/archive/2026-12-28-library/`. Lesson: —.
+- **S-03: użytkownik może wskazać plik CBR i dostać taki sam polski CBZ jak dla wejścia CBZ** — Archived 2026-12-29 → `context/archive/2026-12-29-cbr-input/`. Lesson: —.
