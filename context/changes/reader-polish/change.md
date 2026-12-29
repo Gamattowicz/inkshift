@@ -1,7 +1,7 @@
 ---
 change_id: reader-polish
 title: Poprawki czytnika i listy z przeglądu projektu
-status: implementing
+status: implemented
 created: 2026-12-29
 updated: 2026-12-29
 archived_at: null

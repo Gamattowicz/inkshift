@@ -636,11 +636,11 @@ Lista wygląda jak półka z komiksami. Na pierwszy rzut oka widać, co jest po 
 
 #### Automated
 
-- [x] 4.1 Wszystkie testy przechodzą: `uv run pytest`
-- [x] 4.2 Sprawdzanie typów przechodzi: `uv run mypy src`
+- [x] 4.1 Wszystkie testy przechodzą: `uv run pytest` — bf7aaa5
+- [x] 4.2 Sprawdzanie typów przechodzi: `uv run mypy src` — bf7aaa5
 
 #### Manual
 
-- [x] 4.3 Na prawdziwej kolekcji od razu widać, które komiksy mają polską wersję; lista nie ma ściany przycisków, a „Przetłumacz” pojawia się pod myszą i przy Tab
-- [x] 4.4 Zwinięte foldery zostają zwinięte po odświeżeniu; filtry „Po polsku” i „Nieprzeczytane” działają razem z szukaniem
-- [x] 4.5 Postęp czytania ma liczby, a wiersz pod tytułem przylega do okładki w każdej szerokości okna, także na telefonie (390 px)
+- [x] 4.3 Na prawdziwej kolekcji od razu widać, które komiksy mają polską wersję; lista nie ma ściany przycisków, a „Przetłumacz” pojawia się pod myszą i przy Tab — bf7aaa5
+- [x] 4.4 Zwinięte foldery zostają zwinięte po odświeżeniu; filtry „Po polsku” i „Nieprzeczytane” działają razem z szukaniem — bf7aaa5
+- [x] 4.5 Postęp czytania ma liczby, a wiersz pod tytułem przylega do okładki w każdej szerokości okna, także na telefonie (390 px) — bf7aaa5
