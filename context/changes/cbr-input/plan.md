@@ -222,10 +222,10 @@ Pierwsze otwarcie RAR/7z kosztuje ok. 1 s (rozpakowanie do folderu w WSL i spako
 
 #### Automated
 
-- [x] 2.1 Wszystkie testy przechodzą: `uv run pytest`
-- [x] 2.2 Sprawdzanie typów przechodzi: `uv run mypy src`
+- [x] 2.1 Wszystkie testy przechodzą: `uv run pytest` — f81d841
+- [x] 2.2 Sprawdzanie typów przechodzi: `uv run mypy src` — f81d841
 
 #### Manual
 
-- [x] 2.3 Lista pokazuje komiksy `.cbr` z kolekcji z okładkami; pierwsze wejście na folder z wieloma CBR nie blokuje otwarcia komiksu ani tłumaczenia
-- [x] 2.4 Tłumaczenie komiksu `.cbr` z kafelka daje `-PL.cbz`, który pojawia się w tym samym kafelku jako polska wersja
+- [x] 2.3 Lista pokazuje komiksy `.cbr` z kolekcji z okładkami; pierwsze wejście na folder z wieloma CBR nie blokuje otwarcia komiksu ani tłumaczenia — f81d841
+- [x] 2.4 Tłumaczenie komiksu `.cbr` z kafelka daje `-PL.cbz`, który pojawia się w tym samym kafelku jako polska wersja — f81d841
