@@ -94,6 +94,7 @@ def test_original_is_untouched(tmp_path: Path) -> None:
     [
         ("missing.cbz", None, "Nie znaleziono"),
         ("broken.cbz", b"not a zip", "poprawny plik CBZ"),
+        ("renamed.cbz", b"Rar!\x1a\x07\x00 rest", "To jest plik CBR z rozszerzeniem .cbz"),
         ("a.cbr", b"Rar!", "tylko pliki CBZ"),
         ("a.PDF", b"%PDF", "tylko pliki CBZ"),
     ],

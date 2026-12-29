@@ -359,25 +359,25 @@ Pierwsze wejście na listę czyta raporty wszystkich wersji PL; kolejne korzysta
 
 #### Automated
 
-- [x] 2.1 Wszystkie testy przechodzą: `uv run pytest`
-- [x] 2.2 Sprawdzanie typów przechodzi: `uv run mypy src`
+- [x] 2.1 Wszystkie testy przechodzą: `uv run pytest` — 381c91b
+- [x] 2.2 Sprawdzanie typów przechodzi: `uv run mypy src` — 381c91b
 
 #### Manual
 
-- [x] 2.3 Po przeczytaniu kilku stron, restarcie serwera i otwarciu w innej przeglądarce komiks otwiera się na tej samej stronie
-- [x] 2.4 Dojście do końca w widoku dwóch stron oznacza komiks jako przeczytany, a „Czytasz teraz” pokazuje właściwe komiksy
+- [x] 2.3 Po przeczytaniu kilku stron, restarcie serwera i otwarciu w innej przeglądarce komiks otwiera się na tej samej stronie — 381c91b
+- [x] 2.4 Dojście do końca w widoku dwóch stron oznacza komiks jako przeczytany, a „Czytasz teraz” pokazuje właściwe komiksy — 381c91b
 
 ### Phase 3: Okładki i siatka
 
 #### Automated
 
-- [ ] 3.1 Wszystkie testy przechodzą: `uv run pytest`
-- [ ] 3.2 Sprawdzanie typów przechodzi: `uv run mypy src`
+- [x] 3.1 Wszystkie testy przechodzą: `uv run pytest`
+- [x] 3.2 Sprawdzanie typów przechodzi: `uv run mypy src`
 
 #### Manual
 
-- [ ] 3.3 Lista z folderem kilkudziesięciu komiksów wyświetla okładki płynnie, także podczas tłumaczenia
-- [ ] 3.4 Siatka jest czytelna w szerokim i wąskim oknie, a tłumaczenie z kafelka działa jak z listy
+- [x] 3.3 Lista z folderem kilkudziesięciu komiksów wyświetla okładki płynnie, także podczas tłumaczenia
+- [x] 3.4 Siatka jest czytelna w szerokim i wąskim oknie, a tłumaczenie z kafelka działa jak z listy
 
 ### Phase 4: Znaczek uwag, szukanie i dokumentacja
 

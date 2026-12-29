@@ -405,6 +405,30 @@ def test_folder_is_picked_in_the_windows_dialog(
     assert post(server, "/api/folders", {"pick": True}, "text/plain") == 415
 
 
+def test_cover_is_served(server: ReaderServer, folder: Path) -> None:
+    make_cbz(folder / "a.cbz", {"1.png": png((640, 960))})
+    make_cbz(folder / "b.cbz", {"1.png": b"x"})
+
+    status, content_type, body = get(server, "/cover", path=str(folder / "a.cbz"))
+
+    assert (status, content_type) == (200, "image/webp")
+    with Image.open(BytesIO(body)) as image:
+        assert image.size == (320, 480)
+    status, _, body = get(server, "/cover", path=str(folder / "b.cbz"))  # a damaged first page
+    assert status == 404 and "unreadable" not in json.loads(body)
+    assert get(server, "/cover", path=str(folder.parent / "c.cbz"))[0] == 404
+
+
+@pytest.mark.parametrize(("content", "format"), [(b"Rar!\x1a\x07\x00 rest", "CBR"), (b"not a zip", None)])
+def test_unreadable_file_is_named_on_its_cover(server: ReaderServer, folder: Path, content: bytes, format: str | None) -> None:
+    (folder / "a.cbz").write_bytes(content)
+
+    status, _, body = get(server, "/cover", path=str(folder / "a.cbz"))
+
+    answer = json.loads(body)
+    assert (status, answer["unreadable"], answer["format"]) == (404, True, format)
+
+
 def test_reading_progress_is_kept_on_the_server(server: ReaderServer, folder: Path) -> None:
     make_cbz(folder / "a.cbz", {f"{number}.png": png() for number in range(3)})
     comic = str(folder / "a.cbz")

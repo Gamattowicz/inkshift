@@ -11,7 +11,7 @@ from typing import Any
 from urllib.parse import parse_qsl, urlsplit
 
 from inkshift.bubbles import ModelError
-from inkshift.cbz import CbzError, page_sizes, read_page, read_report
+from inkshift.cbz import ArchiveError, CbzError, page_sizes, read_page, read_report
 from inkshift.comic import KINDS, Report, translate_comic
 from inkshift.library import (
     Comic,
@@ -20,6 +20,7 @@ from inkshift.library import (
     PickerError,
     Progress,
     can_pick,
+    cover,
     list_comics,
     list_directory,
     list_dirs,
@@ -281,6 +282,16 @@ class _Handler(BaseHTTPRequestHandler):
         elif url.path == "/api/job":
             job = self.server.job
             self._send_json(200, job.describe() if job else {"state": "idle"})
+        elif url.path == "/cover":
+            try:
+                data = cover(self._comic(query["path"]))
+            except ArchiveError as error:
+                # The list says so on the tile; only this way the reader learns why there is no cover.
+                self._send_json(404, {"error": str(error), "unreadable": True, "format": error.format})
+                return
+            if data is None:
+                raise CbzError("Ten komiks nie ma okładki.")
+            self._send(200, "image/webp", data)
         elif url.path == "/page":
             comic, language, number = self._comic(query["path"]), query["lang"], int(query["number"])
             if language not in comic.versions:

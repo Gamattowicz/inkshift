@@ -1,11 +1,15 @@
 import os
 import subprocess
+from io import BytesIO
 from pathlib import Path
 from typing import Any
 
 import pytest
+from PIL import Image
 
-from inkshift.library import Folders, LibraryError, PickerError, Progress, list_comics, list_dirs, pick_folder
+from inkshift.cbz import ArchiveError
+from inkshift.library import Folders, LibraryError, PickerError, Progress, cover, list_comics, list_dirs, pick_folder
+from test_cbz import make_cbz, png
 
 
 def test_original_is_joined_with_its_newest_polish_version(tmp_path: Path) -> None:
@@ -153,3 +157,36 @@ def test_damaged_progress_is_empty(content: str) -> None:
     progress.file.write_text(content)
 
     assert Progress().get("/a.cbz") is None
+
+
+def test_cover_is_small_and_kept(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    make_cbz(tmp_path / "a.cbz", {"1.png": png((1000, 1500)), "2.png": png()})
+    [comic] = list_comics([tmp_path])
+
+    first = cover(comic)
+    assert first is not None
+    with Image.open(BytesIO(first)) as image:
+        assert (image.format, image.size) == ("WEBP", (320, 480))
+
+    with monkeypatch.context() as patch:
+        patch.setattr("inkshift.library.read_page", None)  # the archive is not opened again
+        assert cover(comic) == first
+
+    make_cbz(tmp_path / "a.cbz", {"1.png": png((200, 300))})
+    changed = cover(comic)
+    assert changed is not None
+    with Image.open(BytesIO(changed)) as image:
+        assert image.size == (200, 300)  # a small page is not enlarged
+
+
+def test_damaged_first_page_has_no_cover(tmp_path: Path) -> None:
+    make_cbz(tmp_path / "a.cbz", {"1.png": b"x", "2.png": png()})
+    make_cbz(tmp_path / "b-PL.cbz", {"1.png": png()})
+    (tmp_path / "c.cbz").write_bytes(b"Rar!\x1a\x07\x00 rest")
+    comics = {comic.title: comic for comic in list_comics([tmp_path])}
+
+    assert cover(comics["a"]) is None
+    assert cover(comics["b"]) is not None  # from the Polish version when there is no original
+    with pytest.raises(ArchiveError) as raised:  # cannot be opened at all
+        cover(comics["c"])
+    assert raised.value.format == "CBR"

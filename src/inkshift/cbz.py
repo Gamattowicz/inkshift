@@ -26,6 +26,17 @@ class CbzError(Exception):
     """The comic cannot be read or saved; the message is meant for the user."""
 
 
+class ArchiveError(CbzError):
+    """The file is no comic archive that can be read: not a ZIP, or without images."""
+
+    def __init__(self, message: str, format: str | None = None) -> None:
+        super().__init__(message)
+        self.format = format  # e.g. "CBR" for a RAR archive renamed to .cbz
+
+
+FORMATS = {b"Rar!": "CBR", b"7z\xbc\xaf": "CB7", b"%PDF": "PDF"}  # by the first bytes of the file
+
+
 @dataclass(frozen=True)
 class Page:
     number: int
@@ -66,7 +77,12 @@ def _open_pages(path: Path) -> Iterator[tuple[ZipFile, list[ZipInfo]]]:
     try:
         archive = ZipFile(path, "r")
     except BadZipFile as error:
-        raise CbzError(f"To nie jest poprawny plik CBZ: {path}") from error
+        # Collections hold CBR files renamed to .cbz.
+        with open(path, "rb") as file:
+            format = FORMATS.get(file.read(4))
+        if format:
+            raise ArchiveError(f"To jest plik {format} z rozszerzeniem .cbz; ten format jeszcze nie działa: {path}", format) from error
+        raise ArchiveError(f"To nie jest poprawny plik CBZ: {path}") from error
     except OSError as error:
         raise CbzError(f"Nie można otworzyć pliku: {path} ({error.strerror})") from error
 
@@ -76,7 +92,7 @@ def _open_pages(path: Path) -> Iterator[tuple[ZipFile, list[ZipInfo]]]:
             key=lambda info: natural_key(info.filename),
         )
         if not entries:
-            raise CbzError(f"W pliku nie ma żadnych obrazów: {path}")
+            raise ArchiveError(f"W pliku nie ma żadnych obrazów: {path}")
         yield archive, entries
 
 

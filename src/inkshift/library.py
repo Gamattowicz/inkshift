@@ -1,4 +1,5 @@
 import base64
+import hashlib
 import json
 import os
 import re
@@ -10,12 +11,16 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path
 from tempfile import NamedTemporaryFile
-from threading import Lock
+from io import BytesIO
+from threading import Lock, Semaphore
 from typing import Any
 
-from inkshift.cbz import natural_key
+from PIL import Image
+
+from inkshift.cbz import ArchiveError, natural_key, read_page
 
 POLISH_NAME = re.compile(r"(.+)-PL(?: \(\d+\))?")  # the names given by save_comic
+COVER_WIDTH = 320  # px; twice the width of a tile, for sharp covers on high-density screens
 POLISH_EDITION = re.compile(r"(?<![a-z])polish(?![a-z])", re.IGNORECASE)  # a comic already in Polish: "TRANSL.POLiSH"
 
 
@@ -35,12 +40,20 @@ def data_dir() -> Path:
     return Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local" / "share") / "inkshift"
 
 
-def write_json(file: Path, content: object) -> None:
+def cache_dir() -> Path:
+    return Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "inkshift"
+
+
+def replace_file(file: Path, data: bytes) -> None:
     """Replace the file whole, so that a write cut short leaves the previous version."""
     file.parent.mkdir(parents=True, exist_ok=True)
-    with NamedTemporaryFile("w", encoding="utf-8", dir=file.parent, suffix=".tmp", delete=False) as temporary:
-        json.dump(content, temporary, ensure_ascii=False, indent=1)
+    with NamedTemporaryFile(dir=file.parent, suffix=".tmp", delete=False) as temporary:
+        temporary.write(data)
     os.replace(temporary.name, file)
+
+
+def write_json(file: Path, content: object) -> None:
+    replace_file(file, json.dumps(content, ensure_ascii=False, indent=1).encode())
 
 
 class Folders:
@@ -187,6 +200,47 @@ def list_directory(folder: Path, subfolder: str) -> list[Comic]:
         return _join(folder, [path for path in directory.iterdir() if _visible_cbz(folder, path)])
     except OSError:
         return []
+
+
+_covering = Semaphore(2)  # decoding a 4-6 MB page is heavy; the list asks for dozens of covers at once
+
+
+def cover(comic: Comic) -> bytes | None:
+    """Return the first page, 320 px wide, as WebP, kept on the disk; None when the page cannot be read.
+
+    ArchiveError means that the comic cannot be opened at all.
+    """
+    path = comic.versions.get("en") or comic.versions["pl"]
+    try:
+        stat = path.stat()
+    except OSError:
+        return None
+    # A changed file gets a new cover.
+    key = hashlib.sha256(f"{comic.id}\0{stat.st_mtime_ns}\0{stat.st_size}".encode()).hexdigest()
+    file = cache_dir() / "covers" / f"{key}.webp"
+    try:
+        return file.read_bytes()
+    except OSError:
+        pass
+    with _covering:
+        try:
+            return file.read_bytes()  # made by another request while this one waited
+        except OSError:
+            pass
+        try:
+            with Image.open(BytesIO(read_page(path, 1)[1])) as image:
+                image.thumbnail((COVER_WIDTH, COVER_WIDTH * 10))  # also tells the JPEG decoder to decode it smaller
+                buffer = BytesIO()
+                image.convert("RGB").save(buffer, "WEBP", quality=80)
+        except ArchiveError:
+            raise
+        except Exception:  # as in cbz.iter_pages: zip and image decoders raise many types
+            return None
+        try:
+            replace_file(file, buffer.getvalue())
+        except OSError:
+            pass  # shown anyway, and made again next time
+        return buffer.getvalue()
 
 
 def list_dirs(path: Path) -> tuple[Path, Path | None, list[str]]:
