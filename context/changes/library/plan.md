@@ -371,23 +371,23 @@ Pierwsze wejście na listę czyta raporty wszystkich wersji PL; kolejne korzysta
 
 #### Automated
 
-- [x] 3.1 Wszystkie testy przechodzą: `uv run pytest`
-- [x] 3.2 Sprawdzanie typów przechodzi: `uv run mypy src`
+- [x] 3.1 Wszystkie testy przechodzą: `uv run pytest` — 4935928
+- [x] 3.2 Sprawdzanie typów przechodzi: `uv run mypy src` — 4935928
 
 #### Manual
 
-- [x] 3.3 Lista z folderem kilkudziesięciu komiksów wyświetla okładki płynnie, także podczas tłumaczenia
-- [x] 3.4 Siatka jest czytelna w szerokim i wąskim oknie, a tłumaczenie z kafelka działa jak z listy
+- [x] 3.3 Lista z folderem kilkudziesięciu komiksów wyświetla okładki płynnie, także podczas tłumaczenia — 4935928
+- [x] 3.4 Siatka jest czytelna w szerokim i wąskim oknie, a tłumaczenie z kafelka działa jak z listy — 4935928
 
 ### Phase 4: Znaczek uwag, szukanie i dokumentacja
 
 #### Automated
 
-- [ ] 4.1 Wszystkie testy przechodzą: `uv run pytest`
-- [ ] 4.2 Sprawdzanie typów przechodzi: `uv run mypy src`
+- [x] 4.1 Wszystkie testy przechodzą: `uv run pytest`
+- [x] 4.2 Sprawdzanie typów przechodzi: `uv run mypy src`
 
 #### Manual
 
-- [ ] 4.3 Znaczek zgadza się z raportem w czytniku i prowadzi do niego
-- [ ] 4.4 Szukanie „zolw” i nazwy folderu daje oczekiwane wyniki
-- [ ] 4.5 Obsługa biblioteki jest dla użytkownika wygodna
+- [x] 4.3 Znaczek zgadza się z raportem w czytniku i prowadzi do niego
+- [x] 4.4 Szukanie „zolw” i nazwy folderu daje oczekiwane wyniki
+- [x] 4.5 Obsługa biblioteki jest dla użytkownika wygodna

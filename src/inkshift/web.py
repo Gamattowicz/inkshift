@@ -20,6 +20,7 @@ from inkshift.library import (
     PickerError,
     Progress,
     can_pick,
+    count_findings,
     cover,
     list_comics,
     list_directory,
@@ -193,6 +194,7 @@ class ReaderServer(ThreadingHTTPServer):
                             "versions": list(comic.versions),
                             "subfolder": comic.subfolder,
                             "progress": self.progress.get(comic.id),
+                            "findings": count_findings(comic),
                         }
                         for comic in comics
                         if comic.folder == folder

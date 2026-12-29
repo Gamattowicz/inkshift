@@ -9,6 +9,7 @@ import time
 from collections import defaultdict
 from collections.abc import Iterable
 from dataclasses import dataclass
+from functools import cache
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 from io import BytesIO
@@ -17,7 +18,8 @@ from typing import Any
 
 from PIL import Image
 
-from inkshift.cbz import ArchiveError, natural_key, read_page
+from inkshift.cbz import ArchiveError, natural_key, read_page, read_report
+from inkshift.comic import Report
 
 POLISH_NAME = re.compile(r"(.+)-PL(?: \(\d+\))?")  # the names given by save_comic
 COVER_WIDTH = 320  # px; twice the width of a tile, for sharp covers on high-density screens
@@ -241,6 +243,23 @@ def cover(comic: Comic) -> bytes | None:
         except OSError:
             pass  # shown anyway, and made again next time
         return buffer.getvalue()
+
+
+def count_findings(comic: Comic) -> int | None:
+    """Count all findings in the report of the newest Polish version; None when it has no report."""
+    path = comic.versions.get("pl")
+    try:
+        stat = path.stat() if path else None
+    except OSError:
+        return None
+    return _count_findings(path, stat.st_mtime_ns, stat.st_size) if path and stat else None
+
+
+@cache  # by file, date and size: opening every archive at each visit to the list is slow on Windows drives
+def _count_findings(path: Path, modified: int, size: int) -> int | None:
+    data = read_report(path)
+    report = Report.from_json(data) if data is not None else None
+    return len(report.findings) if report else None
 
 
 def list_dirs(path: Path) -> tuple[Path, Path | None, list[str]]:

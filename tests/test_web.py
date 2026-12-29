@@ -85,7 +85,7 @@ def test_both_versions_of_a_page_are_served_unchanged(server: ReaderServer, fold
     [group] = get_json(server, "/api/comics")["folders"]
     [comic] = group.pop("comics")
     assert group == {"path": str(folder), "name": "komiksy", "available": True}
-    assert comic == {"path": str(folder / "ą & b.cbz"), "title": "ą & b", "versions": ["pl", "en"], "subfolder": "", "progress": None}
+    assert comic == {"path": str(folder / "ą & b.cbz"), "title": "ą & b", "versions": ["pl", "en"], "subfolder": "", "progress": None, "findings": None}
     assert get_json(server, "/api/comic", path=comic["path"]) == {
         "title": "ą & b",
         "pages": 3,
@@ -232,6 +232,8 @@ def test_translation_runs_in_the_background(
     assert sorted(path.name for path in folder.iterdir()) == ["a-PL.cbz", "a.cbz", other.name]
     assert comic.read_bytes() == before
     assert get_json(server, "/api/comic", path=str(folder / "a.cbz"))["report"] is True
+    findings = {item["title"]: item["findings"] for item in get_json(server, "/api/comics")["folders"][0]["comics"]}
+    assert findings == {"a": 2, "b": None}
     report = get_json(server, "/api/report", path=str(folder / "a.cbz"))
     assert report["total"] == 2
     assert [group["title"].split(",")[0] for group in report["groups"]] == ["Nieprzetłumaczone", "Uszkodzone strony"]

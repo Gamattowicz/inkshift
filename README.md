@@ -25,16 +25,32 @@ uv run inkshift "ścieżka/do/komiksu.cbz"
 ### Czytnik w przeglądarce
 
 ```
+uv run inkshift gui
 uv run inkshift gui "ścieżka/do/folderu"
 ```
 
-Komenda wypisuje adres, pod którym jest lista komiksów CBZ z folderu i podfolderów (bez podanej ścieżki: z bieżącego folderu). Ctrl+C kończy pracę. Czytnik jest dostępny tylko z tego komputera. Do samego czytania Ollama nie jest potrzebna.
+Komenda wypisuje adres czytnika. Ctrl+C kończy pracę. Czytnik jest dostępny tylko z tego komputera. Do samego czytania Ollama nie jest potrzebna.
+
+#### Biblioteka
+
+- Foldery z komiksami ustawia się w czytniku przyciskiem „Foldery”. „Dodaj folder” pozwala przejść po dysku albo wkleić ścieżkę (pod WSL otwiera okno wyboru folderu Windows), a „Usuń z listy” tylko zapomina folder: pliki zostają na dysku. `inkshift gui <folder>` też dopisuje folder do listy.
+- Każdy folder jest na liście osobną grupą, razem z podfolderami. Lista pokazuje pliki CBZ. Plik w innym formacie, np. CBR z rozszerzeniem `.cbz`, ma komunikat na okładce i się nie otwiera.
+- Przy każdym komiksie jest okładka, postęp czytania i liczba uwag z raportu. Kliknięcie znaczka, np. „3 uwagi”, otwiera komiks z raportem. „Czytasz teraz” pokazuje do 6 ostatnio otwartych komiksów, nieprzeczytanych do końca.
+- Pole szukania filtruje listę po tytule i nazwie folderu, bez względu na wielkość liter i polskie znaki: „zolw” znajduje „Żółw”. Esc czyści pole.
+- Komiks otwiera się na ostatnio czytanej stronie. Postęp jest zapisany na serwerze, więc przetrwa restart i otwarcie w innej przeglądarce.
+
+Czytnik zapisuje w katalogu użytkownika (zmienne `XDG_CONFIG_HOME`, `XDG_DATA_HOME` i `XDG_CACHE_HOME` zmieniają te miejsca):
+
+- `~/.config/inkshift/folders.json`: foldery biblioteki,
+- `~/.local/share/inkshift/progress.json`: postęp czytania,
+- `~/.cache/inkshift/covers/`: okładki; po usunięciu powstaną ponownie.
+
+#### Czytanie
 
 - **Spacja** albo przycisk w prawym dolnym rogu przełącza między polską wersją a oryginałem. Gdy są pliki `-PL.cbz`, `-PL (2).cbz` itd., pokazywany jest najnowszy.
 - **Kółko myszy** albo **strzałki w lewo i prawo** zmieniają stronę. W widoku „Szerokość okna” kółko i strzałki w górę i w dół przewijają stronę; na jej końcu kolejny ruch kółka przechodzi do następnej.
 - **Dwie strony** to widok domyślny: pierwsza strona sama, potem 2–3, 4–5 itd. Gotowa rozkładówka jest pokazywana sama. Pozostałe widoki to „Jedna strona” i „Szerokość okna”.
 - **F** albo przycisk „Pełny ekran” włącza i wyłącza pełny ekran (wyłącza go też Esc). Pasek jest wtedy schowany i wraca po najechaniu myszą na dół ekranu, a tytuł i numer strony są po lewej.
-- Komiks otwiera się na ostatnio czytanej stronie. Pamięta ją przeglądarka, dla ok. 30 ostatnich komiksów.
 
 ### Tłumaczenie w przeglądarce
 

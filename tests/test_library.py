@@ -7,8 +7,18 @@ from typing import Any
 import pytest
 from PIL import Image
 
-from inkshift.cbz import ArchiveError
-from inkshift.library import Folders, LibraryError, PickerError, Progress, cover, list_comics, list_dirs, pick_folder
+from inkshift.cbz import REPORT_NAME, ArchiveError
+from inkshift.library import (
+    Folders,
+    LibraryError,
+    PickerError,
+    Progress,
+    count_findings,
+    cover,
+    list_comics,
+    list_dirs,
+    pick_folder,
+)
 from test_cbz import make_cbz, png
 
 
@@ -190,3 +200,20 @@ def test_damaged_first_page_has_no_cover(tmp_path: Path) -> None:
     with pytest.raises(ArchiveError) as raised:  # cannot be opened at all
         cover(comics["c"])
     assert raised.value.format == "CBR"
+
+
+def test_findings_are_counted_once_per_file(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    report = b'{"total": 5, "findings": [' + b", ".join([b'{"kind": "damaged", "page": 1, "bubble": null, "box": null, "detail": ""}'] * 3) + b"]}"
+    make_cbz(tmp_path / "a.cbz", {"1.png": png()})
+    make_cbz(tmp_path / "a-PL.cbz", {"1.png": png(), REPORT_NAME: report})
+    make_cbz(tmp_path / "b.cbz", {"1.png": png()})
+    make_cbz(tmp_path / "b-PL.cbz", {"1.png": png()})  # translated by an older inkshift
+    comics = {comic.title: comic for comic in list_comics([tmp_path])}
+
+    assert (count_findings(comics["a"]), count_findings(comics["b"])) == (3, None)
+    with monkeypatch.context() as patch:
+        patch.setattr("inkshift.library.read_report", None)  # the archive is not opened again
+        assert count_findings(comics["a"]) == 3
+
+    make_cbz(tmp_path / "a-PL.cbz", {"1.png": png(), REPORT_NAME: b'{"total": 5, "findings": []}'})
+    assert count_findings(comics["a"]) == 0  # a new translation
