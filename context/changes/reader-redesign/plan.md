@@ -287,28 +287,28 @@ Ciasteczka `inkshift` i `inkshift-folds` bez zmian.
 
 #### Automated
 
-- [x] 1.1 Wszystkie testy przechodzą: `uv run pytest`
-- [x] 1.2 Sprawdzanie typów przechodzi: `uv run mypy src`
-- [x] 1.3 Każdy dołączony font ma znaki ąćęłńóśźż i ĄĆĘŁŃÓŚŹŻ (jednorazowo: `uv run --with fonttools`)
+- [x] 1.1 Wszystkie testy przechodzą: `uv run pytest` — 1a1894d
+- [x] 1.2 Sprawdzanie typów przechodzi: `uv run mypy src` — 1a1894d
+- [x] 1.3 Każdy dołączony font ma znaki ąćęłńóśźż i ĄĆĘŁŃÓŚŹŻ (jednorazowo: `uv run --with fonttools`) — 1a1894d
 
 #### Manual
 
-- [x] 1.4 Na prawdziwej kolekcji lista, czytnik, foldery, siatka, ściąga i raport mają nową paletę i fonty, a polskie znaki wyglądają dobrze
-- [x] 1.5 Fokus klawiaturą (Tab) jest wszędzie widoczny
+- [x] 1.4 Na prawdziwej kolekcji lista, czytnik, foldery, siatka, ściąga i raport mają nową paletę i fonty, a polskie znaki wyglądają dobrze — 1a1894d
+- [x] 1.5 Fokus klawiaturą (Tab) jest wszędzie widoczny — 1a1894d
 
 ### Phase 2: Lista
 
 #### Automated
 
-- [ ] 2.1 Wszystkie testy przechodzą: `uv run pytest`
-- [ ] 2.2 Sprawdzanie typów przechodzi: `uv run mypy src`
+- [x] 2.1 Wszystkie testy przechodzą: `uv run pytest`
+- [x] 2.2 Sprawdzanie typów przechodzi: `uv run mypy src`
 
 #### Manual
 
-- [ ] 2.3 Góra listy pokazuje ostatnio czytany komiks, a „Czytaj dalej” otwiera go na właściwej stronie; długie tytuły z kolekcji wyglądają dobrze
-- [ ] 2.4 Kolory pasków serii pasują do okładek i są widoczne, a PL i EN widać na pierwszy rzut oka
-- [ ] 2.5 Przy prawdziwym tłumaczeniu fale przybywają strona po stronie, a „Przerwij” działa
-- [ ] 2.6 Przy dużej kolekcji lista nie zwalnia w porównaniu z obecną
+- [x] 2.3 Góra listy pokazuje ostatnio czytany komiks, a „Czytaj dalej” otwiera go na właściwej stronie; długie tytuły z kolekcji wyglądają dobrze
+- [x] 2.4 Kolory pasków serii pasują do okładek i są widoczne, a PL i EN widać na pierwszy rzut oka
+- [x] 2.5 Przy prawdziwym tłumaczeniu fale przybywają strona po stronie, a „Przerwij” działa
+- [x] 2.6 Przy dużej kolekcji lista nie zwalnia w porównaniu z obecną
 
 ### Phase 3: Czytnik
 

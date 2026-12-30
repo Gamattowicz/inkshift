@@ -4,10 +4,12 @@ import json
 import re
 import shutil
 from collections.abc import Callable, Iterator
+from io import BytesIO
 from pathlib import Path
 from urllib.parse import quote
 
 import pytest
+from PIL import Image
 from playwright.sync_api import Browser, Page, Route, expect, sync_playwright
 
 import inkshift.web
@@ -465,6 +467,78 @@ def test_the_list_shows_the_polish_version_and_the_progress(page: Page, folder: 
     tile("b").get_by_role("link").focus()
     page.keyboard.press("Tab")
     expect(button).to_be_focused()
+
+
+def test_the_comic_read_last_is_large_at_the_top(page: Page, folder: Path, server: ReaderServer) -> None:
+    for name in ("a.cbz", "b.cbz", "c.cbz"):
+        make_cbz(folder / name, {f"{number}.png": png() for number in range(12)})
+    server.scan()
+    server.progress.save(str(folder / "b.cbz"), 2, 12, False)
+    server.progress.save(str(folder / "c.cbz"), 6, 12, False)
+    page.goto("/")
+    now = page.locator("#now")
+    expect(page.locator("#totals")).to_have_text("3 pozycje · 0 po polsku")
+    expect(now.locator("h2")).to_have_text("c")
+    expect(now).to_contain_text("czytasz teraz · strona 6 z 12")
+    shelf = page.locator("#comics .reading .tile:visible .name")
+    expect(shelf).to_have_text(["b"])  # the one at the top is not shown twice
+
+    page.locator("#search").fill("c")
+    expect(now).to_be_hidden()
+    expect(shelf).to_have_text(["c"])  # found on the shelf instead
+    page.locator("#search").fill("")
+
+    now.get_by_role("link", name="Czytaj dalej").click()
+    expect(page.locator("#position")).to_have_text("6–7 / 12")
+
+
+def test_the_translation_makes_waves_one_line_for_a_page(page: Page, folder: Path) -> None:
+    make_cbz(folder / "a.cbz", {"1.png": png()})
+    state: dict[str, object] = {"state": "running", "path": str(folder / "a.cbz"), "title": "a", "page": 3, "pages": 4}
+    job_stub(page, state)
+    lines, waving = page.locator("#job .waves path"), page.locator("#job .waves path.on")
+    page.goto("/")
+    expect(lines).to_have_count(4)
+    expect(waving).to_have_count(2)
+    expect(page.locator("#job .waves path.now")).to_have_count(1)  # the page being translated
+    shape = lines.first.get_attribute("d")
+    wait_until(page, lambda: lines.first.get_attribute("d") != shape)  # they never rest
+
+    page.emulate_media(reduced_motion="reduce")
+    page.reload()
+    expect(lines).to_have_count(4)
+    wait_until(page, lambda: lines.first.get_attribute("d") is not None)
+    shape = lines.first.get_attribute("d")
+    page.wait_for_timeout(300)
+    assert lines.first.get_attribute("d") == shape  # unless the system asks for no motion
+    page.emulate_media(reduced_motion="no-preference")
+    page.reload()
+
+    state.update(page=26, pages=50)
+    expect(lines).to_have_count(32)
+    expect(waving).to_have_count(16)
+
+    state.update(state="done", findings=0)
+    expect(page.locator("#job .waves")).to_be_hidden()
+    expect(page.locator("#job")).to_contain_text("Bez uwag.")
+
+
+def test_the_strip_takes_the_main_colour_of_its_cover(page: Page, folder: Path) -> None:
+    # Two close reds, one on each end of the colour circle, cover more than the blue, though less each.
+    cover = Image.new("RGB", (60, 90), (30, 60, 200))
+    cover.paste((200, 30, 60), (0, 0, 60, 28))
+    cover.paste((200, 60, 30), (0, 28, 60, 56))
+    red = BytesIO()
+    cover.save(red, "PNG")
+    make_cbz(folder / "a.cbz", {"1.png": red.getvalue()})
+    make_cbz(folder / "b.cbz", {"1.png": png()})
+    page.goto("/")
+    colour = lambda title: page.locator(f'.tile[data-search^="{title} "]').evaluate("tile => tile.style.getPropertyValue('--cover')")
+    wait_until(page, lambda: colour("a") != "")
+    red_part, green, blue = (int(value) for value in re.findall(r"\d+", colour("a")))
+    assert red_part > 180 and green < 110 and blue < 110
+    page.wait_for_function("[...document.querySelectorAll('.cover img')].every((image) => image.complete)")
+    assert colour("b") == ""  # a grey cover leaves cream
 
 
 def test_folders_fold_and_the_list_is_filtered(page: Page, folder: Path, server: ReaderServer) -> None:

@@ -35,14 +35,31 @@
   button:disabled, button[aria-disabled="true"] { cursor: default; opacity: .4; }
   :focus-visible { outline: 3px solid var(--cream); outline-offset: 2px; }
 
-  #list { max-width: 78rem; margin: 0 auto; padding: 3rem 1.5rem; }
-  h1 { font-size: 2.6rem; font-weight: 600; line-height: 1.1; margin: 0 0 1.5rem; }
+  #list { max-width: 160rem; margin: 0 auto; padding: 2.5rem clamp(1rem, 3vw, 3.5rem); }
+  #head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: .5rem 1rem; }
+  h1 { font: 700 2.9rem/1 var(--hand); margin: 0; }
+  #totals { margin: 0; color: var(--muted); font: var(--label); letter-spacing: .14em; text-transform: uppercase; }
+  #top { display: grid; grid-template-columns: minmax(0, 1fr); align-items: end; gap: 1.5rem 3.5rem; }
+  #top:has(#now:not([hidden])):has(#job) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  @media (max-width: 60rem) { #top:has(#now:not([hidden])):has(#job) { grid-template-columns: minmax(0, 1fr); } }
+  #now, #job { margin-top: 1.5rem; min-width: 0; }
+  #now h2 { margin: 0; font: 700 clamp(2.25rem, 3vw, 3.25rem)/1.15 var(--hand); }
+  /* Clamped on the link, without padding, so no part of a third line shows under the second. */
+  #now h2 a { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; text-decoration: none; }
+  #now h2 a:hover { text-decoration: underline; text-decoration-thickness: 3px; }
+  #now p { margin: .6rem 0 0; color: var(--muted); font: var(--label); letter-spacing: .14em; text-transform: uppercase; }
+  .go { display: inline-flex; gap: 1.75rem; margin-top: .9rem; padding: .7rem 1.1rem; background: var(--red); color: #fff; font: 700 1rem/1.2 "Courier Prime", monospace; letter-spacing: .12em; text-transform: uppercase; text-decoration: none; }
+  .go:hover { background: var(--cream); color: var(--navy); }
   h2 { font-size: 1.5rem; font-weight: 600; margin: 2.75rem 0 .25rem; overflow-wrap: anywhere; }
+  #comics > :first-child > h2 { margin-top: 1.75rem; }
+  #comics :is(h2, h3)[data-count]::after { content: attr(data-count); margin-left: .75rem; color: var(--muted); font: var(--label); letter-spacing: .14em; text-transform: uppercase; }
+  /* The comic read last is shown large above the list; a search or a filter brings its cover back to the shelf. */
+  #comics:not(.filtering) :is(.latest, .reading:not(:has(.tile + .tile))) { display: none; }
   h3 { font-size: 1.2rem; font-weight: 500; margin: 1.5rem 0 .25rem; overflow-wrap: anywhere; }
   h1, h2, h3 { text-wrap: balance; }
   ul { list-style: none; margin: 0; padding: 0; }
   /* A shelf of comics: fewer columns in a narrower window. */
-  .shelf { display: grid; grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr)); gap: 2rem 1.75rem; margin-top: 1rem; }
+  .shelf { display: grid; grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); gap: 2rem 1.75rem; margin-top: 1rem; }
   @media (max-width: 30rem) { .shelf { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem 1rem; } }
   .tile { position: relative; display: flex; flex-direction: column; gap: .6rem; min-width: 0; container-type: inline-size; }
   .tile > a { display: flex; flex-direction: column; gap: .45rem; color: inherit; text-decoration: none; }
@@ -57,11 +74,11 @@
   .badge:hover { background: var(--cream); }
   .tile:has(> a[href]:hover) .badge { translate: 0 -.25rem; }
   /* The versions are the first thing to see on a cover: red PL can be told from afar. */
-  .langs { position: absolute; top: .5rem; left: .5rem; z-index: 1; display: flex; gap: .25rem; }
+  .langs { position: absolute; bottom: .5rem; left: .5rem; z-index: 1; display: flex; gap: .25rem; }
   .lang { padding: .2rem .55rem; background: var(--cream); color: var(--navy); font: 700 .95rem/1.2 "Courier Prime", monospace; box-shadow: 0 2px 6px rgb(0 0 0 / .5); }
   .lang.pl { background: var(--red); color: #fff; }
   /* Translating is at hand on the bottom of the cover, not a wall of buttons under it. */
-  .tile > .action { position: absolute; left: .5rem; right: .5rem; top: calc(150cqw - .5rem); translate: 0 -100%; visibility: hidden; padding-inline: .5rem; letter-spacing: .06em; background: var(--cream); border-color: var(--cream); color: var(--navy); }
+  .tile > .action { position: absolute; left: .5rem; right: .5rem; top: calc(150cqw - 2.6rem); translate: 0 -100%; visibility: hidden; padding-inline: .5rem; letter-spacing: .06em; background: var(--cream); border-color: var(--cream); color: var(--navy); }
   .tile:hover > .action, .tile:focus-within > .action { visibility: visible; }
   @media (hover: none) { .tile > .action { visibility: visible; } }
   .tile > .action.again { background: rgb(23 26 36 / .88); border-color: var(--line); color: var(--cream); }
@@ -73,51 +90,56 @@
   .fold[aria-expanded="false"]::before { content: "▸" / ""; }
   .fold:hover { text-decoration: underline; }
   #comics:not(.filtering) .folded > :not(h2, h3) { display: none; }
-  #tools { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; }
+  #tools { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; margin-top: 1.75rem; padding-bottom: .9rem; border-bottom: 1px solid var(--line); }
+  #tools .action { border-color: transparent; }
   #search { color-scheme: light; flex: 0 1 26rem; min-width: 0; font: 700 1.4rem/1.2 var(--hand); color: var(--blue); padding: .3rem .85rem; border: 0; border-top: 6px solid var(--red); border-radius: 0; background: var(--cream); }
   #search::placeholder { color: var(--blue); opacity: 1; }
   #no-results { margin: 2rem 0; }
   /* A warning card on a file that cannot be opened. */
-  .notice { position: absolute; inset: auto .5rem .5rem; padding: .4rem .55rem; background: var(--amber); color: var(--navy); font-size: .85rem; line-height: 1.25; text-align: left; }
+  .notice { position: absolute; inset: auto .5rem 2.6rem; padding: .4rem .55rem; background: var(--amber); color: var(--navy); font-size: .85rem; line-height: 1.25; text-align: left; }
   .tile > a[href]:hover .name { text-decoration: underline; }
-  .name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; font-size: 1rem; line-height: 1.3; overflow-wrap: anywhere; }
-  .meta { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .5rem .75rem; min-height: 1.4rem; color: var(--muted); font: var(--label); }
-  .meta:empty { display: none; }
-  .meta .mark { position: relative; display: flex; align-items: center; gap: .5rem; }
-  .meta .progress { width: 3.5rem; }
+  .name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; font-size: 1rem; line-height: 1.3; overflow-wrap: anywhere; }
+  /* Under the cover a strip in its main colour, filled as far as the comic is read. */
+  .meta { display: flex; flex-direction: column; align-items: stretch; gap: .35rem; min-height: 1.9rem; color: var(--muted); font: var(--label); }
+  .meta .mark { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: .35rem; }
+  .meta .progress { width: 100%; }
   .count { font-variant-numeric: tabular-nums; }
   /* The tooltip of the bar and the tick, under the mouse or the keyboard focus on the row. */
-  .mark:has(.progress:hover, .read:hover)::after, a:focus-visible .mark[data-tip]::after {
+  .mark[data-tip]:has(.progress:hover, .read:hover)::after, a:focus-visible .mark[data-tip]::after {
     content: attr(data-tip); position: absolute; z-index: 1; left: 0; bottom: calc(100% + .55rem);
     padding: .3rem .65rem; background: var(--cream); color: var(--navy);
     font: 500 .85rem/1.3 "Jost", sans-serif; white-space: nowrap; pointer-events: none; animation: tip .15s ease-out;
   }
-  .mark:has(.progress:hover, .read:hover)::before, a:focus-visible .mark[data-tip]::before {
+  .mark[data-tip]:has(.progress:hover, .read:hover)::before, a:focus-visible .mark[data-tip]::before {
     content: ""; position: absolute; left: 1.9rem; bottom: calc(100% + .2rem); border: .35rem solid transparent; border-bottom: 0; border-top-color: var(--cream); animation: tip .15s ease-out;
   }
-  .mark[role="img"]::before { left: .35rem !important; } /* over the middle of the tick, not of the bar */
+  .mark[role="img"]::before { left: .2rem !important; } /* over the middle of the tick, not of the bar */
   @keyframes tip { from { opacity: 0; translate: 0 .25rem; } }
-  .progress { width: 100%; height: .45rem; background: var(--line); overflow: hidden; }
-  .meta .progress span { display: block; width: calc(var(--value) * 100%); height: 100%; background: var(--red); animation: fill .8s cubic-bezier(.2, .8, .2, 1); }
+  .progress { display: block; height: .45rem; background: var(--line); overflow: hidden; }
+  .progress.idle { background: var(--cover, var(--cream)); opacity: .55; } /* not started */
+  .meta .progress span { display: block; width: calc(var(--value) * 100%); height: 100%; background: var(--cover, var(--cream)); animation: fill .8s cubic-bezier(.2, .8, .2, 1); }
   @keyframes fill { from { width: 0; } }
-  .read { width: 1.3rem; height: 1.3rem; color: var(--red); animation: pop .4s cubic-bezier(.3, 1.6, .5, 1); }
+  .read { width: 1rem; height: 1rem; color: var(--muted); animation: pop .4s cubic-bezier(.3, 1.6, .5, 1); }
   @keyframes pop { from { transform: scale(.3); opacity: 0; } }
   @media (prefers-reduced-motion: reduce) { .meta .progress span, .read, .mark::before, .mark::after { animation: none !important; } }
   .action { border: 1px solid rgb(244 241 232 / .45); padding: .45rem .9rem; font: var(--label); letter-spacing: .12em; text-transform: uppercase; }
   .action:enabled:not([aria-disabled="true"]):hover { background: var(--cream); border-color: var(--cream); color: var(--navy); }
   #tools .action[aria-pressed="true"], .tile > .action:enabled:not([aria-disabled="true"]):hover { background: var(--red); border-color: var(--red); color: #fff; }
   /* The translation has its own place above the list, so neither the search nor a long scroll hides it. */
-  #job { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem 1rem; margin: 1.5rem 0 0; padding: .8rem 1rem; background: var(--raised); }
+  #job { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem 1rem; padding: .8rem 1rem; background: var(--raised); }
   #job.failed { background: var(--amber); color: var(--navy); }
   #job.failed .action { border-color: var(--navy); }
   #job.failed .action:hover { background: var(--navy); color: var(--cream); }
   #job.failed :focus-visible { outline-color: var(--navy); }
-  #job progress { flex: 1 0 100%; height: .45rem; accent-color: var(--red); }
-  /* A bar with no value keeps the browser's moving one, so "preparing" is seen to be busy. */
-  #job progress:not(:indeterminate) { appearance: none; border: 0; background: none; }
-  #job progress:not(:indeterminate)::-webkit-progress-bar { background: var(--line); }
-  #job progress:not(:indeterminate)::-webkit-progress-value { background: var(--red); }
-  #job progress:not(:indeterminate)::-moz-progress-bar { background: var(--red); }
+  /* While it runs: waves, one line for a page, and a typed caption under them. */
+  #job.active { padding: 0; background: none; font: var(--label); letter-spacing: .1em; text-transform: uppercase; }
+  #job.active [role="status"] { margin-left: auto; }
+  #job.active .action { padding: .2rem 0; border: 0; color: var(--red-text); }
+  #job.active .action:hover { background: none; color: var(--cream); text-decoration: underline; }
+  .waves { flex: 1 0 100%; width: 100%; height: 14rem; border-bottom: 1px solid var(--line); fill: var(--navy); stroke: rgb(244 241 232 / .3); stroke-width: 1.5; }
+  .waves path { vector-effect: non-scaling-stroke; }
+  .waves path.on { stroke: url(#flow); stroke-width: 1.8; }
+  .waves path.now { stroke: var(--red-text); stroke-width: 3; } /* the page being translated */
   #job a { overflow-wrap: anywhere; }
   .job-mark { white-space: nowrap; color: var(--red-text); }
   #folders { background: var(--raised); padding: 1.25rem; margin: 1rem 0 1.5rem; }
@@ -251,17 +273,19 @@
 
 <!-- Flags drawn here: Windows shows no flag emoji. -->
 <svg width="0" height="0" style="position: absolute" aria-hidden="true">
-  <symbol id="icon-read" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="currentColor"/><path d="M7 12.5l3.2 3.2L17 9" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="icon-read" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="currentColor"/><path d="M7 12.5l3.2 3.2L17 9" fill="none" stroke="#171a24" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
 </svg>
 
 <main id="list" hidden>
-  <h1>Komiksy</h1>
+  <header id="head"><h1>inkshift</h1><p id="totals"></p></header>
   <p id="error" role="alert" hidden></p>
+  <!-- The comic read last, and beside it the translation while there is one. -->
+  <div id="top"><section id="now" aria-label="Czytasz teraz" hidden></section></div>
   <div id="tools">
-    <button id="folders-switch" class="action" aria-expanded="false" aria-controls="folders">Foldery</button>
     <input id="search" type="search" placeholder="Szukaj po tytule albo folderze" aria-label="Szukaj komiksów" autocomplete="off" spellcheck="false" hidden>
     <button id="only-pl" class="action filter" aria-pressed="false" hidden>Po polsku</button>
     <button id="unread" class="action filter" aria-pressed="false" hidden>Nieprzeczytane</button>
+    <button id="folders-switch" class="action" aria-expanded="false" aria-controls="folders">Foldery</button>
   </div>
   <section id="folders" aria-labelledby="folders-title" hidden>
     <h2 id="folders-title">Foldery biblioteki</h2>
@@ -840,12 +864,60 @@
   const jobLabel = element("strong");
   const jobName = element("a");
   const jobText = element("span", { role: "status" });
-  const jobProgress = element("progress", { ariaLabel: "Postęp tłumaczenia" });
+  const jobProgress = element("progress", { className: "sr", ariaLabel: "Postęp tłumaczenia" }); // the waves are for the eye
   const stopJob = () => confirm(`Przerwać tłumaczenie „${job.title}”? Polski plik nie powstanie.`) && command("/api/stop", { path: job.path });
   const jobStop = element("button", { className: "action", onclick: stopJob }, "Przerwij");
   const jobRetry = element("button", { className: "action", onclick: () => command("/api/translate", { path: job.path }) }, "Spróbuj ponownie");
   const jobReport = element("a");
-  const jobBox = element("div", { id: "job" }, jobLabel, jobName, jobText, jobStop, jobRetry, jobReport, jobProgress);
+  const drawing = (tag, attributes) => {
+    const made = document.createElementNS("http://www.w3.org/2000/svg", tag);
+    for (const [name, value] of Object.entries(attributes)) made.setAttribute(name, value);
+    return made;
+  };
+  const waves = drawing("svg", { class: "waves", viewBox: "0 0 560 220", preserveAspectRatio: "none", "aria-hidden": "true" });
+  // The colour that flows along the translated lines.
+  const flow = drawing("linearGradient", { id: "flow", gradientUnits: "userSpaceOnUse", spreadMethod: "reflect", y1: 0, y2: 0 });
+  ["#f4f1e8", "#ff6b7d", "#e9b44c", "#f4f1e8", "#7d97ff"].forEach((color, index) => flow.append(drawing("stop", { offset: index / 4, "stop-color": color })));
+  const swell = drawing("g", {});
+  waves.append(flow, swell);
+  const jobBox = element("div", { id: "job" }, waves, jobLabel, jobName, jobText, jobStop, jobRetry, jobReport, jobProgress);
+
+  // One line for each page, at most 32: a translated page makes waves, the one being translated is red, the others only ripple.
+  function drawWaves(pages, done) {
+    const lines = Math.min(pages || 12, 32), busy = Math.round((lines * done) / (pages || 1));
+    while (swell.childElementCount > lines) swell.lastChild.remove();
+    while (swell.childElementCount < lines) swell.append(drawing("path", {}));
+    [...swell.children].forEach((path, line) => path.setAttribute("class", line < busy ? "on" : line === busy && job.state === "running" ? "now" : ""));
+  }
+
+  // The lines never rest while a translation runs. Ripples of three sizes travel both ways, and every line lags
+  // a little behind the one above, so a swell rolls down the stack.
+  const still = matchMedia("(prefers-reduced-motion: reduce)");
+  let frame = 0, painted = 0;
+  function ripple(time) {
+    frame = active() && jobBox.isConnected && !still.matches ? requestAnimationFrame(ripple) : 0;
+    // About 30 pictures a second, and none while the list is not seen: the graphics card is busy translating.
+    if ((frame && time - painted < 32) || !waves.checkVisibility()) return;
+    painted = time;
+    const t = still.matches ? 0 : time / 1000, lines = swell.childElementCount;
+    flow.setAttribute("x1", (t * 70) % 1120);
+    flow.setAttribute("x2", ((t * 70) % 1120) + 560);
+    [...swell.children].forEach((path, line) => {
+      const kind = path.getAttribute("class");
+      const height = kind === "on" ? 38 * (1 + 0.25 * Math.sin(t * 1.1 - line * 0.4)) : kind === "now" ? 46 * (1 + 0.3 * Math.sin(t * 4)) : 8;
+      const base = 58 + (line * 152) / Math.max(lines - 1, 1), middle = 280 + 80 * Math.sin(t * 0.45 + line * 0.32);
+      let d = "";
+      for (let x = 0; x <= 560; x += 4) {
+        const wave =
+          0.55 * Math.sin(x * 0.034 - t * 1.7 + line * 0.55) +
+          0.3 * Math.sin(x * 0.077 + t * 2.3 + line * 1.3) +
+          0.15 * Math.sin(x * 0.19 - t * 3.1 + line * 2.1);
+        const y = base - height * wave * wave * Math.exp(-(((x - middle) / 140) ** 4)) - 0.7 * Math.sin(x * 0.05 - t * 2 + line);
+        d += `${x ? "L" : "M"}${x} ${y.toFixed(1)}`;
+      }
+      path.setAttribute("d", d);
+    });
+  }
   const rows = new Map(); // comic path -> its row and button on the list
   let job = { state: "idle" }, timer = 0, lost = false;
   const active = () => job.state === "preparing" || job.state === "running";
@@ -915,6 +987,9 @@
         }[job.state];
     jobBox.classList.toggle("failed", job.state === "failed");
     jobProgress.hidden = !active();
+    jobBox.classList.toggle("active", active());
+    waves.toggleAttribute("hidden", !active());
+    if (active()) drawWaves(job.pages, job.saving ? job.pages : Math.max(job.page - 1, 0));
     if (job.state === "running") {
       jobProgress.max = job.pages;
       jobProgress.value = job.page - 1; // the current page is not ready yet
@@ -924,7 +999,8 @@
     jobReport.hidden = job.state !== "done" || !job.findings;
     jobReport.href = `#${encodeURIComponent(job.path)}&raport`;
     jobReport.textContent = `Raport: ${findingsText(job.findings)}`;
-    if (!jobBox.isConnected) $("no-results").before(jobBox);
+    if (!jobBox.isConnected) $("top").append(jobBox);
+    if (active() && !frame) ripple(performance.now());
     // Every tile of the comic, also the one in "Czytasz teraz".
     for (const tile of active() ? $("comics").querySelectorAll(".tile") : []) {
       if (tile.dataset.path !== job.path) continue;
@@ -996,14 +1072,16 @@
   }
 
   // One flag per version of the comic; the words are for the tooltip and screen readers.
-  // A bar for a comic being read, a tick for one read to the end; the words are in the tooltip.
+  // A strip for every comic: filled as far as it is read, with a tick when read to the end; the words are in the tooltip.
   function progressMark(progress) {
     const mark = element("span", { className: "mark" });
     if (progress?.finished) {
       mark.dataset.tip = "Przeczytany do końca";
       mark.role = "img";
       mark.ariaLabel = "Przeczytany";
-      mark.append(symbol("icon-read", "read"));
+      const full = element("span", { className: "progress" }, element("span"));
+      full.style.setProperty("--value", 1);
+      mark.append(full, symbol("icon-read", "read"));
     } else if (progress) {
       const text = `Przeczytane ${progress.page} z ${progress.pages} stron`; // a bar has at least 2 pages
       mark.dataset.tip = text;
@@ -1012,7 +1090,7 @@
       bar.style.setProperty("--value", progress.page / progress.pages);
       bar.append(element("span"));
       mark.append(bar, element("span", { className: "count", ariaHidden: "true" }, `${progress.page}/${progress.pages}`));
-    }
+    } else mark.append(element("span", { className: "progress idle", ariaHidden: "true" }));
     return mark;
   }
 
@@ -1035,14 +1113,19 @@
     const both = item.versions.length === 2;
     const state = both ? "Po polsku i oryginał" : item.versions[0] === "pl" ? "Tylko po polsku" : "Tylko po angielsku";
     const mark = progressMark(item.progress);
-    const meta = element("span", { className: "meta" }, ...(mark.childElementCount ? [mark] : []));
+    const meta = element("span", { className: "meta" }, mark);
     const cover = element("span", { className: "cover" }, element("span", { ariaHidden: "true" }, item.title));
     cover.append(element("span", { className: "langs", ariaHidden: "true" }, ...item.versions.map((version) => element("span", { className: `lang ${version}` }, version.toUpperCase()))));
     const image = element("img", { alt: "", loading: "lazy", decoding: "async", onerror: () => unreadable(image, item.path) });
     image.src = "/cover?" + new URLSearchParams({ path: item.path });
     cover.append(image);
+    const paintStrip = () => {
+      if (!coverColors.has(item.path)) coverColors.set(item.path, colorOf(image));
+      row.style.setProperty("--cover", coverColors.get(item.path));
+    };
+    image.addEventListener("load", paintStrip);
     const name = element("span", { className: "name", title: item.title }, item.title);
-    const link = element("a", { href: "#" + encodeURIComponent(item.path) }, cover, name, element("span", { className: "sr" }, state), meta);
+    const link = element("a", { href: "#" + encodeURIComponent(item.path) }, cover, meta, name, element("span", { className: "sr" }, state));
     const button =
       withButton &&
       item.versions.includes("en") &&
@@ -1053,6 +1136,7 @@
     const row = element("li", { className: "tile" }, link, ...(badge ? [badge] : []), ...(button ? [button] : []));
     row.dataset.search = normalize(`${item.title} ${item.folderName} ${item.subfolder}`);
     row.dataset.path = item.path;
+    if (coverColors.has(item.path)) row.style.setProperty("--cover", coverColors.get(item.path));
     if (item.versions.includes("pl")) row.dataset.pl = "";
     if (item.progress?.finished) row.dataset.finished = "";
     if (withButton) rows.set(item.path, { row, button });
@@ -1067,6 +1151,48 @@
   const normalize = (text) =>
     text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replaceAll("ł", "l").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
 
+  // The strip under a cover takes the main colour of that cover, kept for the next drawing of the list.
+  const coverColors = new Map(); // comic path -> colour
+  const luminance = (color) =>
+    color.map((value) => (value / 255 <= 0.04045 ? value / 255 / 12.92 : ((value / 255 + 0.055) / 1.055) ** 2.4))
+      .reduce((sum, value, index) => sum + value * [0.2126, 0.7152, 0.0722][index], 0);
+  // The hue that covers the most of the picture, bright enough for the navy; "" for a grey cover, which leaves cream.
+  function colorOf(image) {
+    const paint = element("canvas", { width: 24, height: 36 }).getContext("2d", { willReadFrequently: true });
+    paint.drawImage(image, 0, 0, 24, 36);
+    const pixels = paint.getImageData(0, 0, 24, 36).data;
+    const hues = Array.from({ length: 18 }, () => [0, 0, 0, 0]); // weight, red, green, blue of every 20 degrees
+    for (let at = 0; at < pixels.length; at += 4) {
+      const [red, green, blue] = pixels.subarray(at, at + 3);
+      const high = Math.max(red, green, blue), chroma = high - Math.min(red, green, blue);
+      if (chroma < 40) continue; // greys, paper and ink
+      const hue = high === red ? (green - blue) / chroma + 6 : high === green ? (blue - red) / chroma + 2 : (red - green) / chroma + 4;
+      const part = hues[Math.floor(hue * 3) % 18];
+      [1, red, green, blue].forEach((value, index) => (part[index] += value * chroma));
+    }
+    // A colour lies across its neighbours: red is on both ends of the circle and would lose to a smaller patch.
+    const around = (at) => [17, 0, 1].map((step) => hues[(at + step) % 18]).reduce((sum, part) => sum.map((value, index) => value + part[index]));
+    const [weight, ...sums] = hues.map((_, at) => around(at)).reduce((best, sum) => (sum[0] > best[0] ? sum : best));
+    if (weight < 4000) return "";
+    let color = sums.map((sum) => sum / weight);
+    // Brightened first, mixed with white only if still too dark: a dark red stays red, not pink.
+    const bright = Math.max(1, 220 / Math.max(...color));
+    color = color.map((value) => value * bright);
+    while (luminance(color) < 0.14) color = color.map((value) => value + (255 - value) * 0.1); // 3:1 on the navy
+    return `rgb(${color.map(Math.round).join(", ")})`;
+  }
+
+  // The comic read last, large at the top.
+  function drawNow(item) {
+    if (!item) return $("now").replaceChildren();
+    const href = "#" + encodeURIComponent(item.path);
+    $("now").replaceChildren(
+      element("h2", { title: item.title }, element("a", { href }, item.title)),
+      element("p", {}, `czytasz teraz · strona ${item.progress.page} z ${item.progress.pages}`),
+      element("a", { className: "go", href }, element("span", {}, "Czytaj dalej"), element("span", { ariaHidden: "true" }, "→")),
+    );
+  }
+
   function filterList() {
     const typed = $("search").value, words = normalize(typed).split(" ").filter(Boolean);
     const polish = $("only-pl").ariaPressed === "true", unread = $("unread").ariaPressed === "true";
@@ -1080,6 +1206,7 @@
     // Groups and subfolders without a match disappear, the "Czytasz teraz" shelf too.
     for (const part of $("comics").querySelectorAll(".part")) part.hidden = filtering && !part.querySelector(".tile:not([hidden])");
     $("comics").classList.toggle("filtering", filtering);
+    $("now").hidden = filtering || !$("now").childElementCount;
     const none = filtering && !$("comics").querySelector(".tile:not([hidden])");
     const filters = [...(polish ? ["po polsku"] : []), ...(unread ? ["nieprzeczytane"] : [])];
     $("no-results").hidden = !none;
@@ -1113,16 +1240,26 @@
     picker = canPick;
     rows.clear();
     drawFolders(folders);
-    for (const folder of folders) for (const item of folder.comics) item.folderName = folder.name;
+    for (const folder of folders)
+      for (const item of folder.comics) item.folderName = folder.name;
+    const comics = folders.flatMap((folder) => folder.comics);
+    const positions = { one: "pozycja", few: "pozycje", many: "pozycji" }[PLURAL.select(comics.length)];
+    $("totals").textContent = folders.length ? `${comics.length} ${positions} · ${comics.filter((item) => item.versions.includes("pl")).length} po polsku` : "";
+    const issues = (count) => `${count} ${{ one: "zeszyt", few: "zeszyty", many: "zeszytów" }[PLURAL.select(count)]}`;
     const parts = [];
     const part = (tag, ...children) => element(tag, { className: "part" }, ...children);
-    const reading = folders
-      .flatMap((folder) => folder.comics)
+    const reading = comics
       .filter((item) => item.progress && !item.progress.finished)
       .sort((a, b) => b.progress.opened - a.progress.opened)
       .slice(0, 6);
-    if (reading.length)
-      parts.push(part("section", element("h2", {}, "Czytasz teraz"), element("ul", { className: "shelf" }, ...reading.map((item) => drawItem(item, false)))));
+    drawNow(reading[0]);
+    if (reading.length) {
+      const tiles = reading.map((item) => drawItem(item, false));
+      tiles[0].classList.add("latest");
+      const shelf = part("section", element("h2", {}, "Czytasz teraz"), element("ul", { className: "shelf" }, ...tiles));
+      shelf.classList.add("reading");
+      parts.push(shelf);
+    }
     if (!folders.length)
       parts.push(
         element("p", {}, "Biblioteka jest pusta. "),
@@ -1130,7 +1267,9 @@
       );
     for (const folder of folders) {
       const group = part("section");
-      group.append(foldable(element("h2", { title: folder.path }), group, hash(folder.path + "\0"), folder.name));
+      const heading = element("h2", { title: folder.path });
+      if (folder.comics.length) heading.dataset.count = issues(folder.comics.length);
+      group.append(foldable(heading, group, hash(folder.path + "\0"), folder.name));
       parts.push(group);
       if (!folder.available) {
         group.append(element("p", {}, `Folder jest niedostępny, może dysk jest odłączony: ${folder.path}`));
@@ -1146,7 +1285,11 @@
         if (!items.length) continue;
         const shelf = element("ul", { className: "shelf" }, ...items.map((item) => drawItem(item, true)));
         const piece = part("div");
-        if (subfolder) piece.append(foldable(element("h3"), piece, hash(folder.path + "\0" + subfolder), subfolder));
+        if (subfolder) {
+          const heading = element("h3");
+          heading.dataset.count = issues(items.length);
+          piece.append(foldable(heading, piece, hash(folder.path + "\0" + subfolder), subfolder));
+        }
         piece.append(shelf);
         group.append(piece);
       }

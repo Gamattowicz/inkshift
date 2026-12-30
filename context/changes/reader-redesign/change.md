@@ -3,7 +3,7 @@ change_id: reader-redesign
 title: Nowy wygląd listy i czytnika: katalog w barwach wkładki
 status: implementing
 created: 2026-12-29
-updated: 2026-12-29
+updated: 2026-12-30
 archived_at: null
 ---
 
@@ -19,3 +19,9 @@ Kierunek wybrany przez użytkownika 2026-12-29 (szkice w `mockups/`; okładki i 
 - Fonty muszą być dołączone do aplikacji (CSP nie pozwala na zasoby z sieci) i mieć pełne polskie znaki.
 
 Fakty o produkcie: `PRODUCT.md`.
+
+Po przeglądzie fazy 2 na prawdziwej kolekcji (2026-12-30), zamiast tego, co mówi plan:
+
+- Pasek pod okładką ma dominujący kolor tej okładki, nie kolor z pierwszego zeszytu folderu.
+- Fale płyną cały czas i mają przykuwać wzrok (wyłącza je `prefers-reduced-motion`), nie przerysowują się tylko po zmianie strony.
+- Tytuł czytanego komiksu jest mniejszy, a lista zajmuje szerokość ekranu (do 160rem), z większymi okładkami i tytułami do trzech linii.
