@@ -300,28 +300,28 @@ Ciasteczka `inkshift` i `inkshift-folds` bez zmian.
 
 #### Automated
 
-- [x] 2.1 Wszystkie testy przechodzą: `uv run pytest`
-- [x] 2.2 Sprawdzanie typów przechodzi: `uv run mypy src`
+- [x] 2.1 Wszystkie testy przechodzą: `uv run pytest` — bb2ac96
+- [x] 2.2 Sprawdzanie typów przechodzi: `uv run mypy src` — bb2ac96
 
 #### Manual
 
-- [x] 2.3 Góra listy pokazuje ostatnio czytany komiks, a „Czytaj dalej” otwiera go na właściwej stronie; długie tytuły z kolekcji wyglądają dobrze
-- [x] 2.4 Kolory pasków serii pasują do okładek i są widoczne, a PL i EN widać na pierwszy rzut oka
-- [x] 2.5 Przy prawdziwym tłumaczeniu fale przybywają strona po stronie, a „Przerwij” działa
-- [x] 2.6 Przy dużej kolekcji lista nie zwalnia w porównaniu z obecną
+- [x] 2.3 Góra listy pokazuje ostatnio czytany komiks, a „Czytaj dalej” otwiera go na właściwej stronie; długie tytuły z kolekcji wyglądają dobrze — bb2ac96
+- [x] 2.4 Kolory pasków serii pasują do okładek i są widoczne, a PL i EN widać na pierwszy rzut oka — bb2ac96
+- [x] 2.5 Przy prawdziwym tłumaczeniu fale przybywają strona po stronie, a „Przerwij” działa — bb2ac96
+- [x] 2.6 Przy dużej kolekcji lista nie zwalnia w porównaniu z obecną — bb2ac96
 
 ### Phase 3: Czytnik
 
 #### Automated
 
-- [ ] 3.1 Wszystkie testy przechodzą: `uv run pytest`
-- [ ] 3.2 Sprawdzanie typów przechodzi: `uv run mypy src`
+- [x] 3.1 Wszystkie testy przechodzą: `uv run pytest`
+- [x] 3.2 Sprawdzanie typów przechodzi: `uv run mypy src`
 
 #### Manual
 
-- [ ] 3.3 Na prawdziwym komiksie pasek, przełącznik i raport są czytelne i nie przeszkadzają w czytaniu wieczorem
-- [ ] 3.4 Suwak pokazuje, gdzie są uwagi, a podgląd i przeciąganie działają
-- [ ] 3.5 Karta końca, siatka stron i ściąga wyglądają spójnie z resztą
+- [x] 3.3 Na prawdziwym komiksie pasek, przełącznik i raport są czytelne i nie przeszkadzają w czytaniu wieczorem
+- [x] 3.4 Suwak pokazuje, gdzie są uwagi, a podgląd i przeciąganie działają
+- [x] 3.5 Karta końca, siatka stron i ściąga wyglądają spójnie z resztą
 
 ### Phase 4: Ruch i dokumentacja
 

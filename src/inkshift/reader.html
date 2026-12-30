@@ -168,14 +168,21 @@
   .page { position: relative; overflow: clip; flex: none; height: min(100cqh, 100cqw / var(--ratio)); background: var(--raised); }
   #stage[data-mode="width"] { overflow-y: auto; }
   #stage[data-mode="width"] .page { width: 100%; height: auto; }
-  /* A thin, quiet track that turns red only when it is used. --share is the part read so far. */
-  #slider { --on: rgb(244 241 232 / .55); --off: rgb(244 241 232 / .18); grid-column: 1 / -1; width: 100%; height: 1rem; margin: 0; appearance: none; background: none; cursor: pointer; }
-  #slider:hover, #slider:focus-visible { --on: var(--red); }
-  #slider::-webkit-slider-runnable-track { height: 4px; background: linear-gradient(to right, var(--on) var(--share, 0%), var(--off) 0); }
-  #slider::-webkit-slider-thumb { appearance: none; width: .8rem; height: .8rem; margin-top: calc(2px - .4rem); border-radius: 50%; background: var(--on); }
-  #slider::-moz-range-track { height: 4px; background: var(--off); }
-  #slider::-moz-range-progress { height: 4px; background: var(--on); }
-  #slider::-moz-range-thumb { width: .8rem; height: .8rem; border: 0; border-radius: 50%; background: var(--on); }
+  /* The slider: one segment for a page, red as far as the comic is read; the pages on the screen are cream and tall.
+     A finding of the report is an amber dot on its own line above, so it never hides where the reader is.
+     The native range lies over them, so clicking, dragging and the keys work as usual. */
+  #seek { grid-column: 1 / -1; position: relative; width: 100%; height: 1.5rem; }
+  #segments { position: absolute; inset: 0; display: flex; align-items: flex-end; gap: 2px; padding-bottom: .25rem; pointer-events: none; }
+  #segments.merged { gap: 0; } /* too many pages to tell apart */
+  #segments i { position: relative; flex: 1; min-width: 0; height: 4px; background: rgb(244 241 232 / .18); }
+  #segments i.read { background: var(--red); }
+  #segments i.current { min-width: 3px; height: .7rem; background: var(--cream); }
+  #segments i.finding::after { content: ""; position: absolute; bottom: .9rem; left: 50%; width: 5px; height: 5px; border-radius: 50%; background: var(--amber); translate: -50%; }
+  #slider { position: relative; display: block; width: 100%; height: 100%; margin: 0; appearance: none; background: none; cursor: pointer; }
+  #slider::-webkit-slider-thumb { appearance: none; width: .3rem; height: 1rem; background: var(--cream); opacity: 0; }
+  #slider::-moz-range-thumb { width: .3rem; height: 1rem; border: 0; border-radius: 0; background: var(--cream); opacity: 0; }
+  #slider:hover::-webkit-slider-thumb, #slider:focus-visible::-webkit-slider-thumb { opacity: 1; }
+  #slider:hover::-moz-range-thumb, #slider:focus-visible::-moz-range-thumb { opacity: 1; }
   #grid { grid-area: 1 / 1 / 3 / 2; z-index: 1; overflow-y: auto; background: var(--navy); }
   #grid header { position: sticky; top: 0; z-index: 1; display: flex; justify-content: space-between; align-items: center; padding: .5rem 1rem; background: var(--navy); }
   #grid h2 { margin: 0; font-size: 1.2rem; }
@@ -183,9 +190,8 @@
   #grid header button:hover { background: var(--raised); color: var(--cream); }
   #end { grid-area: 1 / 1 / 3 / 2; z-index: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1rem; padding: 1rem; background: var(--navy); text-align: center; }
   #end img { width: 12rem; aspect-ratio: 2 / 3; object-fit: contain; background: var(--raised); }
-  #end h2 { margin: 0; max-width: 40rem; font: 700 3.5rem/1.05 var(--hand); overflow-wrap: anywhere; }
-  #end p { margin: 0; }
-  #end h2 + p { color: var(--muted); }
+  #end h2 { margin: 0; max-width: 56rem; font: 700 clamp(2.25rem, 3.5vw, 3.5rem)/1.1 var(--hand); overflow-wrap: anywhere; }
+  #end p { margin: 0; font: var(--label); letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
   #end div { display: flex; flex-wrap: wrap; justify-content: center; gap: .75rem; }
   #end button { padding: .7rem 1.25rem; border: 1px solid rgb(244 241 232 / .45); font: var(--label); letter-spacing: .12em; text-transform: uppercase; }
   #end button:hover { background: rgb(244 241 232 / .12); }
@@ -243,8 +249,11 @@
   #bar > div:last-child { justify-content: flex-end; }
   #bar button, #position, #only { font: var(--label); letter-spacing: .1em; text-transform: uppercase; }
   #bar button { padding: .45rem .55rem; }
+  #back { flex: none; white-space: nowrap; }
+  #back::before { content: "← " / ""; }
   #bar button:enabled:hover { background: var(--raised); color: var(--cream); }
   #title, #job-status { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #title { position: relative; top: -1.5px; } /* its capitals sit lower than those of the typed labels beside it */
   #job-status { color: var(--muted); }
   /* The end of a translation, said once while reading; it does not go away with the bar. */
   #toast { grid-area: 2 / 1 / 3 / -1; z-index: 3; align-self: end; justify-self: center; display: flex; align-items: center; gap: .75rem; max-width: calc(100% - 2rem); margin-bottom: 4.5rem; padding: .45rem .5rem .45rem 1.1rem; border-top: 4px solid var(--red); background: var(--cream); color: var(--navy); }
@@ -346,7 +355,7 @@
   </dialog>
   <div id="glimpse" aria-hidden="true" hidden><span></span></div>
   <div id="bar">
-    <input id="slider" type="range" min="1" value="1" aria-label="Strona">
+    <div id="seek"><div id="segments" aria-hidden="true"></div><input id="slider" type="range" min="1" value="1" aria-label="Strona"></div>
     <div><button id="back">Komiksy</button><span id="title"></span><span id="job-status" hidden></span></div>
     <div>
       <button id="previous" aria-label="Poprzednia strona" title="Strzałka w lewo">◀</button>
@@ -515,7 +524,10 @@
     $("marker").style.setProperty("--ratio", drawn.get(index).style.getPropertyValue("--ratio"));
     slider.max = comic.pages;
     slider.value = all[index][0];
-    slider.style.setProperty("--share", `${comic.pages > 1 ? ((all[index][0] - 1) / (comic.pages - 1)) * 100 : 100}%`);
+    [...$("segments").children].forEach((segment, number) => {
+      segment.classList.toggle("read", number < all[index].at(-1));
+      segment.classList.toggle("current", all[index].includes(number + 1));
+    });
     $("previous").disabled = index === 0;
     $("next").disabled = false; // past the last page is the end of the issue
     $("mode").textContent = `Widok: ${MODES[mode].toLowerCase()}`;
@@ -585,6 +597,16 @@
     $("report").scrollTop = 0;
     $("report").hidden = false;
     $("report-switch").setAttribute("aria-pressed", true);
+  }
+
+  // Pages with findings stand out on the slider. Without an answer the slider just has no marks.
+  async function markFindings() {
+    const opened = comic;
+    try {
+      const { groups } = await get("/api/report?" + new URLSearchParams({ path }));
+      if (comic !== opened) return;
+      for (const { findings } of groups) for (const finding of findings) $("segments").children[finding.page - 1]?.classList.add("finding");
+    } catch {}
   }
 
   // The detail of a finding in words; the report in the file keeps its own form.
@@ -1467,6 +1489,9 @@
     $("problem").textContent = comic.problem;
     $("problem").hidden = !comic.problem;
     $("report-switch").hidden = !comic.report;
+    $("segments").classList.toggle("merged", comic.pages > 120);
+    $("segments").replaceChildren(...Array.from({ length: comic.pages }, () => element("i")));
+    if (comic.report) markFindings();
     setLanguage(comic.versions[0]); // Polish comes first
     // Left on the last view: read to the end, so it opens from the start. "finished" stays for good, so it cannot tell.
     if (views().length > 1 && current() === views().length - 1) page = 1;

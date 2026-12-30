@@ -201,6 +201,28 @@ def test_grid_and_slider_jump_to_a_page(page: Page, folder: Path) -> None:
     expect(page.locator("#glimpse span")).to_have_text("1")
 
 
+def test_the_slider_has_a_segment_for_a_page_and_marks_the_findings(page: Page, folder: Path) -> None:
+    make_cbz(folder / "a.cbz", {f"{number}.png": png((200, 300)) for number in range(1, 8)})
+    finding = {"page": 6, "bubble": 1, "kind": "untranslated", "detail": "HEY", "box": [1, 1, 5, 5]}
+    report = json.dumps({"total": 1, "findings": [finding]}).encode()
+    make_cbz(folder / "a-PL.cbz", {**{f"{number}.png": png((200, 300)) for number in range(1, 8)}, REPORT_NAME: report})
+    open_comic(page, folder / "a.cbz")
+
+    segments = page.locator("#segments i")
+    expect(segments).to_have_count(7)
+    expect(page.locator("#segments i.finding")).to_have_count(1)
+    expect(segments.nth(5)).to_have_class("finding")
+    expect(segments.first).to_have_class("read current")
+    expect(page.locator("#segments i.read")).to_have_count(1)
+
+    track = page.locator("#slider").bounding_box()
+    assert track
+    page.mouse.click(track["x"] + track["width"] * 4.5 / 7, track["y"] + track["height"] / 2)  # the fifth segment
+    expect(page.locator("#position")).to_have_text("4–5 / 7")
+    expect(page.locator("#segments i.read")).to_have_count(5)
+    expect(page.locator("#segments i.current")).to_have_count(2)  # both pages on the screen stand out
+
+
 def test_end_of_an_issue_offers_the_next(page: Page, folder: Path) -> None:
     make_cbz(folder / "Seria 1.cbz", {"1.png": png(), "2.png": png()})
     make_cbz(folder / "Seria 2.cbz", {"1.png": png()})
