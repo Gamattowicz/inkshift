@@ -78,10 +78,11 @@ Cały interfejs to jeden plik, `src/inkshift/reader.html`, z tymi kolorami jako 
 
 ## Layout
 
-- Na górze listy w jednym rzędzie: okładka czytanego komiksu z tytułem, mała półka pozostałych czytanych, a z prawej trwające tłumaczenie. Wszystko mieści się w wysokości dużej okładki, więc start tłumaczenia nie przesuwa listy, a pierwszy folder widać bez przewijania. Półka pokazuje tylko całe okładki, resztę po przewinięciu; od 100rem okładki u góry są większe. Poniżej 75rem tłumaczenie ma własny rząd z niższymi falami.
-- Szukanie, filtry i skok do folderu przyklejają się do góry okna (nie w oknie niższym albo węższym niż 30rem). Filtry mają obrys, a to, co coś otwiera, stoi po prawej bez obrysu. Za filtrami jest stałe miejsce na liczbę trafień („130 z 940”), więc pole szukania nie zmienia szerokości przy pisaniu. Zamknięte pole skoku pokazuje folder, który jest na ekranie.
-- Wyniki szukania leżą w jednej siatce, bez nagłówków; nazwa folderu stoi pod tytułem.
-- Lista zajmuje szerokość ekranu (do 160rem). Okładki w siatce `minmax(12rem, 1fr)`, tytuły do trzech linii; poniżej 30rem dwie kolumny.
+- Na górze listy w jednym rzędzie: okładka czytanego komiksu z tytułem, mała półka pozostałych czytanych, a z prawej trwające tłumaczenie. Wszystko mieści się w wysokości dużej okładki, więc start tłumaczenia nie przesuwa listy, a pierwsze serie widać bez przewijania. Półka pokazuje tylko całe okładki, resztę po przewinięciu; od 100rem okładki u góry są większe. Poniżej 75rem tłumaczenie ma własny rząd z niższymi falami.
+- Lista to półka serii: jedna okładka na podfolder, z liczbą zeszytów i postępem („5/21”). Serie z jednego dużego folderu stoją razem pod jego nazwą, pozostałe pod „Serie”. Kliknięcie otwiera serię w miejscu półki, zaraz pod paskiem narzędzi; „Wszystkie serie”, Esc i „wstecz” wracają na półkę w to samo miejsce. Biblioteka z jedną serią pokazuje od razu zeszyty.
+- Spis serii z boku (18rem) jest domyślnie zamknięty; otwarcie jest zapamiętane. Duże foldery się w nim zwijają, otwarta seria jest kremowa, a liczby pokazują zeszyty pasujące do szukania i filtrów. W oknie do 60rem otwiera się nad okładkami i zamyka po wyborze.
+- Szukanie i filtry przyklejają się do góry okna (nie w oknie niższym albo węższym niż 30rem). Filtry mają obrys, a to, co coś otwiera, jest bez obrysu i stoi po tej stronie, po której się otwiera: „Spis serii” z lewej, „Foldery” z prawej. Za filtrami jest stałe miejsce na liczbę trafień („130 z 940”), więc pole szukania nie zmienia szerokości przy pisaniu.- Szukanie obejmuje całą bibliotekę, także z otwartej serii: najpierw pasujące serie, pod nimi zeszyty w jednej siatce z nazwą folderu pod tytułem. Filtry działają na półce, w serii i w spisie.
+- Lista zajmuje szerokość ekranu (do 160rem). Okładki w siatce `minmax(9rem, 1fr)`, tytuły do trzech linii; poniżej 30rem dwie kolumny.
 - Czytnik to strony na cały ekran; pasek leży na ich dole i chowa się bez ruchu myszy. Wraca przy dolnej krawędzi (120 px) albo po wyraźnym ruchu, nie po drgnięciu. Do 1400 px przełącznik wersji ma napisy PL i EN, a „Tylko po angielsku” znika; do 1000 px zostaje też sama strzałka zamiast „Biblioteka”. Do 1200 px pasek może zająć drugi rząd; nic nie wychodzi poza okno. W oknie wyższym niż szerszym domyślna jest jedna strona. Raport otwiera się z boku; w oknie do 1000 px zostaje wtedy jedna strona.
 - Komunikaty układają się jeden nad drugim na dole okna, nad paskiem, więc widać je przy każdym przewinięciu.
 
@@ -96,7 +97,8 @@ Proste rogi. Okrągłe tylko kropki uwag na suwaku i w siatce stron oraz ✓ prz
 ## Components
 
 - **Napis PL/EN na okładce:** cichy, granatowy, gdy jest polska wersja; kremowy tylko na zeszycie wyłącznie po angielsku, bo to on czeka na tłumaczenie.
-- **Menu ⋯** na każdej okładce i przy folderze: widoczne pod myszą i przy fokusie. Przy folderze stoi zaraz za liczbą zeszytów i zwija też wszystkie podfoldery. To, co zmienia oznaczenie, da się cofnąć w komunikacie („Cofnij”, Ctrl+Z); cały folder najpierw pyta. Komunikat nie znika pod myszą ani z fokusem.
+- **Okładka serii:** pierwszy zeszyt. Kremowy napis „EN” albo „1 EN” tylko wtedy, gdy coś w serii czeka na tłumaczenie.
+- **Menu ⋯** na każdej okładce zeszytu: widoczne pod myszą i przy fokusie. W otwartej serii stoi też za liczbą zeszytów, gdy można ją całą oznaczyć jako polską. To, co zmienia oznaczenie, da się cofnąć w komunikacie („Cofnij”, Ctrl+Z); cały folder najpierw pyta. Komunikat nie znika pod myszą ani z fokusem.
 - **Liczba uwag:** pod tytułem, nie na okładce, żeby nie zasłaniała rysunku. Zwykle **muted**; **amber** tylko wtedy, gdy czegoś nie dało się odczytać, i wtedy mówi to też słowami.
 - **Przełącznik wersji:** dwa przyciski obok siebie; ten na ekranie czerwony, drugi tylko obrysowany.
 - **Widok:** trzy przyciski z rysunkiem układu stron; wybrany podkreślony.
@@ -119,7 +121,7 @@ Proste rogi. Okrągłe tylko kropki uwag na suwaku i w siatce stron oraz ✓ prz
 
 ## Do's and Don'ts
 
-- Do: Tab zatrzymuje się raz na półce, a po okładkach i siatce stron chodzą strzałki. To, co ukryte do najechania, jest przezroczyste, nie `hidden`, żeby fokus mógł na nie wrócić.
+- Do: Tab zatrzymuje się raz na półce, a po okładkach, spisie serii i siatce stron chodzą strzałki. To, co ukryte do najechania, jest przezroczyste, nie `hidden`, żeby fokus mógł na nie wrócić.
 - Do: stan pokazany tylko wypełnieniem ma też regułę w `forced-colors`.
 - Do: kontrast tekstu co najmniej 4,5:1; widoczny fokus klawiatury, a na okładce obrys wewnątrz elementu, bo okładka bywa jasna.
 - Do: cele kliknięcia co najmniej 24 px; pytania i komunikaty w wyglądzie strony, nie w oknach przeglądarki.

@@ -27,6 +27,7 @@
     --small: .875rem; /* the detail under a line of text */
     --title: 700 clamp(2.25rem, 3vw, 3.25rem)/1.15 "Caveat", cursive;
     --mini: 7rem; /* a cover on the small shelf at the top */
+    --tile: 9rem; /* the narrowest cover in the list */
     --hand: "Caveat", cursive; /* only a few big places: a title, the search */
   }
   * { box-sizing: border-box; }
@@ -73,23 +74,48 @@
   .go { display: inline-flex; gap: 1.75rem; margin-top: .9rem; padding: .7rem 1.1rem; border: 1px solid transparent; /* seen only in forced colours */ background: var(--red); color: #fff; font: 700 1rem/1.2 "Courier Prime", monospace; letter-spacing: .12em; text-transform: uppercase; text-decoration: none; }
   .go:hover { background: var(--cream); color: var(--navy); }
   h2 { font-size: 1.5rem; font-weight: 600; margin: 2.75rem 0 .25rem; overflow-wrap: anywhere; }
-  #comics > :first-child > h2 { margin-top: 1.75rem; }
-  #comics :is(h2, h3)[data-count]::after { content: attr(data-count); flex: none; color: var(--muted); font: var(--label); letter-spacing: .14em; text-transform: uppercase; }
-  /* The comic read last is shown large above the list, so the shelf holds only the others. */
-  h3 { font-size: 1.2rem; font-weight: 500; margin: 1.5rem 0 .25rem; overflow-wrap: anywhere; }
+  #shown h2 { margin: 0; }
+  #shown h2[data-count] { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 .75rem; }
+  #shown h2[data-count]::after { content: attr(data-count); flex: none; color: var(--muted); font: var(--label); letter-spacing: .14em; text-transform: uppercase; }
   h1, h2, h3 { text-wrap: balance; }
   ul { list-style: none; margin: 0; padding: 0; }
-  /* A shelf of comics: fewer columns in a narrower window. */
-  .shelf { display: grid; grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); gap: 2rem 1.75rem; margin-top: 1rem; }
-  @media (max-width: 30rem) { .shelf { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem 1rem; } }
+  /* A shelf of series or of comics: fewer columns in a narrower window. */
+  .shelf, #shown.searching :is(#shelf, #comics) { display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--tile), 1fr)); gap: 1.75rem 1.5rem; margin-top: 1rem; }
+  @media (max-width: 30rem) { .shelf, #shown.searching :is(#shelf, #comics) { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem 1rem; } }
+  /* The list is a shelf of series, and one series opens in its place. The index of all series beside it is closed until asked for. */
+  #library { padding-top: 1.25rem; }
+  #library:has(> #index:not([hidden])) { display: grid; grid-template-columns: 18rem minmax(0, 1fr); gap: 2.5rem; }
+  #shown:not(.searching) #shelf { display: grid; gap: 2.5rem; }
+  .part > header { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; }
+  .part > header .action { text-decoration: none; }
+  .part > header .action::before { content: "← " / ""; }
+  .part > header .action:hover { background: var(--cream); border-color: var(--cream); color: var(--navy); }
+  .part > header > .more { margin-left: -.5rem; padding: .25rem; color: var(--muted); }
+  .part > header > .more:hover { background: var(--raised); color: var(--cream); }
   /* Matches of a search lie in one shelf, each with the name of its folder, not one or two in a row under every heading. */
-  #comics.searching { display: grid; grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); gap: 2rem 1.75rem; margin-top: 1.5rem; }
-  #comics.searching :is(.part, .shelf) { display: contents; }
-  #comics.searching .part > :is(h2, h3, p) { display: none; }
-  #comics:not(.searching) .where, #reading .where { display: none; }
+  #shown.searching :is(.part, .part > .shelf) { display: contents; }
+  #shown.searching .part > :not(.shelf) { display: none; }
+  #shown.searching #shelf { margin-bottom: 2.5rem; }
+  #shown:not(.searching) .where, #reading .where { display: none; }
   .where { color: var(--muted); font-size: var(--small); line-height: 1.3; overflow-wrap: anywhere; }
-  #jump.off { visibility: hidden; }
-  @media (max-width: 30rem) { #comics.searching { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem 1rem; } }
+  #index { position: sticky; top: calc(var(--tools, 4rem) + 1rem); align-self: start; max-height: calc(100vh - var(--tools, 4rem) - 2rem); overflow-y: auto; scrollbar-width: thin; padding-right: 1rem; border-right: 1px solid var(--line); }
+  #index :is(a, summary) { display: flex; align-items: baseline; gap: .5rem; padding: .3rem .6rem; line-height: 1.3; text-decoration: none; cursor: pointer; list-style: none; }
+  #index summary::-webkit-details-marker { display: none; }
+  #index summary .icon { flex: none; align-self: center; width: .9rem; height: .9rem; margin-left: -.2rem; }
+  #index [open] > summary .icon { rotate: 90deg; }
+  #index details a { padding-left: 1.8rem; }
+  #index .label { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  #index .number { flex: none; color: var(--muted); font: var(--label); font-variant-numeric: tabular-nums; }
+  #index :is(a, summary):hover { background: var(--raised); }
+  #index [aria-current="page"] { background: var(--cream); color: var(--navy); }
+  #index [aria-current="page"] .number { color: var(--navy); }
+  #index :focus-visible { outline-offset: -3px; }
+  #index [aria-current="page"]:focus-visible { outline-color: var(--blue); }
+  /* In a narrow window the index opens above the covers. */
+  @media (max-width: 60rem) {
+    #library:has(> #index:not([hidden])) { grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
+    #index { position: static; max-height: 60vh; padding: 0 0 1rem; border-right: 0; border-bottom: 1px solid var(--line); }
+  }
   .tile { position: relative; display: flex; flex-direction: column; gap: .6rem; min-width: 0; container-type: inline-size; }
   .tile > a { display: flex; flex-direction: column; gap: .45rem; color: inherit; text-decoration: none; }
   /* The place is kept before the cover loads; without one the title is shown on the background. */
@@ -127,26 +153,17 @@
   #menu :focus-visible { outline-color: var(--blue); outline-offset: -3px; }
   .tile:has(.notice) > .action { display: none; } /* the notice on the cover says why */
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-  /* Folded groups; a search or a filter shows what is in them, without changing what is kept. */
-  .fold { padding: 0; font-weight: inherit; text-align: left; }
-  .fold::before { content: "▾" / ""; display: inline-block; width: 1.2em; font-size: .7em; vertical-align: .1em; }
-  .fold[aria-expanded="false"]::before { content: "▸" / ""; }
-  .fold:hover { text-decoration: underline; }
-  #comics :is(h2, h3) { display: flex; align-items: baseline; gap: .75rem; }
-  :is(h2, h3) > .more { order: 1; align-self: center; margin-left: -.35rem; padding: .25rem; color: var(--muted); } /* after the count */
-  :is(h2, h3) > .more:hover { background: var(--raised); color: var(--cream); }
-  #comics:not(.filtering) .folded > :not(h2, h3) { display: none; }
   #tools { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; margin-top: 1rem; padding-block: .75rem; border-bottom: 1px solid var(--line); background: var(--navy); box-shadow: 0 0 0 100vmax var(--navy); clip-path: inset(0 -100vmax); } /* as wide as the window, or the shadows of the covers show beside it */
-  @media (max-height: 30rem), (max-width: 30rem) { #tools { position: static; } #jump.off { display: none; } } /* also a big zoom: the covers need the room */
-  @media (max-width: 30rem) { #tools #jump { flex: 1 1 100%; max-width: none; } }
-  /* The filters look like switches; what opens something is plain and stands on the right. */
+  @media (max-height: 30rem), (max-width: 30rem) { #tools { position: static; } } /* also a big zoom: the covers need the room */
+  /* The filters look like switches; what opens something is plain, and stands on the side where it opens. */
   #tools .plain { border-color: transparent; }
-  #folders-switch[aria-expanded="true"] { background: var(--raised); color: var(--cream); text-decoration: underline 3px var(--red-text); text-underline-offset: .4em; }
+  #index-switch { display: flex; align-items: center; gap: .5rem; margin-left: -.6rem; padding-inline: .6rem; }
+  #index-switch .icon { width: 1.1rem; height: 1.1rem; }
+  #folders-switch { margin-left: auto; }
+  #tools .plain[aria-expanded="true"] { background: var(--raised); color: var(--cream); text-decoration: underline 3px var(--red-text); text-underline-offset: .4em; }
   #found { min-width: 5.25rem; /* its place is kept, so the search does not move while typing */ color: var(--muted); font: var(--label); letter-spacing: .1em; white-space: nowrap; }
-  @media (max-width: 87.5rem) { #tools { column-gap: .5rem; } #tools #jump { max-width: 11rem; } }
+  @media (max-width: 87.5rem) { #tools { column-gap: .5rem; } }
   @media (max-width: 60rem) { #found:empty { min-width: 0; margin-left: -.5rem; } }
-  #jump { margin-left: auto; max-width: 16rem; padding: .4rem .5rem; border: 1px solid var(--edge); border-radius: 0; background: var(--navy); color: var(--cream); font: inherit; }
-  #jump[hidden] + .plain { margin-left: auto; }
   #search { color-scheme: light; flex: 1 1 15rem; max-width: 26rem; min-width: 0; font: 700 1.5rem/1.2 var(--hand); color: var(--blue); padding: .3rem .85rem; border: 0; border-top: 6px solid var(--red); border-radius: 0; background: var(--cream); }
   #search::placeholder { color: var(--blue); opacity: 1; }
   #no-results { margin: 2rem 0; }
@@ -413,12 +430,12 @@
   }
   /* Colours chosen by the system: what is shown only by a fill gets a system colour of its own. */
   @media (forced-colors: active) {
-    .progress, #segments i, [aria-pressed="true"], #grid [aria-current="true"], #report [aria-current="true"] { forced-color-adjust: none; }
+    .progress, #segments i, [aria-pressed="true"], [aria-current="page"], #grid [aria-current="true"], #report [aria-current="true"] { forced-color-adjust: none; }
     .progress { background: linear-gradient(CanvasText 0 0) center / 100% 1px no-repeat; }
     .meta .progress span, #segments i.read { background: Highlight; }
     #segments i { background: GrayText; }
     #segments i.current, #segments i.finding::after { background: CanvasText; }
-    [aria-pressed="true"], #grid [aria-current="true"], #report [aria-current="true"], #report [aria-current="true"] small { background: Highlight !important; color: HighlightText !important; }
+    [aria-pressed="true"], [aria-current="page"], [aria-current="page"] .number, #grid [aria-current="true"], #report [aria-current="true"], #report [aria-current="true"] small { background: Highlight !important; color: HighlightText !important; }
     .frame { border-color: Highlight; }
   }
 </style>
@@ -429,6 +446,7 @@
   <symbol id="icon-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
   <symbol id="icon-previous" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
   <symbol id="icon-next" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+  <symbol id="icon-index" viewBox="0 0 24 24"><path d="M3 5h18v14H3zM10 5v14M6 9h1M6 12h1M6 15h1"/></symbol>
   <symbol id="icon-more" viewBox="0 0 24 24"><path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3.5"/></symbol>
   <symbol id="icon-two" viewBox="0 0 24 24"><path d="M3 5h9v14H3zM12 5h9v14h-9z"/></symbol>
   <symbol id="icon-one" viewBox="0 0 24 24"><path d="M7 5h10v14H7z"/></symbol>
@@ -442,12 +460,12 @@
   <!-- The comic read last, and beside it the translation while there is one. -->
   <div id="top"><section id="now" aria-label="Czytasz teraz" hidden></section><section id="reading" class="reading" aria-label="Czytasz też" hidden></section></div>
   <div id="tools">
+    <button id="index-switch" class="action plain" aria-expanded="false" aria-controls="index" hidden><svg class="icon"><use href="#icon-index"/></svg>Spis serii</button>
     <input id="search" type="search" placeholder="Tytuł albo folder" aria-label="Szukaj komiksów" autocomplete="off" spellcheck="false" hidden>
     <button id="only-pl" class="action filter" aria-pressed="false" hidden>Po polsku</button>
     <button id="only-en" class="action filter" aria-pressed="false" hidden>Do przetłumaczenia</button>
     <button id="unread" class="action filter" aria-pressed="false" hidden>Do przeczytania</button>
     <span id="found" role="status"></span>
-    <select id="jump" aria-label="Skocz do folderu" hidden></select>
     <button id="folders-switch" class="action plain" aria-expanded="false" aria-controls="folders">Foldery</button>
     <button id="help" class="action plain" aria-label="Pomoc" title="Pomoc i skróty (?)">?</button>
   </div>
@@ -473,8 +491,17 @@
       </form>
     </div>
   </section>
-  <div id="no-results" hidden><p role="status"></p><button id="clear" class="action">Wyczyść</button></div>
-  <div id="comics"></div>
+  <div id="library">
+    <nav id="index" aria-label="Spis serii" hidden></nav>
+    <div id="shown">
+      <div id="notes"></div>
+      <h2 id="shelf-title" hidden>Serie</h2>
+      <div id="shelf"></div>
+      <h2 id="comics-title" hidden>Zeszyty</h2>
+      <div id="comics"></div>
+      <div id="no-results" hidden><p role="status"></p><button id="clear" class="action">Wyczyść</button></div>
+    </div>
+  </div>
 </main>
 
 <main id="reader" hidden>
@@ -554,8 +581,8 @@
   <h3>Wszędzie</h3>
   <dl>
     <dt>/</dt><dd>w bibliotece: szukanie</dd>
-    <dt>← → ↑ ↓</dt><dd>w bibliotece i w siatce stron: od okładki do okładki</dd>
-    <dt>Esc</dt><dd>zamyka to, co otwarte; z komiksu wraca do biblioteki</dd>
+    <dt>← → ↑ ↓</dt><dd>w bibliotece i w siatce stron: od okładki do okładki; w spisie serii: od serii do serii</dd>
+    <dt>Esc</dt><dd>zamyka to, co otwarte; z komiksu wraca do biblioteki, a z serii na półkę wszystkich serii</dd>
     <dt>Ctrl + Z</dt><dd>cofa oznaczenie, dopóki na dole widać „Cofnij”</dd>
     <dt>?</dt><dd>ta pomoc</dd>
   </dl>
@@ -590,8 +617,9 @@
   }
   let hinted = !!loadSettings().hinted;
   let chosen = loadSettings().mode; // the view, once chosen
+  let indexed = !!loadSettings().indexed; // the index of the series is open
   function saveSettings() {
-    document.cookie = `inkshift=${encodeURIComponent(JSON.stringify({ mode: chosen, hinted }))}; path=/; max-age=31536000; SameSite=Strict`;
+    document.cookie = `inkshift=${encodeURIComponent(JSON.stringify({ mode: chosen, hinted, indexed }))}; path=/; max-age=31536000; SameSite=Strict`;
   }
 
   // Only turning pages moves the place in the comic. Opening it, or looking at a finding of the report, does not.
@@ -1524,17 +1552,18 @@
 
   // A strip for every comic: filled as far as it is read, with a tick when read to the end; the words are in the tooltip.
   // A comic read again has both.
-  function progressMark({ progress, reading }) {
+  const COMIC_WORDS = { full: "Przeczytany do końca", short: "Przeczytany", unit: "stron" }, SERIES_WORDS = { full: "Przeczytana w całości", short: "Przeczytana", unit: "zeszytów" };
+  function progressMark({ progress, reading }, words = COMIC_WORDS) {
     const mark = element("span", { className: "mark" });
     if (progress && !reading) {
-      mark.dataset.tip = "Przeczytany do końca";
+      mark.dataset.tip = words.full;
       mark.role = "img";
-      mark.ariaLabel = "Przeczytany";
+      mark.ariaLabel = words.short;
       const full = element("span", { className: "progress" }, element("span"));
       full.style.setProperty("--value", 1);
       mark.append(full, symbol("icon-read", "tick"));
     } else if (progress) {
-      const text = `${progress.finished ? "Czytany ponownie, przeczytane" : "Przeczytane"} ${progress.page} z ${progress.pages} stron`; // a bar has at least 2 pages
+      const text = `${progress.finished ? "Czytany ponownie, przeczytane" : "Przeczytane"} ${progress.page} z ${progress.pages} ${words.unit}`; // a bar has at least 2 pages
       mark.dataset.tip = text;
       const bar = element("span", { className: "progress", role: "progressbar", ariaLabel: "Postęp czytania" });
       Object.assign(bar, { ariaValueMin: "1", ariaValueMax: String(progress.pages), ariaValueNow: String(progress.page), ariaValueText: text });
@@ -1560,29 +1589,36 @@
     }
   }
 
+  // The first page of the comic, whose main colour goes to the strip under it.
+  function coverImage(item, row, onerror) {
+    const image = element("img", { alt: "", loading: "lazy", decoding: "async", onerror: () => onerror(image) });
+    image.src = "/cover?" + new URLSearchParams({ path: item.path });
+    const paint = () => row.style.setProperty("--cover", coverColors.get(item.path));
+    if (coverColors.has(item.path)) paint();
+    image.addEventListener("load", () => {
+      if (!coverColors.has(item.path)) coverColors.set(item.path, colorOf(image));
+      paint();
+    });
+    return image;
+  }
+
   function drawItem(item, withButton) {
+    const row = element("li", { className: "tile" });
     const both = item.versions.length === 2;
     const state = both ? "Po polsku i oryginał" : item.versions[0] === "pl" ? "Tylko po polsku" : "Tylko po angielsku";
     const mark = progressMark(item);
     const meta = element("span", { className: "meta" }, mark);
     const cover = element("span", { className: "cover" }, element("span", { ariaHidden: "true" }, item.title));
     cover.append(element("span", { className: "langs", ariaHidden: "true" }, ...item.versions.map((version) => element("span", { className: `lang ${version}` }, version.toUpperCase()))));
-    const image = element("img", { alt: "", loading: "lazy", decoding: "async", onerror: () => unreadable(image, item.path) });
-    image.src = "/cover?" + new URLSearchParams({ path: item.path });
-    cover.append(image);
-    const paintStrip = () => {
-      if (!coverColors.has(item.path)) coverColors.set(item.path, colorOf(image));
-      row.style.setProperty("--cover", coverColors.get(item.path));
-    };
-    image.addEventListener("load", paintStrip);
+    cover.append(coverImage(item, row, (image) => unreadable(image, item.path)));
     const file = item.path.slice(item.path.lastIndexOf("/") + 1);
     const name = element("span", { className: "name", title: file }, item.title);
     const link = element("a", { href: "#" + encodeURIComponent(item.path) }, cover, meta, name, element("span", { className: "where" }, item.subfolder || item.folderName), element("span", { className: "sr" }, state));
     const button =
       withButton &&
       item.versions.includes("en") &&
-      element("button", { className: both ? "action again" : "action", onclick: () => translate(item) }, both ? "Przetłumacz ponownie" : "Przetłumacz");
-    if (button) button.ariaLabel = `${button.textContent}: ${item.title}`;
+      element("button", { className: both ? "action again" : "action", onclick: () => translate(item) }, "Przetłumacz"); // one line, or it would lie under the mouse in the middle of the cover
+    if (button) button.ariaLabel = `${both ? "Przetłumacz ponownie" : "Przetłumacz"}: ${item.title}`;
     // Not on the small shelf at the top, where there is no room under the title.
     const said = findingsText(item.findings) + (item.unread ? `, ${item.unread} bez odczytu` : "");
     const badge = withButton && item.findings > 0 && element("a", { className: item.unread ? "badge unread" : "badge", href: `#${encodeURIComponent(item.path)}&raport`, ariaLabel: `Raport: ${said}, ${item.title}` }, said);
@@ -1593,13 +1629,26 @@
       ...(item.changeable && !(active() && job.path === item.path) ? [[`Oznacz jako ${LANGUAGE_NAMES[language]}`, () => markLanguage(item, language)]] : []),
     ];
     const more = menuButton(item.title, choices);
-    const row = element("li", { className: "tile" }, link, more, ...(button ? [button] : []), ...(badge ? [badge] : []));
+    row.append(link, more, ...(button ? [button] : []), ...(badge ? [badge] : []));
     row.dataset.search = normalize(`${item.title} ${item.folderName} ${item.subfolder} ${file.replace(/\.\w+$/, "")}`);
     row.dataset.path = item.path;
-    if (coverColors.has(item.path)) row.style.setProperty("--cover", coverColors.get(item.path));
     if (item.versions.includes("pl")) row.dataset.pl = "";
     if (item.progress?.finished) row.dataset.finished = "";
     if (withButton) rows.set(item.path, { row, button });
+    return row;
+  }
+
+  // A series is a directory with comics: one cover on the shelf, that of its first issue.
+  function drawSeries({ dir, name, items }) {
+    const row = element("li", { className: "tile series" });
+    const read = items.filter((item) => item.progress?.finished).length, english = items.filter((item) => !item.versions.includes("pl")).length;
+    const cover = element("span", { className: "cover" }, element("span", { ariaHidden: "true" }, name), coverImage(items[0], row, (image) => image.remove()));
+    if (english) cover.append(element("span", { className: "langs", ariaHidden: "true" }, element("span", { className: "lang" }, english === items.length ? "EN" : `${english} EN`)));
+    const mark = progressMark({ progress: read && { page: read, pages: items.length }, reading: read < items.length }, SERIES_WORDS);
+    const link = element("a", { href: seriesUrl(dir) }, cover, element("span", { className: "meta" }, mark), element("span", { className: "name" }, name), element("span", { className: "meta issues" }));
+    if (english) link.append(element("span", { className: "sr" }, `Do przetłumaczenia: ${english}`));
+    link.dataset.dir = row.dataset.path = dir;
+    row.append(link);
     return row;
   }
 
@@ -1665,6 +1714,7 @@
 
   const PLURAL = new Intl.PluralRules("pl");
   const issuesText = (count) => `${count} ${{ one: "zeszyt", few: "zeszyty", many: "zeszytów" }[PLURAL.select(count)]}`;
+  const seriesText = (count) => `${count} ${{ one: "seria", few: "serie", many: "serii" }[PLURAL.select(count)]}`;
   const findingsText = (count) => `${count} ${{ one: "uwaga", few: "uwagi", many: "uwag" }[PLURAL.select(count)]}`;
   const bubblesText = (count) => `${count} ${{ one: "dymek", few: "dymki", many: "dymków" }[PLURAL.select(count)]}`;
 
@@ -1720,24 +1770,32 @@
     );
   }
 
-  // The search and the filters are in the address, so they outlive a reload.
+  // The open series, the search and the filters are in the address, so they outlive a reload.
+  let dir = ""; // the directory of the open series; "" on the shelf of all series
+  const seriesUrl = (dir) => (dir ? "?" + new URLSearchParams({ seria: dir }) : "/");
   const FILTERS = { "only-pl": "polskie", "only-en": "do-przetlumaczenia", unread: "nieprzeczytane" };
   function loadFilters() {
     const query = new URLSearchParams(location.search);
+    dir = query.get("seria") || "";
     $("search").value = query.get("szukaj") || "";
     for (const [id, name] of Object.entries(FILTERS)) $(id).ariaPressed = String(query.has(name));
   }
-  function changeFilters() {
-    const query = new URLSearchParams();
+  function address() {
+    const query = new URLSearchParams(dir ? { seria: dir } : {});
     if ($("search").value.trim()) query.set("szukaj", $("search").value.trim());
     for (const [id, name] of Object.entries(FILTERS)) if ($(id).ariaPressed === "true") query.set(name, "1");
-    history.replaceState(history.state, "", location.pathname + (query.size ? `?${query}` : "") + location.hash);
+    return location.pathname + (query.size ? `?${query}` : "") + location.hash;
+  }
+  const isFiltering = () => $("shown").classList.contains("filtering");
+  const listStart = () => $("library").getBoundingClientRect().top + scrollY - $("tools").offsetHeight; // the list right under the tools
+  function changeFilters() {
+    history.replaceState(history.state, "", address());
     // Deep in the list the first match would lie far above: the results start under the tools, and clearing goes back.
-    const was = $("comics").classList.contains("filtering"), before = scrollY;
+    const was = isFiltering(), before = scrollY;
     filterList();
-    const filtering = $("comics").classList.contains("filtering");
+    const filtering = isFiltering();
     if (filtering && !was) unfiltered = before;
-    const start = $("comics").getBoundingClientRect().top + scrollY - $("tools").offsetHeight;
+    const start = listStart();
     if (!filtering && was && unfiltered !== null) scrollTo(0, unfiltered);
     else if (scrollY > start) scrollTo(0, start);
     if (!filtering) unfiltered = null;
@@ -1750,68 +1808,170 @@
     $("search").focus({ preventScroll: true });
   }
 
+  let library = [], groups = []; // the series, and the shelves they stand on; see drawList
+  let listed = null; // the address the list was last filtered for
+  // A library with a single series needs no shelf of series: it is always open.
+  const openSeries = () => (library.length === 1 ? library[0] : library.find((series) => series.dir === dir));
+
   function filterList() {
     const typed = $("search").value, words = normalize(typed).split(" ").filter(Boolean);
     const polish = $("only-pl").ariaPressed === "true", english = $("only-en").ariaPressed === "true", unread = $("unread").ariaPressed === "true";
-    const filtering = words.length > 0 || polish || english || unread;
+    const searching = words.length > 0, filtering = searching || polish || english || unread;
     const joined = words.join(""); // "spiderman" finds "Spider-Man" too
-    for (const tile of $("comics").querySelectorAll(".tile"))
-      tile.hidden = !(
-        (words.every((word) => tile.dataset.search.includes(word)) || tile.dataset.search.replaceAll(" ", "").includes(joined)) &&
-        (!polish || "pl" in tile.dataset) &&
-        (!english || !("pl" in tile.dataset)) &&
-        (!unread || !("finished" in tile.dataset))
-      );
-    // Groups and subfolders without a match disappear; the others count their matches.
-    for (const part of $("comics").querySelectorAll(".part")) {
-      const found = part.querySelectorAll(".tile:not([hidden])").length;
-      part.hidden = filtering && !found;
-      const heading = part.firstElementChild, all = Number(heading.dataset.all);
-      if (all) heading.dataset.count = filtering ? `${found} z ${all}` : issuesText(all);
+    const matches = (text) => words.every((word) => text.includes(word)) || text.replaceAll(" ", "").includes(joined);
+    const inside = searching ? undefined : openSeries(); // a search goes through the whole library
+    let hits = 0; // series whose own name matches the search
+    for (const series of library) {
+      const { items, name, part, tile, entry } = series;
+      let found = 0;
+      for (const { path } of items) {
+        const { row } = rows.get(path);
+        row.hidden = !(
+          matches(row.dataset.search) &&
+          (!polish || "pl" in row.dataset) &&
+          (!english || !("pl" in row.dataset)) &&
+          (!unread || !("finished" in row.dataset))
+        );
+        if (!row.hidden) found++;
+      }
+      series.found = found;
+      part.hidden = searching ? !found : series !== inside;
+      part.querySelector("h2").dataset.count = filtering ? `${found} z ${items.length}` : issuesText(items.length);
+      tile.hidden = !found || !matches(normalize(series.subfolder || name));
+      if (!tile.hidden) hits++;
+      tile.querySelector(".issues").textContent = found && found < items.length ? `${found} z ${items.length} zeszytów` : issuesText(items.length);
+      entry.hidden = !found;
+      entry.querySelector(".number").textContent = found;
+      entry.firstElementChild.ariaCurrent = series === inside ? "page" : null;
     }
+    // Shelves without a match disappear; the others count what is left on them.
+    for (const { series, part, entry } of groups) {
+      const left = series.filter(({ tile }) => !tile.hidden), found = series.reduce((sum, { found }) => sum + found, 0);
+      part.hidden = !left.length;
+      part.querySelector("h2").dataset.count = `${seriesText(left.length)} · ${issuesText(left.reduce((sum, { found }) => sum + found, 0))}`;
+      if (!entry) continue;
+      entry.hidden = !found;
+      entry.querySelector(".number").textContent = found;
+    }
+    const all = $("index").querySelector("a");
+    all.ariaCurrent = searching || inside ? null : "page";
+    all.querySelector(".number").textContent = library.filter(({ found }) => found).length;
+    const shelf = library.length > 1 && !inside && (!searching || hits > 0);
+    $("shelf").hidden = !shelf;
+    $("comics").hidden = !searching && !inside;
+    $("shelf-title").hidden = $("comics-title").hidden = !searching || !shelf;
+    $("shelf-title").dataset.count = hits;
+    $("notes").hidden = filtering;
+    $("shown").classList.toggle("filtering", filtering);
+    $("shown").classList.toggle("searching", searching);
     for (const shelf of $("list").querySelectorAll(".shelf")) {
       const tiles = [...shelf.children].filter((tile) => !tile.hidden);
       const tile = tiles.find((tile) => tile.contains(document.activeElement)) || tiles[0];
       if (tile) stopAt(tile);
     }
-    for (const option of $("jump").options) option.disabled = !!option.group?.hidden;
-    $("comics").classList.toggle("filtering", filtering);
-    $("comics").classList.toggle("searching", words.length > 0);
-    $("jump").classList.toggle("off", words.length > 0); // no headings to go to
+    stopInIndex();
     $("now").hidden = !$("now").childElementCount;
-    const tiles = [...rows.values()], found = tiles.filter(({ row }) => !row.hidden).length;
+    const tiles = [...rows.values()], found = (inside ? [inside] : library).reduce((sum, { found }) => sum + found, 0);
     const polishCount = tiles.filter(({ row }) => "pl" in row.dataset).length;
     $("totals").textContent = tiles.length ? `${issuesText(tiles.length)} · ${polishCount} po polsku` : "";
-    $("found").textContent = filtering ? `${found} z ${tiles.length}` : "";
+    $("found").textContent = filtering ? `${found} z ${inside ? inside.items.length : tiles.length}` : "";
+    $("comics-title").dataset.count = found;
     const none = filtering && !found;
     const filters = [...(polish ? ["po polsku"] : []), ...(english ? ["do przetłumaczenia"] : []), ...(unread ? ["do przeczytania"] : [])];
     $("no-results").hidden = !none;
     $("no-results").firstElementChild.textContent = !none
       ? ""
-      : (words.length ? `Żaden zeszyt ani folder nie pasuje do „${typed.trim()}”` : "Żaden zeszyt nie pasuje") +
+      : (searching ? `Żaden zeszyt ani folder nie pasuje do „${typed.trim()}”` : inside && library.length > 1 ? "Żaden zeszyt tej serii nie pasuje" : "Żaden zeszyt nie pasuje") +
         (filters.length ? ` przy filtrach: ${filters.join(", ")}.` : ".");
+    listed = location.search;
   }
 
-  // Folded groups are kept in a cookie of their own, as short hashes of the folder and the subfolder.
-  const hash = (text) => {
-    let value = 0x811c9dc5;
-    for (const char of text) value = Math.imul(value ^ char.codePointAt(0), 0x01000193) >>> 0;
-    return value.toString(16).padStart(8, "0");
-  };
-  const folds = new Set((document.cookie.match(/(?:^|; )inkshift-folds=([^;]*)/)?.[1] || "").split(".").filter(Boolean));
-  function foldable(heading, part, key, label) {
-    const button = element("button", { className: "fold", ariaExpanded: String(!folds.has(key)) }, label);
-    part.classList.toggle("folded", folds.has(key));
-    button.onclick = () => fold(!folds.has(key));
-    button.fold = fold;
-    function fold(folded) {
-      folded ? folds.add(key) : folds.delete(key);
-      button.ariaExpanded = String(!folded);
-      part.classList.toggle("folded", folded);
-      document.cookie = `inkshift-folds=${[...folds].join(".")}; path=/; max-age=31536000; SameSite=Strict`;
+  // From the shelf to a series, from one series to another and back. A series starts right under the tools;
+  // the shelf comes back where it was left.
+  let shelfAt = 0;
+  function move(change) {
+    const was = dir;
+    if (!$("shelf").hidden && !$("shown").classList.contains("searching")) shelfAt = scrollY;
+    change();
+    unfiltered = null;
+    filterList();
+    const inside = openSeries();
+    unfold();
+    scrollTo(0, inside ? listStart() : shelfAt);
+    if (document.activeElement.closest("#index")) return; // the next series is an arrow away
+    const tile = inside ? inside.items.map(({ path }) => rows.get(path).row).find((row) => !row.hidden) : library.find((series) => series.dir === was)?.tile;
+    if (tile?.checkVisibility()) tile.querySelector("a")?.focus({ preventScroll: true });
+  }
+  function goToSeries(next) {
+    if (narrowIndex.matches) toggleIndex(false); // there it lies above the covers
+    move(() => {
+      $("search").value = "";
+      dir = next;
+      if (address() !== location.pathname + location.search) history.pushState(null, "", address());
+    });
+  }
+  $("library").addEventListener("click", (event) => {
+    const link = event.target.closest("a[data-dir]");
+    if (!link || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return; // a new tab is the browser's
+    event.preventDefault();
+    goToSeries(link.dataset.dir);
+  });
+  // A step back or forward in the browser.
+  function followAddress() {
+    if (location.search !== listed && library.length) move(loadFilters);
+  }
+  addEventListener("popstate", () => !comic && location.hash.length < 2 && followAddress());
+
+  // The index of all series beside the list. Large folders fold in it, and stay as they were left until a reload.
+  const narrowIndex = matchMedia("(max-width: 60rem)");
+  const unfolded = new Set();
+  function toggleIndex(open) {
+    const restore = keepPlace();
+    indexed = open;
+    saveSettings();
+    drawIndexState();
+    restore();
+  }
+  function drawIndexState() {
+    $("index-switch").hidden = library.length < 2;
+    $("index-switch").ariaExpanded = String(indexed);
+    $("index").hidden = !indexed || library.length < 2;
+    stopInIndex();
+    const here = $("index").querySelector('[aria-current="page"]');
+    if (here?.checkVisibility()) $("index").scrollTop = here.offsetTop - $("index").clientHeight / 2;
+  }
+  $("index-switch").onclick = () => toggleIndex(!indexed);
+  // The open series is seen in the index.
+  function unfold() {
+    const series = openSeries(), group = groups.find((group) => group.entry && group.series.includes(series));
+    if (group) group.entry.firstElementChild.open = true;
+  }
+  // Tab stops once in the index too, and the arrows go up and down.
+  function stopInIndex() {
+    const items = [...$("index").querySelectorAll("a, summary")], seen = items.filter((item) => item.checkVisibility());
+    const stop = seen.find((item) => item === document.activeElement) || seen.find((item) => item.ariaCurrent) || seen[0];
+    for (const item of items) item.tabIndex = item === stop ? 0 : -1;
+  }
+  $("index").addEventListener("focusin", stopInIndex);
+
+  function drawIndex() {
+    const label = (name) => [element("span", { className: "label" }, name), element("span", { className: "number" })];
+    const link = (dir, name) => {
+      const anchor = element("a", { href: seriesUrl(dir) }, ...label(name));
+      const entry = element("li", {}, anchor);
+      entry.dataset.path = anchor.dataset.dir = dir;
+      return entry;
+    };
+    for (const series of library) series.entry = link(series.dir, series.name);
+    for (const group of groups.filter(({ key }) => key)) {
+      const details = element("details", { open: unfolded.has(group.key) }, element("summary", {}, symbol("icon-next", "icon"), ...label(group.name)), element("ul", {}, ...group.series.map(({ entry }) => entry)));
+      details.ontoggle = () => (details.open ? unfolded.add(group.key) : unfolded.delete(group.key), stopInIndex());
+      group.entry = element("li", {}, details);
+      group.entry.dataset.path = group.key;
     }
-    heading.append(button);
-    return heading;
+    const all = link("", "Wszystkie serie");
+    const entries = groups.flatMap((group) => (group.key ? [group] : group.series)).sort(byName);
+    $("index").replaceChildren(element("ul", {}, all, ...entries.map(({ entry }) => entry)));
   }
 
   // Tab stops once on every shelf; the arrows go from cover to cover, and Tab on one goes through its own buttons.
@@ -1834,20 +1994,23 @@
     return !!next;
   }
 
-  // A new drawing of the list leaves the same comic under the eyes and under the focus.
+  // A new drawing of the list leaves the same comic or series under the eyes and under the focus.
+  const tileOf = (path) => rows.get(path)?.row || library.find((series) => series.dir === path)?.tile;
   function keepPlace() {
     const active = document.activeElement || document.body, tile = active.closest(".tile"), hero = $("now").contains(active);
+    const entry = active.closest("#index li")?.dataset.path;
     const shelved = !!tile?.closest(".reading"), at = shelved ? [...tile.parentNode.children].indexOf(tile) : -1;
     const onScreen = (row) => row.checkVisibility() && row.getBoundingClientRect().bottom > 0;
-    const anchor = tile && !shelved ? tile : [...rows.values()].find(({ row }) => onScreen(row))?.row;
+    const anchor = tile && !shelved ? tile : [...$("shown").querySelectorAll(".tile")].find(onScreen);
     const top = anchor?.getBoundingClientRect().top;
     return () => {
-      const row = rows.get(anchor?.dataset.path)?.row;
+      const row = tileOf(anchor?.dataset.path);
       if (scrollY > 0 && row?.checkVisibility()) scrollBy(0, row.getBoundingClientRect().top - top);
       if (hero) return $("now").querySelector(".go")?.focus({ preventScroll: true });
+      if (entry !== undefined) return [...$("index").querySelectorAll("li")].find((other) => other.dataset.path === entry)?.querySelector("a, summary").focus({ preventScroll: true });
       if (!tile) return;
-      const others = [...$(shelved ? "reading" : "comics").querySelectorAll(".tile")];
-      const same = others.find((other) => other.dataset.path === tile.dataset.path) || (shelved && (others[at] || others.at(-1))); // gone from the shelf: its neighbour
+      const others = shelved ? [...$("reading").querySelectorAll(".tile")] : [];
+      const same = shelved ? others.find((other) => other.dataset.path === tile.dataset.path) || others[at] || others.at(-1) : tileOf(tile.dataset.path); // gone from the shelf: its neighbour
       (same ? same.querySelector("a[href]") : $("now").querySelector(".go"))?.focus({ preventScroll: true });
     };
   }
@@ -1878,9 +2041,7 @@
     for (const folder of folders)
       for (const item of folder.comics) item.folderName = folder.name;
     const comics = folders.flatMap((folder) => folder.comics);
-    const parts = [], jumps = [];
-    const part = (tag, ...children) => element(tag, { className: "part" }, ...children);
-    const jump = (text, group) => jumps.push(Object.assign(new Option(text), { group }));
+    const notes = [];
     const reading = comics
       .filter((item) => item.reading)
       .sort((a, b) => b.progress.opened - a.progress.opened)
@@ -1889,7 +2050,7 @@
     $("reading").replaceChildren(element("ul", { className: "shelf" }, ...reading.slice(1).map((item) => drawItem(item, false))));
     $("reading").hidden = reading.length < 2;
     if (!folders.length)
-      parts.push(
+      notes.push(
         element(
           "div",
           { className: "empty" },
@@ -1898,83 +2059,59 @@
           element("button", { className: "go", onclick: () => openFolders(true) }, "Dodaj folder"),
         ),
       );
+    library = [];
     for (const folder of folders) {
-      const group = part("section");
-      const heading = element("h2", { title: folder.path });
-      heading.dataset.all = folder.comics.length;
-      jump(folder.name, group);
-      group.append(foldable(heading, group, hash(folder.path + "\0"), folder.name));
-      parts.push(group);
       if (!folder.available) {
         const again = element("button", { className: "action", onclick: refreshList }, "Sprawdź ponownie");
-        group.append(element("div", { className: "warning" }, element("span", {}, `Folder jest niedostępny, może dysk jest odłączony: ${folder.path}`), again));
+        notes.push(element("div", { className: "warning" }, element("span", {}, `Folder jest niedostępny, może dysk jest odłączony: ${folder.path}`), again));
         continue;
       }
-      if (!folder.comics.length) group.append(element("p", {}, "W tym folderze nie ma plików CBZ, CBR ani CB7."));
-      let ownMark = [];
-      const subfolders = new Map([["", []]]); // the comics of the folder itself come first
-      for (const item of folder.comics) {
-        if (!subfolders.has(item.subfolder)) subfolders.set(item.subfolder, []);
-        subfolders.get(item.subfolder).push(item);
+      if (!folder.comics.length) notes.push(element("p", {}, `W folderze „${folder.name}” nie ma plików CBZ, CBR ani CB7.`));
+      for (const [subfolder, items] of Map.groupBy(folder.comics, (item) => item.subfolder)) {
+        const base = folder.path.replace(/\/$/, "");
+        library.push({ dir: subfolder ? `${base}/${subfolder}` : folder.path, name: subfolder.split("/").at(-1) || folder.name, top: subfolder && `${base}/${subfolder.split("/")[0]}`, folder, subfolder, items });
       }
-      for (const [subfolder, items] of subfolders) {
-        if (!items.length) continue;
-        const shelf = element("ul", { className: "shelf" }, ...items.map((item) => drawItem(item, true)));
-        const piece = part("div"), english = items.filter((item) => item.changeable && item.versions[0] === "en");
-        const mark = english.length > 1 ? [["Oznacz cały folder jako polski", () => markFolder(folder, subfolder, english)]] : [];
-        if (subfolder) {
-          const heading = element("h3");
-          heading.dataset.all = items.length;
-          piece.append(foldable(heading, piece, hash(folder.path + "\0" + subfolder), subfolder));
-          if (mark.length) heading.append(menuButton(subfolder, () => mark));
-          jump("– " + subfolder, piece);
-        }
-        else ownMark = mark;
-        piece.append(shelf);
-        group.append(piece);
-      }
-      const inner = [...group.querySelectorAll("h3 > .fold")];
-      const foldAll = () => {
-        const folded = inner.every((button) => button.ariaExpanded === "false");
-        return [folded ? "Rozwiń podfoldery" : "Zwiń podfoldery", () => inner.forEach((button) => button.fold(!folded))];
-      };
-      if (inner.length > 1 || ownMark.length) group.firstElementChild.append(menuButton(folder.name, () => [...(inner.length > 1 ? [foldAll()] : []), ...ownMark]));
     }
-    $("comics").replaceChildren(...parts);
+    for (const series of library) {
+      series.part = drawPart(series);
+      series.tile = drawSeries(series);
+    }
+    // Series that share a directory in the library folder stand together under its name, the others on the first shelf.
+    const tops = [...Map.groupBy(library, (series) => series.top)].filter(([top, series]) => top && series.length > 1);
+    const together = new Set(tops.flatMap(([, series]) => series));
+    const alone = library.filter((series) => !together.has(series));
+    groups = [
+      ...(alone.length ? [{ key: "", name: "Serie", series: alone }] : []),
+      ...tops.map(([key, series]) => ({ key, name: key.split("/").at(-1), series })).sort(byName),
+    ];
+    for (const group of groups) {
+      group.series.sort(byName);
+      group.part = element("section", { className: "part" }, element("h2", {}, group.name), element("ul", { className: "shelf" }, ...group.series.map(({ tile }) => tile)));
+    }
+    const first = listed === null;
+    drawIndex();
+    $("notes").replaceChildren(...notes);
+    $("shelf").replaceChildren(...(library.length > 1 ? groups.map(({ part }) => part) : []));
+    $("comics").replaceChildren(...library.map(({ part }) => part));
     for (const id of ["search", ...Object.keys(FILTERS)]) $(id).hidden = !folders.length;
-    $("jump").replaceChildren(new Option(JUMP, ""), ...jumps);
-    $("jump").hidden = jumps.length < 2;
     filterList();
+    if (first) unfold();
+    drawIndexState();
     restore();
-    drawHere();
   }
+  const NAMES = new Intl.Collator("pl", { numeric: true });
+  const byName = (a, b) => NAMES.compare(a.name, b.name);
 
-  // Deep in the list the headings are far above, so the closed field of the jump names the folder on the screen.
-  const JUMP = "Skocz do folderu";
-  function drawHere() {
-    const [first, ...others] = $("jump").options, edge = $("tools").getBoundingClientRect().bottom + 24;
-    if (!first || $("list").hidden) return;
-    const above = others.filter(({ group }) => group.firstElementChild.checkVisibility() && group.firstElementChild.getBoundingClientRect().top < edge);
-    const text = above.at(-1)?.text.replace(/^– /, "") || JUMP;
-    if (first.text !== text) first.text = text;
+  // One series: its name with what can be done with all of it, and its comics.
+  function drawPart({ name, folder, subfolder, items }) {
+    const back = element("a", { className: "action", href: seriesUrl("") }, "Wszystkie serie");
+    back.dataset.dir = "";
+    const english = items.filter((item) => item.changeable && item.versions[0] === "en");
+    const more = english.length > 1 && menuButton(name, () => [["Oznacz cały folder jako polski", () => markFolder(folder, subfolder, english)]]);
+    const title = element("h2", { title: subfolder ? `${folder.path}/${subfolder}` : folder.path }, name);
+    const header = element("header", {}, ...(library.length > 1 ? [back] : []), title, ...(more ? [more] : []));
+    return element("section", { className: "part" }, header, element("ul", { className: "shelf" }, ...items.map((item) => drawItem(item, true))));
   }
-  let drawingHere = 0;
-  addEventListener("scroll", () => (drawingHere ||= requestAnimationFrame(() => ((drawingHere = 0), drawHere()))), { passive: true });
-
-  // Go to a folder, unfolding it on the way.
-  $("jump").onchange = (event) => {
-    const { group } = event.target.selectedOptions[0];
-    event.target.selectedIndex = 0;
-    if (!group) return;
-    for (const outer of [group.parentNode.closest(".part"), group]) if (outer?.classList.contains("folded")) outer.querySelector(".fold").fold(false);
-    group.firstElementChild.scrollIntoView();
-    group.querySelector(".fold").focus({ preventScroll: true });
-  };
-  $("jump").onkeydown = (event) => {
-    if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
-    event.preventDefault(); // on a closed list an arrow would already jump
-    $("jump").showPicker();
-  };
 
   // The section where the folders of the library are set; the files on the disk are never touched.
   function showFoldersError(message) {
@@ -2150,15 +2287,16 @@
       drawMini();
       if (comic) return draw(wanted, flag, error); // the reader fades in with its pages already drawn
       $("reader").hidden = true;
-      if (!$("comics").childElementCount) return loading("Wczytuję bibliotekę…");
+      if (listed === null) return loading("Wczytuję bibliotekę…");
       // The list drawn before is shown at once and brought up to date when the answer comes.
       $("list").hidden = false;
+      followAddress();
       returnTo(closed);
     };
-    const swaps = opened ? $("reader").hidden : $("list").hidden && $("comics").childElementCount;
+    const swaps = opened ? $("reader").hidden : $("list").hidden && listed !== null;
     await (swaps ? fade(change) : change());
     if (opened || location.hash !== hash) return;
-    const first = !$("comics").childElementCount;
+    const first = listed === null;
     try {
       await sending; // the list shows the page just left
       drawList(await get("/api/comics"));
@@ -2320,9 +2458,15 @@
     }
     if (!comic) {
       if (key === "Escape" && !$("folders").hidden) return closeFolders();
+      if (key === "Escape" && !event.repeat && library.length > 1 && !$("shown").classList.contains("searching") && openSeries()) return goToSeries("");
       if (event.ctrlKey || event.altKey || event.metaKey || target.matches("input, select")) return;
       const from = target.closest(".tile");
-      if (from && moveFocus(key, from, [...from.closest("#reading, #comics").querySelectorAll(".tile")].filter((tile) => tile.checkVisibility()), "a[href]")) return event.preventDefault();
+      if (from && moveFocus(key, from, [...from.closest("#reading, #shown").querySelectorAll(".tile")].filter((tile) => tile.checkVisibility()), "a[href]")) return event.preventDefault();
+      if (target.closest("#index") && (key === "ArrowUp" || key === "ArrowDown")) {
+        const items = [...$("index").querySelectorAll("a, summary")].filter((item) => item.checkVisibility());
+        items[items.indexOf(target) + (key === "ArrowDown" ? 1 : -1)]?.focus();
+        return event.preventDefault();
+      }
       if (key !== "/" && key !== "?") return;
       event.preventDefault();
       return key === "?" ? openKeys() : $("search").focus({ preventScroll: true }); // it is in the window already

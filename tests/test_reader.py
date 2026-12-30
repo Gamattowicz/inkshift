@@ -693,49 +693,119 @@ def test_the_strip_takes_the_main_colour_of_its_cover(page: Page, folder: Path) 
     assert colour("b") == ""  # a grey cover leaves cream
 
 
-def test_folders_fold_and_the_list_is_filtered(page: Page, folder: Path, server: ReaderServer) -> None:
+def test_the_list_is_filtered(page: Page, folder: Path, server: ReaderServer) -> None:
     (folder / "seria").mkdir()
     for name in ("a.cbz", "a-PL.cbz", "b.cbz", "seria/c.cbz", "seria/d-PL.cbz"):
         make_cbz(folder / name, {"1.png": png(), "2.png": png()})
     server.scan()
     server.progress.save(str(folder / "b.cbz"), 2, 2, True)
     page.goto("/")
-    names = page.locator(".tile:visible .name")
-    expect(names).to_have_text(["a", "b", "c", "d"])
+    series, issues = page.locator("#shelf .tile:visible"), page.locator("#comics .tile:visible .name")
+    expect(series.locator(".name")).to_have_text(["komiksy", "seria"])
+    expect(series.locator(".issues")).to_have_text(["2 zeszyty", "2 zeszyty"])
+    expect(series.locator(".count")).to_have_text(["1/2"])  # b is read
+    expect(issues).to_have_count(0)
 
-    page.get_by_role("button", name="seria", exact=True).click()
-    expect(page.get_by_role("button", name="seria", exact=True)).to_have_attribute("aria-expanded", "false")
-    expect(names).to_have_text(["a", "b"])
-    page.reload()
-    expect(names).to_have_text(["a", "b"])  # kept
     page.locator("#search").fill("d")
-    expect(names).to_have_text(["d"])  # a search shows what is folded
+    expect(issues).to_have_text(["d"])  # a search goes through all series
+    expect(series).to_have_count(0)
+    page.locator("#search").fill("seria")
+    expect(series.locator(".name")).to_have_text(["seria"])  # and finds a series by its name
+    expect(issues).to_have_text(["c", "d"])
     page.locator("#search").fill("")
-    expect(names).to_have_text(["a", "b"])
+    expect(issues).to_have_count(0)
 
-    page.get_by_role("button", name="seria", exact=True).click()
     page.get_by_role("button", name="Po polsku").click()
-    expect(names).to_have_text(["a", "d"])
+    expect(series.locator(".issues")).to_have_text(["1 z 2 zeszytów", "1 z 2 zeszytów"])
+    expect(page.locator("#found")).to_have_text("2 z 4")
+    page.get_by_role("button", name="Po polsku").click()
     page.get_by_role("button", name="Do przeczytania").click()
-    expect(names).to_have_text(["a", "d"])
-    page.get_by_role("button", name="Po polsku").click()
-    expect(names).to_have_text(["a", "c", "d"])  # not b, read to the end
+    series.first.locator("a").click()
+    expect(issues).to_have_text(["a"])  # not b, read to the end; the filter works in a series too
+    expect(page.locator("#found")).to_have_text("1 z 2")
     page.locator("#search").fill("b")
     expect(page.locator("#no-results p")).to_have_text("Żaden zeszyt ani folder nie pasuje do „b” przy filtrach: do przeczytania.")
     page.reload()
     expect(page.locator("#no-results")).to_be_visible()  # the search and the filters outlive a reload
     page.get_by_role("button", name="Wyczyść").click()
     expect(page.locator("#search")).to_be_focused()
-    expect(names).to_have_text(["a", "b", "c", "d"])
+    expect(issues).to_have_text(["a", "b"])  # back in the series
     page.reload()
-    expect(names).to_have_text(["a", "b", "c", "d"])
-    page.get_by_role("button", name="seria", exact=True).click()
-    page.locator("#jump").select_option("– seria")
-    expect(page.get_by_role("button", name="seria", exact=True)).to_be_focused()
-    expect(names).to_have_text(["a", "b", "c", "d"])  # unfolded on the way
-    page.get_by_role("button", name="komiksy", exact=True).click()  # the whole folder
-    expect(page.get_by_role("button", name="komiksy", exact=True)).to_have_attribute("aria-expanded", "false")
-    expect(names).to_have_count(0)
+    expect(issues).to_have_text(["a", "b"])
+
+
+def test_a_series_opens_from_the_shelf_and_the_way_back_is_kept(page: Page, folder: Path) -> None:
+    for number in range(60):
+        (folder / f"s{number:02}").mkdir()
+        make_cbz(folder / f"s{number:02}" / f"zeszyt {number:02}.cbz", {"1.png": png(), "2.png": png()})
+    page.goto("/")
+    link = page.locator("#shelf .tile > a", has_text="s50")
+    link.scroll_into_view_if_needed()
+    place = page.evaluate("scrollY")
+    assert place > 500
+    issues, title = page.locator("#comics .tile:visible .name"), page.locator("#comics h2:visible")
+
+    link.click()
+    expect(title).to_have_text("s50")
+    expect(issues).to_have_text(["zeszyt 50"])
+    expect(page.locator("#comics .tile:visible > a")).to_be_focused()
+    page.locator("#comics .tile:visible > a").click()
+    expect(page.locator("#reader")).to_be_visible()
+    page.keyboard.press("Escape")
+    expect(title).to_have_text("s50")  # from the comic to its series
+    page.keyboard.press("Escape")
+    expect(link).to_be_focused()  # and from the series to the same place of the shelf
+    assert page.evaluate("scrollY") == place
+
+    link.click()
+    expect(title).to_have_text("s50")
+    page.reload()
+    expect(title).to_have_text("s50")
+    page.get_by_role("link", name="Wszystkie serie").click()
+    expect(page.locator("#shelf")).to_be_visible()
+    page.go_back()
+    expect(title).to_have_text("s50")
+    page.go_forward()
+    expect(page.locator("#shelf")).to_be_visible()
+
+
+def test_the_index_of_series_is_closed_until_asked_for(page: Page, folder: Path) -> None:
+    for name in ("Ultimate/X", "Ultimate/Y", "Wolverine"):
+        (folder / name).mkdir(parents=True)
+        make_cbz(folder / name / "1.cbz", {"1.png": png()})
+        make_cbz(folder / name / "2.cbz", {"1.png": png()})
+    make_cbz(folder / "Wolverine" / "1-PL.cbz", {"1.png": png()})
+    page.goto("/")
+    index, switch = page.locator("#index"), page.get_by_role("button", name="Spis serii")
+    expect(page.locator("#shelf h2")).to_have_text(["Serie", "Ultimate"])
+    expect(index).to_be_hidden()
+    switch.click()
+    expect(switch).to_have_attribute("aria-expanded", "true")
+    expect(index.locator(".label:visible")).to_have_text(["Wszystkie serie", "Ultimate", "Wolverine"])
+    expect(index.locator(".number:visible")).to_have_text(["3", "4", "2"])
+    page.reload()
+    expect(index).to_be_visible()  # kept
+
+    index.get_by_text("Ultimate").click()
+    index.get_by_text("Y", exact=True).click()
+    expect(page.locator("#comics h2:visible")).to_have_text("Y")
+    expect(index.locator('[aria-current="page"] .label')).to_have_text("Y")
+    page.keyboard.press("ArrowDown")
+    expect(index.get_by_role("link", name="Wolverine")).to_be_focused()
+    page.keyboard.press("Enter")
+    expect(page.locator("#comics h2:visible")).to_have_text("Wolverine")
+    expect(index.get_by_role("link", name="Wolverine")).to_be_focused()  # the next series is an arrow away
+    page.get_by_role("button", name="Po polsku").click()
+    expect(index.locator(".label:visible")).to_have_text(["Wszystkie serie", "Wolverine"])
+    page.get_by_role("button", name="Po polsku").click()
+
+    page.set_viewport_size({"width": 700, "height": 800})
+    index.get_by_text("X", exact=True).click()
+    expect(index).to_be_hidden()  # in a narrow window it would cover the comics
+    expect(page.locator("#comics h2:visible")).to_have_text("X")
+    for width in (1920, 1280, 1000, 700, 360):
+        page.set_viewport_size({"width": width, "height": 800})
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), width
 
 
 def report_of(*pages: int) -> bytes:
@@ -1010,22 +1080,6 @@ def test_versions_of_different_length_offer_a_new_translation(page: Page, folder
     expect(toast).to_be_hidden()
 
 
-def test_subfolders_fold_together(page: Page, folder: Path) -> None:
-    for name in ("x", "y"):
-        (folder / name).mkdir()
-        make_cbz(folder / name / f"{name}1.cbz", {"1.png": png()})
-    page.goto("/")
-    names = page.locator(".tile:visible .name")
-    expect(names).to_have_count(2)
-    more = page.get_by_role("button", name="Więcej: komiksy")
-    more.click()
-    page.get_by_role("menuitem", name="Zwiń podfoldery").click()
-    expect(names).to_have_count(0)
-    more.click()
-    page.get_by_role("menuitem", name="Rozwiń podfoldery").click()
-    expect(names).to_have_count(2)
-
-
 def test_the_bar_and_the_help_fit_the_window(page: Page, folder: Path) -> None:
     pages = {"1.png": png(), "2.png": png()}
     make_cbz(folder / "Długi tytuł pierwszego zeszytu.cbz", pages)
@@ -1169,9 +1223,11 @@ def test_comics_to_translate_are_filtered_and_a_folder_is_marked_polish(page: Pa
     for name in ("a.cbz", "a-PL.cbz", "seria/b.cbz", "seria/c.cbz"):
         make_cbz(folder / name, {"1.png": png(), "2.png": png()})
     page.goto("/")
-    names = page.locator(".tile:visible .name")
+    names = page.locator("#comics .tile:visible .name")
     page.get_by_role("button", name="Po polsku").click()
     page.get_by_role("button", name="Do przetłumaczenia").click()  # in place of the other
+    expect(page.locator("#shelf .tile:visible .name")).to_have_text(["seria"])
+    page.locator("#shelf .tile:visible > a").click()
     expect(names).to_have_text(["b", "c"])
 
     page.get_by_role("button", name="Więcej: seria").click()
@@ -1186,14 +1242,16 @@ def test_comics_to_translate_are_filtered_and_a_folder_is_marked_polish(page: Pa
     page.locator("#ask").get_by_role("button", name="Oznacz").click()
     expect(names).to_have_count(0)
     page.get_by_role("button", name="Wyczyść").click()
-    expect(page.locator(".lang")).to_have_text(["PL", "EN", "PL", "PL"])
+    expect(page.locator("#comics .lang")).to_have_text(["PL", "EN", "PL", "PL"])
 
-    page.locator(".tile").first.hover()
+    page.get_by_role("link", name="Wszystkie serie").click()
+    page.locator("#shelf .tile > a", has_text="komiksy").click()
+    page.locator("#comics .tile:visible").first.hover()
     page.get_by_role("button", name="Więcej: a").click()
     page.get_by_role("menuitem", name="Oznacz jako przeczytany").click()
-    expect(page.locator(".tick")).to_have_count(1)
+    expect(page.locator("#comics .tick")).to_have_count(1)
     page.locator("#toast").get_by_role("button", name="Cofnij").click()
-    expect(page.locator(".tick")).to_have_count(0)
+    expect(page.locator("#comics .tick")).to_have_count(0)
     assert server.progress.get(str(folder / "a.cbz")) is None
 
 
@@ -1204,17 +1262,22 @@ def test_the_shelves_and_the_grid_are_walked_with_the_arrows(page: Page, folder:
         make_cbz(folder / f"{name}.cbz", pages)
     make_cbz(folder / "a-PL.cbz", {**pages, REPORT_NAME: report_of(3)})
     page.goto("/")
+    page.locator("#shelf .tile > a").first.focus()
+    page.keyboard.press("ArrowRight")
+    expect(page.locator("#shelf .tile > a").last).to_be_focused()
+    page.keyboard.press("ArrowLeft")
+    page.keyboard.press("Enter")
     link = lambda title: page.locator(f'.tile[data-search^="{title} "] > a').first
-    link("a").focus()
+    expect(link("a")).to_be_focused()
     page.keyboard.press("ArrowRight")
     expect(link("b")).to_be_focused()
+    page.locator("#search").fill("e")  # the series "seria" and its comics, on two shelves
+    page.locator("#shelf .tile:visible > a").focus()
     page.keyboard.press("ArrowDown")
-    expect(link("e")).to_be_focused()  # the shelf below, in the same column
+    expect(link("d")).to_be_focused()  # the shelf below, in the same column
     page.keyboard.press("ArrowUp")
-    expect(link("b")).to_be_focused()
-    for _ in range(3):
-        page.keyboard.press("Tab")  # "Więcej", "Przetłumacz" and out of the shelf
-    expect(page.get_by_role("button", name="seria", exact=True)).to_be_focused()
+    expect(page.locator("#shelf .tile:visible > a")).to_be_focused()
+    page.locator("#search").fill("")
 
     more = page.get_by_role("button", name="Więcej: a")
     more.focus()
