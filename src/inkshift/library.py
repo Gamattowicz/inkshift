@@ -7,7 +7,7 @@ import shutil
 import subprocess
 import time
 from collections import defaultdict
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from functools import cache
 from pathlib import Path
@@ -23,7 +23,10 @@ from inkshift.comic import Report
 
 POLISH_NAME = re.compile(r"(.+)-PL(?: \(\d+\))?")  # the names given by save_comic
 COVER_WIDTH = 320  # px; twice the width of a tile, for sharp covers on high-density screens
-POLISH_EDITION = re.compile(r"(?<![a-z])polish(?![a-z])", re.IGNORECASE)  # a comic already in Polish: "TRANSL.POLiSH"
+POLISH_EDITION = re.compile(r"(?<![a-z])(?:polish|pl)(?![a-z])", re.IGNORECASE)  # a comic already in Polish: "TRANSL.POLiSH", "(PL)"
+# What a file name says about the release, not about the comic; a year, "(2)" of a copy and "(02z06)" stay.
+RELEASE_TAIL = re.compile(r"[\s._-]*(?<![a-z])(?:transl\W+polish|polish\W+comic|pl\W+translacj|comic\W+ebook).*", re.IGNORECASE)
+RELEASE_TAGS = re.compile(r"\[[^\]]*\]|\((?!(?:19|20)\d\d\)|\d\)|\d+ ?(?:z|of) ?\d+\))[^()]*\)", re.IGNORECASE)
 
 
 class LibraryError(Exception):
@@ -126,10 +129,56 @@ class Progress:
         with self._lock:
             finished = finished or bool(self._saved.get(id, {}).get("finished"))
             self._saved[id] = {"page": page, "pages": pages, "finished": finished, "opened": time.time()}
+            self._write()
+
+    def forget(self, id: str) -> None:
+        """Make the comic unread, as if it was never opened."""
+        with self._lock:
+            if self._saved.pop(id, None):
+                self._write()
+
+    def _write(self) -> None:
+        try:
+            write_json(self.file, self._saved)
+        except OSError as error:
+            raise LibraryError(f"Nie udało się zapisać postępu czytania: {error}") from error
+
+
+class Languages:
+    """The languages set by hand for comics whose names say nothing or mislead, by the identifier of the comic."""
+
+    def __init__(self) -> None:
+        self.file = data_dir() / "languages.json"
+        self._lock = Lock()
+        try:
+            saved = json.loads(self.file.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            saved = {}
+        self.marked: dict[str, str] = {
+            id: language for id, language in (saved.items() if isinstance(saved, dict) else []) if language in ("pl", "en")
+        }
+
+    def changeable(self, comic: "Comic") -> bool:
+        """Whether the language may be set: not for a pair, our own translation or a name that says "Polish"."""
+        [path, *others] = comic.versions.values()
+        if others or POLISH_NAME.fullmatch(path.stem):
+            return False
+        return "en" in comic.versions or comic.id in self.marked or "polish" not in path.stem.lower()
+
+    def set(self, id: str, language: str) -> None:
+        with self._lock:
+            # A new dictionary: another thread may be going through the old one.
+            self.marked = {other: kept for other, kept in self.marked.items() if other != id}
+            if language != _named_language(Path(id)):
+                self.marked[id] = language
             try:
-                write_json(self.file, self._saved)
+                write_json(self.file, self.marked)
             except OSError as error:
-                raise LibraryError(f"Nie udało się zapisać postępu czytania: {error}") from error
+                raise LibraryError(f"Nie udało się zapisać języka komiksu: {error}") from error
+
+
+def _named_language(path: Path) -> str:
+    return "pl" if POLISH_EDITION.search(path.stem) else "en"
 
 
 def _valid(entry: object) -> bool:
@@ -145,14 +194,23 @@ def _valid(entry: object) -> bool:
 @dataclass(frozen=True)
 class Comic:
     id: str  # the full path of the original, or of the Polish version without one; only a key of the list
-    title: str
+    title: str  # for the eye: the name of the file without the tags of its release
     versions: dict[str, Path]  # "pl", "en" or both
     folder: Path  # the folder of the library
     subfolder: str  # the directory of the files, relative to the folder; "" for the folder itself
 
 
 def _comic_name(name: str) -> bool:
-    return not name.startswith(".") and name.lower().endswith((".cbz", ".cbr"))  # the format is told by the content
+    return not name.startswith(".") and name.lower().endswith((".cbz", ".cbr", ".cb7"))  # the format is told by the content
+
+
+def display_title(stem: str) -> str:
+    """Return the title in a file name: "Dark.Avengers.03.TRANSL.POLiSH.Comic.eBook-CFC" is "Dark Avengers 03"."""
+    title = RELEASE_TAGS.sub(" ", RELEASE_TAIL.sub("", stem)).replace("_", " ")
+    if title.count(".") > title.strip().count(" ") and not re.search(r"\b(?:[A-Z]\.){2}", title):
+        title = re.sub(r"(?<!\d)\.|\.(?!\d\W*$)", " ", title)  # the dot of an issue "679.1" stays
+    title = re.sub(r"\s+pl$", "", " ".join(title.split()), flags=re.IGNORECASE).strip(" -.")
+    return title or stem
 
 
 def _comic_files(folder: Path) -> list[Path]:
@@ -164,15 +222,15 @@ def _comic_files(folder: Path) -> list[Path]:
     return files
 
 
-def _join(folder: Path, files: Iterable[Path]) -> list[Comic]:
-    """Join each original with its newest Polish version; a comic with "Polish" in its name is already Polish."""
+def _join(folder: Path, files: Iterable[Path], languages: Mapping[str, str]) -> list[Comic]:
+    """Join each original with its newest Polish version; a comic Polish by its name or set by hand has no original."""
     originals: list[Path] = []
     editions: list[Path] = []
     polish: defaultdict[tuple[Path, str], list[Path]] = defaultdict(list)
     for path in files:
         if match := POLISH_NAME.fullmatch(path.stem):
             polish[path.parent, match[1]].append(path)
-        elif POLISH_EDITION.search(path.stem):
+        elif languages.get(str(path), _named_language(path)) == "pl":
             editions.append(path)
         else:
             originals.append(path)
@@ -188,28 +246,29 @@ def _join(folder: Path, files: Iterable[Path]) -> list[Comic]:
 
     found.sort(key=lambda item: natural_key(item[0].relative_to(folder).as_posix()))
     return [
-        Comic(str(path), title, versions, folder, path.parent.relative_to(folder).as_posix().removeprefix("."))
+        Comic(str(path), display_title(title), versions, folder, path.parent.relative_to(folder).as_posix().removeprefix("."))
         for path, title, versions in found
     ]
 
 
-def list_comics(folders: Iterable[Path]) -> list[Comic]:
+def list_comics(folders: Iterable[Path], languages: Mapping[str, str] = {}) -> list[Comic]:
     """Find the comics in each folder and below; a folder that cannot be read has none."""
     comics: list[Comic] = []
     for folder in folders:
         try:
-            comics += _join(folder, _comic_files(folder))
+            comics += _join(folder, _comic_files(folder), languages)
         except OSError:
             pass  # a disconnected drive, for example; the list says the folder is unavailable
     return comics
 
 
-def list_directory(folder: Path, subfolder: str) -> list[Comic]:
+def list_directory(folder: Path, subfolder: str, languages: Mapping[str, str] = {}) -> list[Comic]:
     """Find the comics in one directory of the folder, without those below it."""
     directory = folder / subfolder
     try:
         with os.scandir(directory) as entries:
-            return _join(folder, [Path(entry.path) for entry in entries if entry.is_file() and _comic_name(entry.name)])
+            files = [Path(entry.path) for entry in entries if entry.is_file() and _comic_name(entry.name)]
+        return _join(folder, files, languages)
     except OSError:
         return []
 

@@ -17,6 +17,7 @@ from inkshift.comic import KINDS, Report, translate_comic
 from inkshift.library import (
     Comic,
     Folders,
+    Languages,
     LibraryError,
     PickerError,
     Progress,
@@ -131,7 +132,7 @@ class Job:
         return {
             "state": self.state,
             "stopping": self.active and self._stop.is_set() and not self.saving,
-            "saving": self.saving,
+            "saving": self.active and self.saving,
             "path": self.comic.id,
             "title": self.comic.title,
             "page": self.page,
@@ -187,6 +188,7 @@ class ReaderServer(ThreadingHTTPServer):
         super().__init__(("127.0.0.1", port), _Handler)
         self.folders = folders
         self.progress = Progress()
+        self.languages = Languages()
         self.picker = can_pick()  # once: under WSL the search goes through slow Windows folders
         self.comics: dict[str, Comic] = {}
         self.job: Job | None = None
@@ -201,10 +203,16 @@ class ReaderServer(ThreadingHTTPServer):
             self.job.start()
             return True
 
+    def dismiss(self) -> None:
+        """Forget a translation that ended; a running one stays."""
+        with self._job_lock:
+            if self.job and not self.job.active:
+                self.job = None
+
     def scan(self) -> dict[str, Any]:
         """Look through all folders and describe the library for the list."""
         folders = self.folders.paths()
-        comics = list_comics(folders)
+        comics = list_comics(folders, self.languages.marked)
         self.comics = {comic.id: comic for comic in comics}
         return {
             "folders": [
@@ -220,6 +228,7 @@ class ReaderServer(ThreadingHTTPServer):
                             "subfolder": comic.subfolder,
                             "progress": self.progress.get(comic.id),
                             "findings": count_findings(comic),
+                            "changeable": self.languages.changeable(comic),
                         }
                         for comic in comics
                         if comic.folder == folder
@@ -232,7 +241,7 @@ class ReaderServer(ThreadingHTTPServer):
 
     def refresh(self, comic: Comic) -> Comic:
         """Look again only in the directory of the comic; a folder on a Windows drive is slow to go through whole."""
-        found = list_directory(comic.folder, comic.subfolder)
+        found = list_directory(comic.folder, comic.subfolder, self.languages.marked)
         self.comics = {
             id: other
             for id, other in self.comics.items()
@@ -282,6 +291,8 @@ class _Handler(BaseHTTPRequestHandler):
             self._send(200, "text/html; charset=utf-8", Path(__file__).with_name("reader.html").read_bytes())
         elif url.path.startswith("/fonts/") and url.path.removeprefix("/fonts/") in FONTS:
             self._send(200, "font/ttf", (Path(__file__).parent / url.path[1:]).read_bytes(), "private, max-age=604800")
+        elif url.path == "/icon.svg":
+            self._send(200, "image/svg+xml", Path(__file__).with_name("icon.svg").read_bytes(), "private, max-age=604800")
         elif url.path == "/api/comics":
             self._send_json(200, self.server.scan())
         elif url.path == "/api/comic":
@@ -303,7 +314,8 @@ class _Handler(BaseHTTPRequestHandler):
                 if reading:
                     other = self.server.comics[max(reading)[1]]
                     elsewhere = {"path": other.id, "title": other.title}
-            self._send_json(200, describe(comic) | {"page": saved["page"] if saved else 1, "next": following, "elsewhere": elsewhere})
+            place = {"page": saved["page"] if saved else 1, "next": following, "elsewhere": elsewhere}
+            self._send_json(200, describe(comic) | place | {"changeable": self.server.languages.changeable(comic)})
         elif url.path == "/api/dirs":
             try:
                 folder, parent, names = list_dirs(Path(query.get("path") or Path.home()))
@@ -378,6 +390,23 @@ class _Handler(BaseHTTPRequestHandler):
             if self.server.job and self.server.job.comic.id == content["path"]:
                 self.server.job.stop()
             self._send_json(202, {})
+        elif self.path == "/api/dismiss":
+            self.server.dismiss()
+            self._send_json(200, {})
+        elif self.path == "/api/unread":
+            if not isinstance(content, dict) or not isinstance(content.get("path"), str):
+                raise ValueError("no path")
+            self.server.progress.forget(self._comic(content["path"]).id)
+            self._send_json(200, {})
+        elif self.path == "/api/language":
+            if not isinstance(content, dict) or not isinstance(content.get("path"), str) or content.get("language") not in ("pl", "en"):
+                raise ValueError("no path or language")
+            comic = self._comic(content["path"])
+            if not self.server.languages.changeable(comic):
+                raise LibraryError("Języka tego komiksu nie można zmienić.")
+            self.server.languages.set(comic.id, content["language"])
+            self.server.refresh(comic)
+            self._send_json(200, {})
         elif self.path == "/api/progress":
             if not isinstance(content, dict) or not isinstance(content.get("path"), str):
                 raise ValueError("no path")

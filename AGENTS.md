@@ -22,7 +22,7 @@ inkshift is a local, single-user Python 3.13 CLI, managed with `uv`, that turns 
 
 ## Project Structure
 
-- `src/inkshift/`: application package. `cbz.py` yields pages and saves the new CBZ, `bubbles.py` finds and reads bubbles, `translate.py` translates a page of bubbles, `paint.py` replaces the text in them, `comic.py` runs these steps for a whole comic and builds the report, `library.py` keeps the library (saved folders, reading progress, covers, finding counts) and finds the comics in it, `web.py` is the local server with one background translation (`Job`) and `reader.html` its whole interface, `fonts/` the fonts of the reader (served only when listed in `FONTS` in `web.py`), `__init__.py` is the command and its report.
+- `src/inkshift/`: application package. `cbz.py` yields pages and saves the new CBZ, `bubbles.py` finds and reads bubbles, `translate.py` translates a page of bubbles, `paint.py` replaces the text in them, `comic.py` runs these steps for a whole comic and builds the report, `library.py` keeps the library (saved folders, reading progress, languages set by hand, covers, finding counts) and finds the comics in it, `web.py` is the local server with one background translation (`Job`) and `reader.html` its whole interface, `icon.svg` the icon of its tab, `fonts/` the fonts of the reader (served only when listed in `FONTS` in `web.py`), `__init__.py` is the command and its report.
 - `DESIGN.md` describes the visual system of the reader and `PRODUCT.md` the facts behind it; keep `DESIGN.md` in step with `reader.html`. Both are in Polish.
 - `context/foundation/`: long-lived docs, edited in place. Read @context/foundation/prd.md for requirements (FR-001 to FR-006) and @context/foundation/tech-stack.md for stack decisions. Both are in Polish.
 - `context/changes/<change-id>/`: plans, research and reviews for one change; never put these in `foundation/`.
@@ -30,7 +30,7 @@ inkshift is a local, single-user Python 3.13 CLI, managed with `uv`, that turns 
 
 ## Style & Testing
 
-- The library lives in the user's directories: `folders.json` in `$XDG_CONFIG_HOME/inkshift/`, `progress.json` in `$XDG_DATA_HOME/inkshift/`, `covers/` and the detector in `$XDG_CACHE_HOME/inkshift/`. `tests/conftest.py` points all three variables at a temporary folder for every test, so tests never touch the user's files. It also hides 7-Zip: RAR and 7z tests use the `fake_7z` fixture from `tests/test_cbz.py`, and only `test_real_7zip_reads_and_saves` runs the real program, skipped when it is missing.
+- The library lives in the user's directories: `folders.json` in `$XDG_CONFIG_HOME/inkshift/`, `progress.json` and `languages.json` in `$XDG_DATA_HOME/inkshift/`, `covers/` and the detector in `$XDG_CACHE_HOME/inkshift/`. `tests/conftest.py` points all three variables at a temporary folder for every test, so tests never touch the user's files. It also hides 7-Zip: RAR and 7z tests use the `fake_7z` fixture from `tests/test_cbz.py`, and only `test_real_7zip_reads_and_saves` runs the real program, skipped when it is missing.
 - `tests/test_reader.py` drives the reader with Playwright in the system Chrome (`google-chrome` or `chromium`), without downloading a browser. The tests are skipped when there is no Chrome or Playwright's Node.js does not start (on Ubuntu it needs `libatomic1`).
 - Annotate every function signature, as `main() -> int` does; mypy skips the bodies of unannotated functions by default.
 - No formatter, linter or CI workflow is configured. Run mypy and pytest locally before handing work over.

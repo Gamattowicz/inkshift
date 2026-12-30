@@ -13,13 +13,14 @@ from inkshift.translate import Translator
 
 # What the report can say, in the order it is shown.
 KINDS = {
-    "unread": "Nieodczytane, zostały po angielsku",
-    "untranslated": "Nieprzetłumaczone, zostały po angielsku (często to same nazwy)",
-    "uncertain": "Niepewny odczyt, przetłumaczone, ale warto sprawdzić",
-    "small": "Bardzo mały tekst",
-    "touching": "Tekst dotyka konturu",
+    # In the order of the report: what spoils the reading most comes first.
     "damaged": "Uszkodzone strony",
+    "unread": "Nieodczytane, zostały po angielsku",
+    "uncertain": "Niepewny odczyt, przetłumaczone, ale warto sprawdzić",
+    "touching": "Tekst dotyka konturu",
+    "small": "Bardzo mały tekst",
     "repeated": "Powtórzona nazwa w archiwum, zostały po angielsku",
+    "untranslated": "Nieprzetłumaczone, zostały po angielsku (często to same nazwy)",
 }
 
 

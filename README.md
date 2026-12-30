@@ -37,28 +37,30 @@ Komenda wypisuje adres czytnika. Ctrl+C kończy pracę. Czytnik jest dostępny t
 #### Biblioteka
 
 - Foldery z komiksami ustawia się w czytniku przyciskiem „Foldery”. „Dodaj folder” pozwala przejść po dysku albo wkleić ścieżkę (pod WSL otwiera okno wyboru folderu Windows), a „Usuń z listy” tylko zapomina folder: pliki zostają na dysku. `inkshift gui <folder>` też dopisuje folder do listy.
-- Każdy folder jest na liście osobną grupą, razem z podfolderami. Lista pokazuje pliki `.cbz` i `.cbr`. Pierwsze otwarcie komiksu RAR albo 7z trwa ok. sekundy, bo 7-Zip go rozpakowuje; dwa ostatnio otwarte zostają rozpakowane w pamięci czytnika. Plik, którego nie da się otworzyć (np. PDF, albo RAR bez zainstalowanego 7-Zip), ma komunikat na okładce.
-- Przy każdym komiksie jest okładka, postęp czytania (np. „6/12”, a ✓ przy przeczytanym) i liczba uwag z raportu. Na dole okładki są znaczki dostępnych wersji: czerwony „PL” i kremowy „EN”, a pod okładką pasek w dominującym kolorze tej okładki, wypełniony tak daleko, jak przeczytano (szara okładka daje pasek kremowy). Przycisk „Przetłumacz” pojawia się na dole okładki pod kursorem albo z fokusem klawiatury (na ekranie dotykowym zawsze). Kliknięcie znaczka, np. „3 uwagi”, otwiera komiks z raportem. Ostatnio otwarty, nieprzeczytany komiks jest na górze dużym tytułem z przyciskiem „Czytaj dalej”, a pozostałe (do 5) na półce „Czytasz teraz”; przy szukaniu i filtrach wszystkie są na półce.
-- Pole szukania filtruje listę po tytule i nazwie folderu, bez względu na wielkość liter i polskie znaki: „zolw” znajduje „Żółw”. Esc czyści pole. Przełączniki „Po polsku” i „Nieprzeczytane” obok zawężają listę razem z szukaniem; po odświeżeniu są wyłączone.
+- Każdy folder jest na liście osobną grupą, razem z podfolderami. Lista pokazuje pliki `.cbz`, `.cbr` i `.cb7`, z tytułami bez znaczników wydania; pełna nazwa pliku jest w podpowiedzi. Długą listę skraca „Skocz do folderu”. Folder na odłączonym dysku ma przycisk „Sprawdź ponownie”. Pierwsze otwarcie komiksu RAR albo 7z trwa ok. sekundy, bo 7-Zip go rozpakowuje; dwa ostatnio otwarte zostają rozpakowane w pamięci czytnika. Plik, którego nie da się otworzyć (np. PDF, albo RAR bez zainstalowanego 7-Zip), ma komunikat na okładce.
+- Przy każdym komiksie jest okładka, postęp czytania (np. „6/12”, a ✓ przy przeczytanym) i liczba uwag z raportu. Na dole okładki są znaczki dostępnych wersji: czerwony „PL” i kremowy „EN”, a pod okładką pasek w dominującym kolorze tej okładki, wypełniony tak daleko, jak przeczytano (szara okładka daje pasek kremowy). Komiks tylko po angielsku ma na okładce przycisk „Przetłumacz”, a mający obie wersje „Przetłumacz ponownie”, widoczny pod kursorem albo z fokusem klawiatury (na ekranie dotykowym zawsze). Kliknięcie znaczka, np. „3 uwagi”, otwiera komiks z raportem. Ostatnio czytany, nieskończony komiks jest na górze z okładką i przyciskiem „Czytaj dalej”, a pozostałe (do 5) na półce „Czytasz teraz”; szukanie i filtry chowają jedno i drugie. Samo otwarcie komiksu tu nie wystarcza, trzeba przewrócić stronę.
+- Plik ma wersję polską, gdy w nazwie jest osobne „PL” albo „polish”. Gdy nazwa tego nie mówi, w menu „⋯” na okładce można wybrać „To jest po polsku” (i cofnąć to). To samo menu ma „Oznacz jako nieprzeczytany”.
+- Pole szukania filtruje listę po tytule i nazwie folderu, bez względu na wielkość liter i polskie znaki: „zolw” znajduje „Żółw”. Esc czyści pole. Przełączniki „Po polsku” i „Nieprzeczytane” obok zawężają listę razem z szukaniem, a nagłówki podają wtedy liczbę trafień („1 z 3”). Szukanie i filtry są zapisane w adresie, więc przetrwają odświeżenie. **/** przenosi do pola szukania, a **?** pokazuje skróty.
 - Kliknięcie nazwy folderu albo podfolderu zwija go i rozwija. Zwinięte zostają po odświeżeniu, a szukanie i filtry pokazują także to, co jest w nich.
-- Komiks otwiera się na ostatnio czytanej stronie. Postęp jest zapisany na serwerze, więc przetrwa restart i otwarcie w innej przeglądarce.
+- Komiks otwiera się na ostatnio czytanej stronie. Powrót do biblioteki zostawia ją w tym samym miejscu. Postęp jest zapisany na serwerze, więc przetrwa restart i otwarcie w innej przeglądarce.
 - Przewracana strona lekko się wsuwa, a lista i czytnik przenikają się. Przy wyłączonych animacjach w systemie nic się nie rusza.
 
 Czytnik zapisuje w katalogu użytkownika (zmienne `XDG_CONFIG_HOME`, `XDG_DATA_HOME` i `XDG_CACHE_HOME` zmieniają te miejsca):
 
 - `~/.config/inkshift/folders.json`: foldery biblioteki,
 - `~/.local/share/inkshift/progress.json`: postęp czytania,
+- `~/.local/share/inkshift/languages.json`: wersje językowe ustawione ręcznie,
 - `~/.cache/inkshift/covers/`: okładki; po usunięciu powstaną ponownie.
 
 #### Czytanie
 
-- Pasek na dole jest widoczny, gdy rusza się mysz, i chowa się po 2 sekundach bez ruchu, w oknie i na pełnym ekranie. Zostaje, gdy kursor jest nad nim albo ma w sobie fokus klawiatury (Tab). Przewracanie stron klawiszami go nie przywołuje. Gdy paska nie ma, tytuł i numer strony są w lewym dolnym rogu.
-- **Spacja** albo przełącznik „Po polsku │ Oryginał” w prawym dolnym rogu zmienia wersję; wypełniona jest ta na ekranie. Przytrzymana spacja pokazuje drugą wersję tylko na czas trzymania (podpowiedź o tym pojawia się raz). Komiks w jednej wersji ma w tym miejscu tylko napis „Tylko po angielsku” albo „Tylko po polsku”. Gdy są pliki `-PL.cbz`, `-PL (2).cbz` itd., pokazywany jest najnowszy.
-- **Kółko myszy** albo **strzałki w lewo i prawo** zmieniają stronę, a **Home** i **End** przechodzą na pierwszą i ostatnią. Komiks przeczytany do końca otwiera się znów od pierwszej strony. W widoku „Szerokość okna” kółko i strzałki w górę i w dół przewijają stronę; na jej końcu kolejny ruch kółka przechodzi do następnej.
-- **Dwie strony** to widok domyślny: pierwsza strona sama, potem 2–3, 4–5 itd. Gotowa rozkładówka jest pokazywana sama. Pozostałe widoki to „Jedna strona” i „Szerokość okna”. Przycisk „Widok” albo klawisz **V** przechodzi do następnego.
+- Pasek na dole chowa się po 2 sekundach bez ruchu myszy, w oknie i na pełnym ekranie, a wraca, gdy mysz zbliży się do dolnej krawędzi albo wyraźnie się przesunie. Zostaje, gdy kursor jest nad nim albo ma w sobie fokus klawiatury (Tab). Przewracanie stron klawiszami go nie przywołuje. Gdy paska nie ma, tytuł i numer strony są w lewym dolnym rogu.
+- **Spacja** albo przełącznik „Po polsku │ Oryginał” w prawym dolnym rogu zmienia wersję; wypełniona jest ta na ekranie. Przytrzymana spacja pokazuje drugą wersję tylko na czas trzymania (podpowiedź o tym pojawia się raz). Na przycisku wybranym klawiszem Tab spacja działa jak zwykle: naciska go. Komiks w jednej wersji ma w tym miejscu napis „Tylko po angielsku” albo „Tylko po polsku”; przy angielskim jest też „Przetłumacz”, a gdy nazwa pliku nie podaje języka, „To jest po polsku”. Gdy są pliki `-PL.cbz`, `-PL (2).cbz` itd., pokazywany jest najnowszy.
+- **Kółko myszy**, **strzałki w lewo i prawo** albo kliknięcie obok strony zmieniają stronę, a **Home** i **End** przechodzą na pierwszą i ostatnią. Komiks jest przeczytany, gdy dojdzie się do ostatniej strony, przewracając kolejne; skok na koniec się nie liczy. Przeczytany otwiera się znów od pierwszej strony. W widoku „Szerokość okna” kółko i strzałki w górę i w dół przewijają stronę; na jej końcu kolejny ruch kółka przechodzi do następnej.
+- **Dwie strony** to widok domyślny: pierwsza strona sama, potem 2–3, 4–5 itd. Gotowa rozkładówka jest pokazywana sama. Pozostałe widoki to „Jedna strona” i „Szerokość okna”. Wybierają je trzy przyciski na pasku, a klawisz **V** przechodzi do następnego.
 - **F** albo przycisk „Pełny ekran” włącza i wyłącza pełny ekran (wyłącza go też Esc).
 - **Ctrl+kółko** (także szczypanie na touchpadzie), **+** i **−** powiększają stronę do 4×, a **dwuklik** powiększa ją w klikniętym miejscu. Powiększoną stronę przesuwa się myszą, kółkiem albo strzałkami. **0**, kolejny dwuklik albo przewrócenie strony wraca do zwykłej wielkości. W prawym górnym rogu widać wtedy poziom powiększenia.
-- **G** albo przycisk „Strony” pokazuje miniatury wszystkich stron; kliknięcie otwiera stronę, a ×, Esc albo G zamyka siatkę. Suwak nad paskiem ma segment na każdą stronę: przeczytane są czerwone, strony widoczne na ekranie wyższe i kremowe, a nad stronami z uwagami z raportu jest żółta kropka (powyżej 120 stron segmenty zlewają się w jeden pasek). Pokazuje miniaturę strony pod kursorem i otwiera ją po puszczeniu.
+- **G** albo przycisk „Strony” pokazuje miniatury wszystkich stron; kliknięcie otwiera stronę, a ×, Esc albo G zamyka siatkę. Suwak nad paskiem ma segment na każdą stronę: czerwone sięgają zapisanego miejsca, strony widoczne na ekranie wyższe i kremowe, a nad stronami z uwagami z raportu jest żółta kropka (powyżej 120 stron segmenty zlewają się w jeden pasek). Pokazuje miniaturę strony pod kursorem z liczbą uwag i otwiera ją po puszczeniu.
 - Za ostatnią stroną jest karta z okładką następnego zeszytu z tego samego folderu (w kolejności listy). Otwiera go „Czytaj dalej”, Enter albo strzałka w prawo; kółko myszy go nie otwiera. Po ostatnim zeszycie folderu karta proponuje komiks, który czytasz i nie skończyłeś.
 - **Esc** zamyka raport, a bez niego wraca do listy (na pełnym ekranie najpierw wyłącza pełny ekran).
 - **?** albo przycisk „?” pokazuje ściągę wszystkich skrótów.
@@ -66,26 +68,26 @@ Czytnik zapisuje w katalogu użytkownika (zmienne `XDG_CONFIG_HOME`, `XDG_DATA_H
 
 ### Tłumaczenie w przeglądarce
 
-Przycisk „Przetłumacz” na liście robi to samo co komenda `inkshift <plik>.cbz` i tak samo potrzebuje Ollamy.
+Przycisk „Przetłumacz” na liście, w czytniku i na karcie końca robi to samo co komenda `inkshift <plik>.cbz` i tak samo potrzebuje Ollamy.
 
-- Naraz tłumaczy się jeden komiks. W tym czasie można czytać inne, odświeżyć stronę albo zamknąć kartę. Postęp i szacowany czas do końca są na górze listy, pod płynącymi falami, w których jedna linia to jedna strona (przy długich komiksach linii jest najwyżej 32): przetłumaczone falują w kolorach, tłumaczona jest czerwona, reszta tylko lekko drga; szukanie ich nie chowa, a okładka tłumaczonego komiksu ma znacznik „Tłumaczę 4/12”. Tytuł karty przeglądarki pokazuje postęp także podczas czytania, pasek czytnika ma cichą linijkę „Tłumaczę: …”, a koniec tłumaczenia ogłasza dymek na dole.
-- Gdy tłumaczenie się nie uda, ramka pokazuje błąd i przycisk „Spróbuj ponownie”. Pliku, którego nie da się otworzyć, nie można też tłumaczyć.
+- Naraz tłumaczy się jeden komiks. W tym czasie można czytać inne, odświeżyć stronę albo zamknąć kartę. Postęp i szacowany czas do końca są na górze listy, pod płynącymi falami, w których jedna linia to jedna strona (przy długich komiksach linii jest najwyżej 32): przetłumaczone falują w kolorach, tłumaczona jest czerwona, reszta tylko lekko drga; szukanie ich nie chowa, a okładka tłumaczonego komiksu ma znacznik „Tłumaczę 4/12”. Tytuł karty przeglądarki pokazuje postęp także podczas czytania, pasek czytnika ma cichą linijkę „Tłumaczę 4/12: …”, a na przewiniętej liście taka linijka jest na dole okna i prowadzi do fal. Koniec tłumaczenia ogłasza komunikat na dole.
+- Gdy tłumaczenie się nie uda albo zostanie przerwane, ramka pokazuje powód i przycisk „Spróbuj ponownie”; × ją zamyka. Pliku, którego nie da się otworzyć, nie można też tłumaczyć.
 - Karta za ostatnią stroną mówi, czy następny zeszyt jest po polsku. Gdy nie, „Przetłumacz” zaczyna jego tłumaczenie od razu.
 - „Przerwij” pyta o potwierdzenie, kończy pracę po bieżącej stronie i polski plik nie powstaje. Tak samo działa Ctrl+C w terminalu; drugie Ctrl+C kończy od razu. Podczas przygotowania modeli przerwanie czeka, aż się załadują (przy pierwszym uruchomieniu także na pobranie detektora).
 - „Przetłumacz ponownie” tworzy kolejny plik, a dotychczasowy zostaje.
-- Przycisk „Raport” w czytniku otwiera raport obok stron, z liczbą uwag u góry i × do zamknięcia. Kliknięcie pozycji pokazuje stronę z ramką wokół dymku, a spacja porównuje go z oryginałem.
+- Przycisk „Raport” w czytniku otwiera raport obok stron, z liczbą uwag u góry i × do zamknięcia. Kliknięcie pozycji pokazuje stronę z ramką wokół dymku, a spacja porównuje go z oryginałem. **N** i **P** przechodzą do następnej i poprzedniej uwagi, także przy zamkniętym raporcie. Oglądanie uwag nie zmienia zapisanego miejsca w komiksie.
 
 ### Raport tłumaczenia
 
-Raport jest zapisany w polskim pliku (`inkshift-report.json`), a komenda także go wypisuje. Pliki przetłumaczone starszą wersją inkshift go nie mają. Zawiera numery stron i dymków:
+Raport jest zapisany w polskim pliku (`inkshift-report.json`), a komenda także go wypisuje. Pliki przetłumaczone starszą wersją inkshift go nie mają. Zawiera numery stron i dymków, od najważniejszych uwag:
 
-- **Nieodczytane:** zostały po angielsku.
-- **Nieprzetłumaczone:** model oddał ten sam tekst albo żaden, albo zapytanie do Ollamy się nie udało (błąd jest wtedy wypisany), więc zostały po angielsku. Często to same imiona i nazwy.
-- **Niepewny odczyt:** przetłumaczone, ale angielski tekst mógł być źle odczytany.
-- **Bardzo mały tekst:** polski tekst zmieścił się dopiero poniżej progu czytelności, czyli 1/140 wysokości strony (22 px na stronie o wysokości 3056 px).
-- **Tekst dotyka konturu:** polskie litery stykają się z konturem dymku albo z rysunkiem, bo w czytelnym rozmiarze nie dało się ich ułożyć inaczej.
 - **Uszkodzone strony:** nie dało się ich odczytać.
+- **Nieodczytane:** zostały po angielsku.
+- **Niepewny odczyt:** przetłumaczone, ale angielski tekst mógł być źle odczytany.
+- **Tekst dotyka konturu:** polskie litery stykają się z konturem dymku albo z rysunkiem, bo w czytelnym rozmiarze nie dało się ich ułożyć inaczej.
+- **Bardzo mały tekst:** polski tekst zmieścił się dopiero poniżej progu czytelności, czyli 1/140 wysokości strony (22 px na stronie o wysokości 3056 px).
 - **Powtórzona nazwa w archiwum:** kilka stron ma tę samą nazwę pliku, więc są skopiowane bez zmian i zostały po angielsku.
+- **Nieprzetłumaczone:** model oddał ten sam tekst albo żaden, albo zapytanie do Ollamy się nie udało (błąd jest wtedy wypisany), więc zostały po angielsku. Często to same imiona i nazwy.
 
 Kody wyjścia: 0 = plik powstał, 1 = plik powstał, ale są uszkodzone strony, 2 = plik nie powstał.
 

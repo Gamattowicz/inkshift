@@ -15,6 +15,7 @@ from PIL import Image
 import inkshift.comic
 import inkshift.web
 from inkshift.bubbles import Bubble
+from inkshift.cbz import CbzError
 from inkshift.translate import TranslatorError
 from inkshift.library import Folders, PickerError
 from inkshift.web import MAX_BODY, Job, ReaderServer, page_views
@@ -86,7 +87,7 @@ def test_both_versions_of_a_page_are_served_unchanged(server: ReaderServer, fold
     [group] = get_json(server, "/api/comics")["folders"]
     [comic] = group.pop("comics")
     assert group == {"path": str(folder), "name": "komiksy", "available": True}
-    assert comic == {"path": str(folder / "ą & b.cbz"), "title": "ą & b", "versions": ["pl", "en"], "subfolder": "", "progress": None, "findings": None}
+    assert comic == {"path": str(folder / "ą & b.cbz"), "title": "ą & b", "versions": ["pl", "en"], "subfolder": "", "progress": None, "findings": None, "changeable": False}
     described = get_json(server, "/api/comic", path=comic["path"])
     assert described.pop("stamps").keys() == {"pl", "en"}
     assert described == {
@@ -100,6 +101,7 @@ def test_both_versions_of_a_page_are_served_unchanged(server: ReaderServer, fold
         "page": 1,
         "next": None,
         "elsewhere": None,
+        "changeable": False,
     }
     for language, pages in (("en", english), ("pl", polish)):
         for number, data in enumerate(pages, start=1):
@@ -245,8 +247,8 @@ def test_translation_runs_in_the_background(
     assert findings == {"a": 2, "b": None}
     report = get_json(server, "/api/report", path=str(folder / "a.cbz"))
     assert report["total"] == 2
-    assert [group["title"].split(",")[0] for group in report["groups"]] == ["Nieprzetłumaczone", "Uszkodzone strony"]
-    [finding] = report["groups"][0]["findings"]
+    assert [group["title"].split(",")[0] for group in report["groups"]] == ["Uszkodzone strony", "Nieprzetłumaczone"]
+    [finding] = report["groups"][1]["findings"]
     assert finding == {"kind": "untranslated", "page": 1, "bubble": 2, "box": [2, 14, 60, 24], "detail": "PETER"}
     assert get(server, "/api/report", path=str(folder / "b.cbz"))[0] == 404
 
@@ -298,10 +300,46 @@ def test_stop_is_not_offered_while_saving(server: ReaderServer, folder: Path, mo
     assert post(server, "/api/stop", {"path": str(folder / "a.cbz")}) == 202
     job = get_json(server, "/api/job")
     assert (job["saving"], job["stopping"]) == (True, False)
+    assert post(server, "/api/dismiss", {}) == 200
+    assert get_json(server, "/api/job")["saving"]  # a running one cannot be dismissed
     gate.opened.set()
 
-    assert finished_job(server)["state"] == "done"
+    job = finished_job(server)
+    assert (job["state"], job["saving"]) == ("done", False)  # the page must not say it is still saving
     assert sorted(path.name for path in folder.iterdir()) == ["a-PL.cbz", "a.cbz"]
+    assert post(server, "/api/dismiss", {}) == 200
+    assert get_json(server, "/api/job") == {"state": "idle"}
+
+
+def test_a_failed_save_gives_its_reason(server: ReaderServer, folder: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    make_cbz(folder / "a.cbz", {"1.png": png()})
+
+    def full(*args: Any) -> Any:
+        raise CbzError("Brak miejsca na dysku.")
+
+    monkeypatch.setattr("inkshift.comic.save_comic", full)
+    assert post(server, "/api/translate", {"path": str(folder / "a.cbz")}) == 202
+    job = finished_job(server)
+    assert (job["state"], job["saving"], job["error"]) == ("failed", False, "Brak miejsca na dysku.")
+
+
+def test_a_comic_is_marked_unread_and_polish(server: ReaderServer, folder: Path) -> None:
+    make_cbz(folder / "a.cbz", {"1.png": png(), "2.png": png()})
+    make_cbz(folder / "b-PL.cbz", {"1.png": png()})
+    comic = {"path": str(folder / "a.cbz")}
+    assert post(server, "/api/progress", comic | {"page": 2, "pages": 2, "finished": True}) == 200
+    assert post(server, "/api/unread", comic) == 200
+    listed = lambda: get_json(server, "/api/comics")["folders"][0]["comics"][0]
+    assert listed()["progress"] is None
+
+    assert post(server, "/api/language", comic | {"language": "pl"}) == 200
+    assert listed()["versions"] == ["pl"] and listed()["changeable"]
+    assert get_json(server, "/api/comic", **comic)["versions"] == ["pl"]
+    assert post(server, "/api/translate", comic) == 404  # there is nothing English to translate
+    assert post(server, "/api/language", comic | {"language": "de"}) == 400
+    assert post(server, "/api/language", {"path": str(folder / "b-PL.cbz"), "language": "en"}) == 400  # our own translation
+    assert post(server, "/api/language", comic | {"language": "en"}) == 200
+    assert listed()["versions"] == ["en"]
 
 
 @pytest.mark.parametrize(
@@ -339,6 +377,8 @@ def test_wrong_posts_start_nothing(server: ReaderServer, folder: Path) -> None:
     for wrong in (b"", b"{", b"\xff", b"[" * 60_000, [], {}, {"path": 1}):
         assert post(server, "/api/translate", wrong) == 400
         assert post(server, "/api/stop", wrong) == 400
+        assert post(server, "/api/unread", wrong) == 400
+        assert post(server, "/api/language", wrong) == 400
     assert post(server, "/api/translate", b" " * (MAX_BODY + 1)) == 413
     assert server.job is None
 

@@ -12,12 +12,14 @@ import inkshift.cbz
 from inkshift.cbz import REPORT_NAME, ArchiveError
 from inkshift.library import (
     Folders,
+    Languages,
     LibraryError,
     PickerError,
     Progress,
     cache_dir,
     count_findings,
     cover,
+    display_title,
     list_comics,
     list_dirs,
     pick_folder,
@@ -53,7 +55,7 @@ def test_original_is_joined_with_its_newest_polish_version(tmp_path: Path) -> No
         "a 10.cbz": ("a 10", {"en": "a 10.cbz"}, ""),
         "seria/a 2.CBZ": ("a 2", {"en": "a 2.CBZ"}, "seria"),
         "seria/b-PL.cbz": ("b", {"pl": "b-PL.cbz"}, "seria"),
-        "seria/c.03.TRANSL.POLiSH.Comic.cbz": ("c.03.TRANSL.POLiSH.Comic", {"pl": "c.03.TRANSL.POLiSH.Comic.cbz"}, "seria"),
+        "seria/c.03.TRANSL.POLiSH.Comic.cbz": ("c 03", {"pl": "c.03.TRANSL.POLiSH.Comic.cbz"}, "seria"),
         "seria/Polishing.cbz": ("Polishing", {"en": "Polishing.cbz"}, "seria"),
     }
     assert list(found) == [
@@ -64,6 +66,44 @@ def test_original_is_joined_with_its_newest_polish_version(tmp_path: Path) -> No
         "seria/c.03.TRANSL.POLiSH.Comic.cbz",
         "seria/Polishing.cbz",
     ]
+
+
+@pytest.mark.parametrize(
+    ("stem", "title"),
+    [
+        ("Amazing Spider-Man 1006 (2027) (Digital) (Shan-Empire)", "Amazing Spider-Man 1006 (2027)"),
+        ("Dark.Avengers.03.TRANSL.POLiSH.Comic.eBook-OokamiReunion", "Dark Avengers 03"),
+        ("Avengers The Initiative #03 [OokamiTranslations][05v2](PL) (1)", "Avengers The Initiative #03 (1)"),
+        ("X-Men.Original.Sin.(02z06).TRANSL.POLiSH.Comic.eBook-911Comics©(030)", "X-Men Original Sin (02z06)"),
+        ("Scarlet.Spider.v2.12.1.Transl.Polish.Comic.eBook", "Scarlet Spider v2 12.1"),
+        ("Miles.Morales-Spider-Man.#01.PL.TranslacjeTKT", "Miles Morales-Spider-Man #01"),
+        ("Ultimate Thor 3 pl ( Recwind&Pogan)", "Ultimate Thor 3"),
+        ("S.H.I.E.L.D. 001 (2015)", "S.H.I.E.L.D. 001 (2015)"),
+        ("[911Comics]", "[911Comics]"),  # nothing else is left
+    ],
+)
+def test_title_leaves_out_the_tags_of_the_release(stem: str, title: str) -> None:
+    assert display_title(stem) == title
+
+
+def test_language_comes_from_the_name_or_is_set_by_hand(tmp_path: Path) -> None:
+    for name in ("a (PL).cbr", "b [911Comics].cbr", "c.cb7", "Plan 9.cbz", "d-PL.cbz", "e.Polish.cbz", "f.cbz", "f-PL.cbz"):
+        (tmp_path / name).touch()
+    languages = Languages()
+    found = lambda: {Path(comic.id).name: comic for comic in list_comics([tmp_path], Languages().marked)}
+    shown = lambda: {name: "".join(comic.versions) for name, comic in found().items()}
+    names = {"a (PL).cbr": "pl", "b [911Comics].cbr": "en", "c.cb7": "en", "Plan 9.cbz": "en", "d-PL.cbz": "pl", "e.Polish.cbz": "pl", "f.cbz": "plen"}
+    assert shown() == names
+    # Not our own translation, a certain name or a pair.
+    assert [name for name, comic in found().items() if not languages.changeable(comic)] == ["d-PL.cbz", "e.Polish.cbz", "f.cbz"]
+
+    languages.set(str(tmp_path / "b [911Comics].cbr"), "pl")
+    languages.set(str(tmp_path / "a (PL).cbr"), "en")
+    assert shown() == names | {"b [911Comics].cbr": "pl", "a (PL).cbr": "en"}  # kept on the disk
+    assert languages.changeable(found()["b [911Comics].cbr"])
+    languages.set(str(tmp_path / "b [911Comics].cbr"), "en")
+    languages.set(str(tmp_path / "a (PL).cbr"), "pl")
+    assert shown() == names and Languages().marked == {}  # as the names say, so there is nothing to keep
 
 
 def test_same_file_name_in_two_folders_gives_two_comics(tmp_path: Path) -> None:
@@ -165,6 +205,10 @@ def test_progress_is_kept_and_a_read_comic_stays_read() -> None:
     assert (saved["page"], saved["pages"], saved["finished"]) == (1, 30, True)
     assert Progress().get("/b.cbz") is None
 
+    progress.forget("/a.cbz")
+    progress.forget("/b.cbz")
+    assert Progress().get("/a.cbz") is None
+
 
 @pytest.mark.parametrize("content", ["{", "[]", '{"/a.cbz": {"page": "1"}}'])
 def test_damaged_progress_is_empty(content: str) -> None:
@@ -239,7 +283,7 @@ def test_cbr_is_listed_and_joined_with_its_polish_version(tmp_path: Path) -> Non
 
     found = {comic.title: sorted(comic.versions) for comic in list_comics([tmp_path])}
 
-    assert found == {"a": ["en", "pl"], "B": ["en"], "c.TRANSL.POLiSH": ["pl"]}
+    assert found == {"a": ["en", "pl"], "B": ["en"], "c": ["pl"]}
 
 
 def test_pages_get_small_pictures_kept_on_the_disk(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
