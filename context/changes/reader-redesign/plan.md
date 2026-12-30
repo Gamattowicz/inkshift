@@ -327,11 +327,11 @@ Ciasteczka `inkshift` i `inkshift-folds` bez zmian.
 
 #### Automated
 
-- [x] 4.1 Wszystkie testy przechodzą: `uv run pytest`
-- [x] 4.2 Sprawdzanie typów przechodzi: `uv run mypy src`
+- [x] 4.1 Wszystkie testy przechodzą: `uv run pytest` — 390d0da
+- [x] 4.2 Sprawdzanie typów przechodzi: `uv run mypy src` — 390d0da
 
 #### Manual
 
-- [x] 4.3 Przewracanie i przejście do czytnika są płynne na prawdziwych, dużych stronach i nie spowalniają czytania; szybkie przewracanie nie ma animacji
-- [x] 4.4 Przy wyłączonych animacjach w systemie nic się nie rusza
-- [x] 4.5 W wąskim oknie (390 px) lista i czytnik się nie rozjeżdżają
+- [x] 4.3 Przewracanie i przejście do czytnika są płynne na prawdziwych, dużych stronach i nie spowalniają czytania; szybkie przewracanie nie ma animacji — 390d0da
+- [x] 4.4 Przy wyłączonych animacjach w systemie nic się nie rusza — 390d0da
+- [x] 4.5 W wąskim oknie (390 px) lista i czytnik się nie rozjeżdżają — 390d0da

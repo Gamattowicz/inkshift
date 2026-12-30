@@ -1,7 +1,7 @@
 ---
 change_id: reader-redesign
 title: Nowy wygląd listy i czytnika: katalog w barwach wkładki
-status: implementing
+status: implemented
 created: 2026-12-29
 updated: 2026-12-30
 archived_at: null
