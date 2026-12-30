@@ -68,3 +68,9 @@ def test_only_json_is_a_report() -> None:
     assert Report.from_json(json.dumps({"total": 1, "findings": [FINDING]}).encode()) is not None
     for data in (b"", b"\xff", b"[" * 100_000):
         assert Report.from_json(data) is None
+
+
+def test_findings_about_one_bubble_lie_together_in_the_order_of_the_comic() -> None:
+    small, uncertain = Finding("small", 2, 3, (1, 2, 3, 4), "cześć"), Finding("uncertain", 2, 3, (1, 2, 3, 4), "HELL0 -> cześć")
+    first, page = Finding("untranslated", 2, 1, (1, 2, 3, 4), "PETER"), Finding("damaged", 1, detail="1.png")
+    assert Report(9, [small, uncertain, first, page]).places() == [[page], [first], [uncertain, small]]

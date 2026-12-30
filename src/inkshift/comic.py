@@ -24,6 +24,9 @@ KINDS = {
 }
 
 
+UNREAD = {"damaged", "unread"}  # the worst: not even tried; what stays "untranslated" is often just a name
+
+
 @dataclass(frozen=True)
 class Finding:
     """One line of the report: a bubble, or a whole page when there is no bubble."""
@@ -47,6 +50,13 @@ class Report:
 
     def of_kind(self, kind: str) -> list[Finding]:
         return [finding for finding in self.findings if finding.kind == kind]
+
+    def places(self) -> list[list[Finding]]:
+        """Group the findings by what they are about, one bubble or one whole page, in the order of the comic."""
+        places: defaultdict[tuple[int, int], list[Finding]] = defaultdict(list)
+        for finding in sorted(self.findings, key=lambda finding: list(KINDS).index(finding.kind)):
+            places[finding.page, finding.bubble or 0].append(finding)
+        return [places[place] for place in sorted(places)]
 
     def to_json(self) -> bytes:
         return json.dumps(asdict(self), ensure_ascii=False).encode()

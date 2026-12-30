@@ -10,7 +10,7 @@ from urllib.parse import quote
 
 import pytest
 from PIL import Image
-from playwright.sync_api import Browser, Page, Route, expect, sync_playwright
+from playwright.sync_api import Browser, Locator, Page, Route, expect, sync_playwright
 
 import inkshift.web
 from inkshift.web import ReaderServer
@@ -435,7 +435,8 @@ def test_escape_closes_the_report_and_then_the_reader(page: Page, folder: Path) 
     page.goto("/#" + quote(str(folder / "a.cbz"), safe="") + "&raport")
     report = page.locator("#report")
     expect(report.locator("header h2")).to_have_text("Raport · 1 uwaga na 1 dymek")
-    expect(report.locator("li small")).to_have_text("odczytano „HELL0”, przetłumaczono „cześć”")  # words, not a log
+    expect(report.locator("h3")).to_have_text(["Strona 1"])
+    expect(report.locator("li small")).to_have_text(["Niepewny odczyt", "ENHELL0", "PLcześć"])  # what was read and what it became
     report.get_by_role("button", name="Zamknij raport").click()
     expect(report).to_be_hidden()
 
@@ -488,7 +489,7 @@ def test_the_translation_stays_above_the_list(page: Page, folder: Path) -> None:
 
     box.get_by_role("button", name="Przerwij").click()
     question = page.locator("#ask")
-    expect(question).to_contain_text("Przerwać tłumaczenie „a”? Polski plik nie powstanie.")
+    expect(question).to_contain_text("Przerwać tłumaczenie „a”? Gotowe strony (1 z 4) przepadną, a polski plik nie powstanie.")
     expect(question.get_by_role("button", name="Anuluj")).to_be_focused()
     page.keyboard.press("Escape")
     expect(question).to_be_hidden()
@@ -509,7 +510,7 @@ def test_the_translation_stays_above_the_list(page: Page, folder: Path) -> None:
     state.update(state="stopped", error="")
     page.reload()
     expect(box).to_contain_text("Polski plik nie powstał.")
-    expect(box.get_by_role("button", name="Spróbuj ponownie")).to_be_visible()
+    expect(box.get_by_role("button", name="Przetłumacz od nowa")).to_be_visible()  # the user stopped it, nothing failed
     with page.expect_request("**/api/dismiss"):
         box.get_by_role("button", name="Zamknij").click()
 
@@ -598,16 +599,15 @@ def test_the_findings_on_a_cover_can_be_read(page: Page, folder: Path) -> None:
     finding = {"page": 1, "bubble": 1, "kind": "untranslated", "detail": "HEY", "box": [1, 1, 5, 5]}
     make_cbz(folder / "a-PL.cbz", {"1.png": png(), REPORT_NAME: json.dumps({"total": 1, "findings": [finding]}).encode()})
     page.goto("/")
-    badge = page.locator(".badge").first
-    navy = "rgb(23, 26, 36)"
-    expect(badge).to_have_css("color", navy)
-    badge.hover()
-    expect(badge).to_have_css("color", navy)
+    badge, cover = page.locator(".badge"), page.locator(".cover").bounding_box()
+    expect(badge).to_have_text("1 uwaga")
+    expect(badge).to_have_css("color", "rgb(154, 160, 184)")  # quiet: every bubble was read
+    place = badge.bounding_box()
+    assert place and cover and place["y"] >= cover["y"] + cover["height"]  # it hides nothing of the cover
     page.locator(".tile > a").first.focus()
-    page.keyboard.press("Tab")  # "Więcej"
-    page.keyboard.press("Tab")
+    for _ in range(3):
+        page.keyboard.press("Tab")  # "Więcej", "Przetłumacz ponownie"
     expect(badge).to_be_focused()
-    expect(badge).to_have_css("outline-color", navy)  # cream would be lost on a light cover
 
     page.locator(".tile > a").first.hover()
     expect(page.locator(".cover").first).to_have_css("translate", "none")  # motion is off, so the cover stays
@@ -630,7 +630,8 @@ def test_the_comic_read_last_is_large_at_the_top(page: Page, folder: Path, serve
     page.locator("#search").fill("c")
     expect(now).to_be_visible()  # the search field stays where it is being typed in
     expect(page.locator("#comics .tile:visible .name")).to_have_text(["c"])
-    expect(page.locator("#totals")).to_have_text("1 z 3 zeszyty")
+    expect(page.locator("#found")).to_have_text("1 z 3")  # beside the search, which stays on the screen
+    expect(page.locator("#totals")).to_have_text("3 zeszyty · 0 po polsku")
     expect(page.locator("#comics h2")).to_be_hidden()  # matches lie together, each with the name of its folder
     expect(page.locator("#comics .where:visible")).to_have_text(["komiksy"])
     page.locator("#search").fill("")
@@ -715,12 +716,12 @@ def test_folders_fold_and_the_list_is_filtered(page: Page, folder: Path, server:
     page.get_by_role("button", name="seria", exact=True).click()
     page.get_by_role("button", name="Po polsku").click()
     expect(names).to_have_text(["a", "d"])
-    page.get_by_role("button", name="Nieprzeczytane").click()
+    page.get_by_role("button", name="Do przeczytania").click()
     expect(names).to_have_text(["a", "d"])
     page.get_by_role("button", name="Po polsku").click()
     expect(names).to_have_text(["a", "c", "d"])  # not b, read to the end
     page.locator("#search").fill("b")
-    expect(page.locator("#no-results p")).to_have_text("Żaden zeszyt ani folder nie pasuje do „b” przy filtrach: nieprzeczytane.")
+    expect(page.locator("#no-results p")).to_have_text("Żaden zeszyt ani folder nie pasuje do „b” przy filtrach: do przeczytania.")
     page.reload()
     expect(page.locator("#no-results")).to_be_visible()  # the search and the filters outlive a reload
     page.get_by_role("button", name="Wyczyść").click()
@@ -780,7 +781,7 @@ def test_looking_at_findings_leaves_the_place_in_the_comic(page: Page, folder: P
 
     position = page.locator("#position")
     page.locator("#report-switch").click()
-    page.locator("#report li button").first.click()
+    page.locator("#report li button").last.click()  # in the order of the pages
     expect(position).to_have_text("8–9 / 9")
     page.keyboard.press("p")
     expect(position).to_have_text("6–7 / 9")
@@ -794,12 +795,25 @@ def test_looking_at_findings_leaves_the_place_in_the_comic(page: Page, folder: P
 
     page.keyboard.press("Escape")  # in the report the End key scrolls it
     page.keyboard.press("End")
-    wait_until(page, lambda: saved()["page"] == 9)
-    assert not saved()["finished"]  # a jump is not reading
+    expect(position).to_have_text("8–9 / 9")
+    page.keyboard.press("ArrowRight")
+    card = page.locator("#end")
+    expect(card).to_contain_text("Koniec: a")
+    page.wait_for_timeout(200)
+    assert saved()["page"] == 2 and not saved()["finished"]  # a jump is not reading, also past the last page
+    card.get_by_role("button", name="Wróć na stronę 2").click()
+    expect(position).to_have_text("2–3 / 9")
     page.keyboard.press("Home")
     for _ in range(4):
         page.keyboard.press("ArrowRight")
     wait_until(page, lambda: saved()["finished"])
+    page.keyboard.press("ArrowRight")
+    expect(card).to_contain_text("Przeczytane: a")
+    for _ in range(3):
+        page.keyboard.press("ArrowLeft")
+    expect(position).to_have_text("4–5 / 9")
+    page.wait_for_timeout(200)
+    assert saved()["page"] == 8  # looking back does not begin the comic again
 
 
 def test_a_comic_is_marked_by_hand_from_its_cover(page: Page, folder: Path, server: ReaderServer) -> None:
@@ -815,7 +829,8 @@ def test_a_comic_is_marked_by_hand_from_its_cover(page: Page, folder: Path, serv
     page.get_by_role("menuitem", name="Oznacz jako nieprzeczytany").click()
     expect(page.locator(".tick")).to_have_count(0)
     assert server.progress.get(str(comic)) is None
-    page.locator("#toast").get_by_role("button", name="Cofnij").click()
+    expect(page.locator("#toast")).to_be_visible()
+    page.keyboard.press("Control+z")  # the button is far away for the keyboard
     expect(page.locator(".tick")).to_have_count(1)
     assert server.progress.get(str(comic)) == before  # with its time, so it does not become the comic read last
     page.locator(".tile").hover()
@@ -919,6 +934,120 @@ def test_a_silent_server_is_asked_again(page: Page, folder: Path) -> None:
     page.unroute("**/api/comics")
     expect(page.locator(".tile .name")).to_have_text(["a"], timeout=8000)
     expect(page.locator("#error")).to_be_hidden()
+
+
+def test_a_silent_server_is_not_a_broken_page(page: Page, folder: Path, server: ReaderServer) -> None:
+    comic = make_cbz(folder / "a.cbz", {f"{number:02}.png": png((200, 300)) for number in range(1, 31)})
+    open_comic(page, comic)
+    page.keyboard.press("ArrowRight")
+    wait_until(page, lambda: (server.progress.get(str(comic)) or {}).get("page") == 2)
+    page.route("**/*", lambda route: route.abort())
+    for _ in range(6):
+        page.keyboard.press("ArrowRight")
+    expect(page.locator("#position")).to_have_text("14–15 / 30")
+    expect(page.locator(".view.current p")).to_have_text(["Strona 14 czeka na serwer.", "Strona 15 czeka na serwer."])
+    expect(page.locator("#error")).to_contain_text("Serwer nie odpowiada.")
+    page.unroute("**/*")
+    expect(page.locator(".view.current img")).to_have_count(2, timeout=8000)
+    expect(page.locator("#error")).to_be_hidden()
+    wait_until(page, lambda: (server.progress.get(str(comic)) or {}).get("page") == 14)  # the place was not lost
+
+
+def test_a_comic_read_again_is_back_on_the_shelf(page: Page, folder: Path, server: ReaderServer) -> None:
+    pages = {f"{number}.png": png((200, 300)) for number in range(1, 10)}
+    for name in ("a.cbz", "b.cbz", "c.cbz"):
+        make_cbz(folder / name, pages)
+    server.scan()
+    server.progress.save(str(folder / "a.cbz"), 8, 9, True)
+    server.progress.save(str(folder / "b.cbz"), 4, 9, True)
+    page.goto("/")
+    expect(page.locator("#now h2")).to_have_text("b")
+    expect(page.locator("#reading")).to_be_hidden()
+    tile = page.locator('#comics .tile[data-search^="b "]')
+    expect(tile.locator(".count")).to_have_text("4/9")
+    expect(tile.locator(".tick")).to_have_count(1)
+
+
+def test_the_tooltip_of_the_progress_gives_the_shelf_no_scrollbar(page: Page, folder: Path, server: ReaderServer) -> None:
+    pages = {f"{number}.png": png((200, 300)) for number in range(1, 10)}
+    for name in ("a.cbz", "b.cbz"):
+        make_cbz(folder / name, pages)
+    server.scan()
+    for name in ("a.cbz", "b.cbz"):
+        server.progress.save(str(folder / name), 8, 9, True)
+        server.progress.save(str(folder / name), 4, 9, True)
+    page.goto("/")
+
+    def tooltip_under(mark: Locator) -> bool:
+        """Whether the light card of the tooltip starts right below the bar."""
+        box = mark.bounding_box()
+        assert box
+        spot = page.screenshot(clip={"x": box["x"] + 3, "y": box["y"] + box["height"] + 8, "width": 1, "height": 1})
+        return min(Image.open(BytesIO(spot)).convert("L").tobytes()) > 200
+
+    shelf, listed = page.locator("#reading .shelf"), page.locator("#comics .mark").last
+    assert not tooltip_under(shelf.locator(".mark"))
+    shelf.locator(".progress").hover()
+    wait_until(page, lambda: tooltip_under(shelf.locator(".mark")))
+    assert shelf.evaluate("node => [node.scrollWidth - node.clientWidth, node.scrollHeight - node.clientHeight]") == [0, 0]
+    page.evaluate("document.body.style.minHeight = '300vh'")
+    page.mouse.wheel(0, 200)
+    wait_until(page, lambda: page.evaluate("scrollY") > 100)
+    listed.locator(".progress").hover()
+    wait_until(page, lambda: tooltip_under(listed))
+
+
+def test_versions_of_different_length_offer_a_new_translation(page: Page, folder: Path) -> None:
+    make_cbz(folder / "a.cbz", {"1.png": png(), "2.png": png()})
+    make_cbz(folder / "a-PL.cbz", {"1.png": png()})
+    open_comic(page, folder / "a.cbz")
+    toast = page.locator("#toast")
+    expect(toast).to_contain_text("polska 1, angielska 2")
+    toast.get_by_role("button", name="Przetłumacz ponownie").click()
+    expect(page.locator("#ask")).to_contain_text("„a” ma już polską wersję.")
+    page.keyboard.press("Escape")
+    toast.get_by_role("button", name="Zamknij").click()
+    expect(toast).to_be_hidden()
+
+
+def test_subfolders_fold_together(page: Page, folder: Path) -> None:
+    for name in ("x", "y"):
+        (folder / name).mkdir()
+        make_cbz(folder / name / f"{name}1.cbz", {"1.png": png()})
+    page.goto("/")
+    names = page.locator(".tile:visible .name")
+    expect(names).to_have_count(2)
+    more = page.get_by_role("button", name="Więcej: komiksy")
+    more.click()
+    page.get_by_role("menuitem", name="Zwiń podfoldery").click()
+    expect(names).to_have_count(0)
+    more.click()
+    page.get_by_role("menuitem", name="Rozwiń podfoldery").click()
+    expect(names).to_have_count(2)
+
+
+def test_the_bar_and_the_help_fit_the_window(page: Page, folder: Path) -> None:
+    pages = {"1.png": png(), "2.png": png()}
+    make_cbz(folder / "Długi tytuł pierwszego zeszytu.cbz", pages)
+    make_cbz(folder / "b.cbz", pages)
+    make_cbz(folder / "b-PL.cbz", {**pages, REPORT_NAME: report_of(1)})
+    state: dict[str, object] = {"state": "running", "path": "x", "title": "x", "page": 12, "pages": 29}
+    job_stub(page, state)
+    for name in ("Długi tytuł pierwszego zeszytu.cbz", "b.cbz"):
+        for running in ("running", "idle"):
+            state.update(state=running)
+            page.goto("about:blank")
+            open_comic(page, folder / name)
+            page.wait_for_timeout(200)
+            for width in (1920, 1700, 1641, 1500, 1401, 1366, 1280, 1210, 1100, 1001, 900, 700, 390, 360):
+                page.set_viewport_size({"width": width, "height": 800})
+                out = page.evaluate("[...document.querySelectorAll('#bar button, #bar span')].filter((part) => part.checkVisibility()).map((part) => part.getBoundingClientRect()).filter((box) => box.left < 0 || box.right > innerWidth).length")
+                assert out == 0, (name, running, width)
+
+    page.keyboard.press("?")
+    for size in ((1280, 600), (1366, 650), (700, 900)):
+        page.set_viewport_size({"width": size[0], "height": size[1]})
+        assert page.evaluate("document.querySelector('#keys').scrollWidth <= document.querySelector('#keys').clientWidth"), size
 
 
 def test_beside_the_report_a_narrow_window_shows_one_page(page: Page, folder: Path) -> None:
@@ -1047,7 +1176,13 @@ def test_comics_to_translate_are_filtered_and_a_folder_is_marked_polish(page: Pa
 
     page.get_by_role("button", name="Więcej: seria").click()
     page.get_by_role("menuitem", name="Oznacz cały folder jako polski").click()
-    expect(page.locator("#ask")).to_contain_text("Oznaczyć folder „seria” jako polski? Zeszyty bez polskiej wersji: 2.")
+    expect(page.locator("#ask")).to_contain_text("Oznaczyć folder „seria” jako polski? Zeszyty bez polskiej wersji: 2. Znikną z „Do przetłumaczenia”.")
+    page.locator("#ask").get_by_role("button", name="Oznacz").click()
+    expect(names).to_have_count(0)
+    page.locator("#toast").get_by_role("button", name="Cofnij").click()
+    expect(names).to_have_text(["b", "c"])
+    page.get_by_role("button", name="Więcej: seria").click()
+    page.get_by_role("menuitem", name="Oznacz cały folder jako polski").click()
     page.locator("#ask").get_by_role("button", name="Oznacz").click()
     expect(names).to_have_count(0)
     page.get_by_role("button", name="Wyczyść").click()
@@ -1093,10 +1228,8 @@ def test_the_shelves_and_the_grid_are_walked_with_the_arrows(page: Page, folder:
     page.keyboard.press("Enter")
     page.keyboard.press("Tab")
     expect(page.locator("#menu")).to_be_hidden()
-    expect(page.locator(".badge").first).to_be_focused()
-
     again = page.get_by_role("button", name="Przetłumacz ponownie: a")
-    again.focus()
+    expect(again).to_be_focused()
     page.keyboard.press("Enter")
     page.keyboard.press("Escape")
     expect(again).to_be_focused()

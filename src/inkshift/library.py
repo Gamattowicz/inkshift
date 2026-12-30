@@ -19,7 +19,7 @@ from typing import Any
 from PIL import Image
 
 from inkshift.cbz import ArchiveError, natural_key, read_page, read_report
-from inkshift.comic import Report
+from inkshift.comic import UNREAD, Report
 
 POLISH_NAME = re.compile(r"(.+)-PL(?: \(\d+\))?")  # the names given by save_comic
 COVER_WIDTH = 320  # px; twice the width of a tile, for sharp covers on high-density screens
@@ -145,6 +145,12 @@ class Progress:
             write_json(self.file, self._saved)
         except OSError as error:
             raise LibraryError(f"Nie udało się zapisać postępu czytania: {error}") from error
+
+
+def being_read(entry: dict[str, Any]) -> bool:
+    """Whether the comic is somewhere in the middle, also when it is read again after its end was once reached."""
+    # The last two pages may lie side by side, and then the first of them is saved.
+    return not entry["finished"] or entry["page"] < entry["pages"] - 1
 
 
 class Languages:
@@ -324,8 +330,11 @@ def thumbnail(comic: Comic, language: str, number: int, keep: bool = True) -> by
         return buffer.getvalue()
 
 
-def count_findings(comic: Comic) -> int | None:
-    """Count all findings in the report of the newest Polish version; None when it has no report."""
+def count_findings(comic: Comic) -> tuple[int, int] | None:
+    """Count the bubbles and pages in the report of the newest Polish version, and those of them that were not read.
+
+    None when it has no report.
+    """
     path = comic.versions.get("pl")
     if path is None or not POLISH_NAME.fullmatch(path.stem):
         return None  # only the files of inkshift have a report; a stat per Polish edition is slow on Windows drives
@@ -337,10 +346,13 @@ def count_findings(comic: Comic) -> int | None:
 
 
 @cache  # by file, date and size: opening every archive at each visit to the list is slow on Windows drives
-def _count_findings(path: Path, modified: int, size: int) -> int | None:
+def _count_findings(path: Path, modified: int, size: int) -> tuple[int, int] | None:
     data = read_report(path)
     report = Report.from_json(data) if data is not None else None
-    return len(report.findings) if report else None
+    if report is None:
+        return None
+    places = report.places()
+    return len(places), sum(any(finding.kind in UNREAD for finding in place) for place in places)
 
 
 def list_dirs(path: Path) -> tuple[Path, Path | None, list[str]]:

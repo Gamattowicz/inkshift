@@ -253,20 +253,20 @@ def test_damaged_first_page_has_no_cover(tmp_path: Path) -> None:
 
 
 def test_findings_are_counted_once_per_file(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    report = b'{"total": 5, "findings": [' + b", ".join([b'{"kind": "damaged", "page": 1, "bubble": null, "box": null, "detail": ""}'] * 3) + b"]}"
+    report = b'{"total": 5, "findings": [' + b", ".join(b'{"kind": "%s", "page": %d, "bubble": 1, "box": [1, 2, 3, 4], "detail": ""}' % about for about in ((b"unread", 1), (b"small", 2), (b"touching", 2))) + b"]}"
     make_cbz(tmp_path / "a.cbz", {"1.png": png()})
     make_cbz(tmp_path / "a-PL.cbz", {"1.png": png(), REPORT_NAME: report})
     make_cbz(tmp_path / "b.cbz", {"1.png": png()})
     make_cbz(tmp_path / "b-PL.cbz", {"1.png": png()})  # translated by an older inkshift
     comics = {comic.title: comic for comic in list_comics([tmp_path])}
 
-    assert (count_findings(comics["a"]), count_findings(comics["b"])) == (3, None)
+    assert (count_findings(comics["a"]), count_findings(comics["b"])) == ((2, 1), None)  # one bubble with two problems counts once
     with monkeypatch.context() as patch:
         patch.setattr("inkshift.library.read_report", None)  # the archive is not opened again
-        assert count_findings(comics["a"]) == 3
+        assert count_findings(comics["a"]) == (2, 1)
 
     make_cbz(tmp_path / "a-PL.cbz", {"1.png": png(), REPORT_NAME: b'{"total": 5, "findings": []}'})
-    assert count_findings(comics["a"]) == 0  # a new translation
+    assert count_findings(comics["a"]) == (0, 0)  # a new translation
 
 
 def test_cover_of_a_rar_is_not_kept_unpacked(tmp_path: Path, fake_7z: list[Path]) -> None:

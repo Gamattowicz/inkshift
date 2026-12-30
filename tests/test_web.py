@@ -87,7 +87,7 @@ def test_both_versions_of_a_page_are_served_unchanged(server: ReaderServer, fold
     [group] = get_json(server, "/api/comics")["folders"]
     [comic] = group.pop("comics")
     assert group == {"path": str(folder), "name": "komiksy", "available": True}
-    assert comic == {"path": str(folder / "ą & b.cbz"), "title": "ą & b", "versions": ["pl", "en"], "subfolder": "", "progress": None, "findings": None, "changeable": False}
+    assert comic == {"path": str(folder / "ą & b.cbz"), "title": "ą & b", "versions": ["pl", "en"], "subfolder": "", "progress": None, "reading": False, "findings": None, "unread": None, "changeable": False}
     described = get_json(server, "/api/comic", path=comic["path"])
     assert described.pop("stamps").keys() == {"pl", "en"}
     assert described == {
@@ -97,6 +97,7 @@ def test_both_versions_of_a_page_are_served_unchanged(server: ReaderServer, fold
         "views": [[1], [2, 3]],
         "versions": ["pl", "en"],
         "problem": "",
+        "mismatched": False,
         "report": False,
         "page": 1,
         "next": None,
@@ -141,7 +142,7 @@ def test_versions_that_do_not_match_cannot_be_switched(server: ReaderServer, fol
     broken = get_json(server, "/api/comic", path=str(folder / "b.cbz"))
 
     assert (different["versions"], different["pages"]) == (["pl"], 1)
-    assert "polska 1, angielska 2" in different["problem"]
+    assert "polska 1, angielska 2" in different["problem"] and different["mismatched"]
     assert broken["versions"] == ["en"]
     assert "poprawny plik CBZ" in broken["problem"]
 
@@ -247,9 +248,9 @@ def test_translation_runs_in_the_background(
     assert findings == {"a": 2, "b": None}
     report = get_json(server, "/api/report", path=str(folder / "a.cbz"))
     assert report["total"] == 2
-    assert [group["title"].split(",")[0] for group in report["groups"]] == ["Uszkodzone strony", "Nieprzetłumaczone"]
-    [finding] = report["groups"][1]["findings"]
-    assert finding == {"kind": "untranslated", "page": 1, "bubble": 2, "box": [2, 14, 60, 24], "detail": "PETER"}
+    [[finding], [damaged]] = report["places"]  # in the order of the pages
+    assert (damaged["title"], damaged["page"]) == ("Uszkodzone strony", 2)
+    assert finding == {"title": "Nieprzetłumaczone", "kind": "untranslated", "page": 1, "bubble": 2, "box": [2, 14, 60, 24], "detail": "PETER"}
     assert get(server, "/api/report", path=str(folder / "b.cbz"))[0] == 404
 
 
@@ -575,6 +576,8 @@ def test_after_the_last_issue_comes_the_comic_being_read(server: ReaderServer, f
     assert elsewhere("Seria 2.cbz") == {"path": str(folder / "inne/a.cbz"), "title": "a"}  # not itself, not a finished one
     assert elsewhere("inne/c.cbz") == {"path": str(folder / "Seria 2.cbz"), "title": "Seria 2"}  # the latest
     assert elsewhere("Seria 1.cbz") is None  # it has a next issue
+    assert post(server, "/api/progress", {"path": str(folder / "inne/b.cbz"), "page": 3, "pages": 9, "finished": False}) == 200
+    assert elsewhere("inne/c.cbz") == {"path": str(folder / "inne/b.cbz"), "title": "b"}  # finished before, now read again
 
 
 def test_reading_progress_is_kept_on_the_server(server: ReaderServer, folder: Path) -> None:

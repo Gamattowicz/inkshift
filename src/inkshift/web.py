@@ -21,6 +21,7 @@ from inkshift.library import (
     LibraryError,
     PickerError,
     Progress,
+    being_read,
     can_pick,
     count_findings,
     cover,
@@ -72,6 +73,7 @@ def describe(comic: Comic) -> dict[str, Any]:
     """Return what the reader needs to open the comic; `problem` says why one of two versions cannot be shown."""
     sizes: dict[str, list[tuple[int, int] | None]] = {}
     problem = ""
+    mismatched = False
     for language, path in comic.versions.items():
         try:
             sizes[language] = page_sizes(path)
@@ -82,8 +84,9 @@ def describe(comic: Comic) -> dict[str, Any]:
     if len({len(pages) for pages in sizes.values()}) > 1:
         problem = (
             "Oryginału nie da się tu pokazać, bo wersje mają różną liczbę stron: "
-            f"polska {len(sizes['pl'])}, angielska {len(sizes['en'])}. Pomoże ponowne przetłumaczenie komiksu z biblioteki."
+            f"polska {len(sizes['pl'])}, angielska {len(sizes['en'])}. Pomoże ponowne przetłumaczenie."
         )
+        mismatched = True
         del sizes["en"]
     shown = next(iter(sizes.values()))
     return {
@@ -94,6 +97,7 @@ def describe(comic: Comic) -> dict[str, Any]:
         "versions": list(sizes),
         "stamps": {language: stamp(comic.versions[language]) for language in sizes},
         "problem": problem,
+        "mismatched": mismatched,
         "report": find_report(comic) is not None,
     }
 
@@ -156,7 +160,7 @@ class Job:
         # Every exception must end the job: one left active would block all later translations.
         try:
             _, report = translate_comic(self.comic.versions["en"], self._on_page, self._on_save)
-            self.findings = len(report.findings)
+            self.findings = len(report.places())
             self.state = "done"
         except _Stopped:
             self.state = "stopped"
@@ -217,25 +221,28 @@ class ReaderServer(ThreadingHTTPServer):
         folders = self.folders.paths()
         comics = list_comics(folders, self.languages.marked)
         self.comics = {comic.id: comic for comic in comics}
+
+        def describe_item(comic: Comic) -> dict[str, Any]:
+            progress, counts = self.progress.get(comic.id), count_findings(comic)
+            return {
+                "path": comic.id,
+                "title": comic.title,
+                "versions": list(comic.versions),
+                "subfolder": comic.subfolder,
+                "progress": progress,
+                "reading": progress is not None and being_read(progress),
+                "findings": counts and counts[0],
+                "unread": counts and counts[1],
+                "changeable": self.languages.changeable(comic),
+            }
+
         return {
             "folders": [
                 {
                     "path": str(folder),
                     "name": folder.name or str(folder),
                     "available": folder.is_dir(),
-                    "comics": [
-                        {
-                            "path": comic.id,
-                            "title": comic.title,
-                            "versions": list(comic.versions),
-                            "subfolder": comic.subfolder,
-                            "progress": self.progress.get(comic.id),
-                            "findings": count_findings(comic),
-                            "changeable": self.languages.changeable(comic),
-                        }
-                        for comic in comics
-                        if comic.folder == folder
-                    ],
+                    "comics": [describe_item(comic) for comic in comics if comic.folder == folder],
                 }
                 for folder in folders
             ],
@@ -306,13 +313,13 @@ class _Handler(BaseHTTPRequestHandler):
             here = [other for other in self.server.comics.values() if (other.folder, other.subfolder) == (comic.folder, comic.subfolder)]
             after = here[here.index(comic) + 1] if here.index(comic) + 1 < len(here) else None
             following = {"path": after.id, "title": after.title, "versions": list(after.versions)} if after else None
-            # After the last issue of a directory: the comic read most recently and not to the end.
+            # After the last issue of a directory: the other comic read most recently.
             elsewhere = None
             if after is None:
                 reading = [
                     (entry["opened"], id)
                     for id, entry in self.server.progress.items()
-                    if not entry["finished"] and id != comic.id and id in self.server.comics
+                    if being_read(entry) and id != comic.id and id in self.server.comics
                 ]
                 if reading:
                     other = self.server.comics[max(reading)[1]]
@@ -330,12 +337,11 @@ class _Handler(BaseHTTPRequestHandler):
             report = find_report(self._comic(query["path"]))
             if report is None:
                 raise CbzError("Ten komiks nie ma raportu.")
-            groups = [
-                {"title": title, "findings": [asdict(finding) for finding in report.of_kind(kind)]}
-                for kind, title in KINDS.items()
-                if report.of_kind(kind)
+            places = [
+                [asdict(finding) | {"title": KINDS[finding.kind].split(",")[0]} for finding in place]
+                for place in report.places()
             ]
-            self._send_json(200, {"total": report.total, "groups": groups})
+            self._send_json(200, {"total": report.total, "places": places})
         elif url.path == "/api/job":
             job = self.server.job
             self._send_json(200, job.describe() if job else {"state": "idle"})
