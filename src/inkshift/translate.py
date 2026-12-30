@@ -2,6 +2,7 @@ import json
 import re
 import sys
 from collections.abc import Sequence
+from difflib import SequenceMatcher
 from http.client import HTTPException
 from typing import Any
 from urllib.error import HTTPError
@@ -11,7 +12,7 @@ MODEL = "SpeakLeash/bielik-11b-v3.2-instruct:Q8_0"
 OLLAMA_URL = "http://127.0.0.1:11434"
 CHECK_TIMEOUT = 10  # seconds; WSL can leave a connection to a closed port hanging for over two minutes
 TIMEOUT = 600  # the first translation also loads the model
-RETRIES = 2  # for a bubble that came back in English
+RETRIES = 2  # for a bubble that came back in English or with the text of another bubble
 
 PROMPT = """\
 Jesteś tłumaczem komiksów z angielskiego na polski. Dostajesz ponumerowane teksty dymków z jednej strony, w kolejności czytania.
@@ -26,7 +27,7 @@ Zasady:
 - Nie dodawaj treści, których nie ma w oryginale. Używaj tylko prawdziwych polskich słów i poprawnej odmiany.
 - Przetłumacz każdy dymek, także krótki. Nie przepisuj angielskiego tekstu; bez zmian zostają tylko same imiona i nazwy własne.
 - Jeżeli tekstu nie da się zrozumieć, zwróć pusty napis.
-Zwróć JSON: numer dymku -> polski tekst."""
+Zwróć JSON: numer dymku -> {"en": angielski tekst tego dymku, przepisany bez zmian, "pl": jego polskie tłumaczenie}."""
 
 # Comic text must stay on this computer, so a system-wide proxy is never used.
 _opener = build_opener(ProxyHandler({}))
@@ -57,26 +58,51 @@ def _send(path: str, payload: dict[str, Any] | None = None) -> Any:
         ) from error
 
 
+def _keys(count: int) -> list[str]:
+    """Number the bubbles with equal width. Ollama makes the model answer in the alphabetical order of the keys,
+    and with "10" before "2" the translations would land in the wrong bubbles."""
+    return [str(number).zfill(len(str(count))) for number in range(1, count + 1)]
+
+
 def _question(texts: Sequence[str]) -> str:
-    return "\n".join(f"{number}. {text}" for number, text in enumerate(texts, start=1))
+    return "\n".join(f"{key}. {text}" for key, text in zip(_keys(len(texts)), texts))
 
 
-def _parse(content: str, count: int) -> list[str] | None:
-    """Return one text per bubble, or None when the answer is not the requested JSON object."""
+def _parse(content: str, texts: Sequence[str]) -> list[str | None] | None:
+    """Return one text per bubble, or None when the answer is not the requested JSON object.
+
+    A bubble gets None when its translation is missing or belongs to another bubble: the model sometimes joins
+    or skips bubbles, which moves all the texts after them.
+    """
     try:
         answer = json.loads(content)
     except (TypeError, ValueError):  # TypeError: content was not text at all
         return None
     if not isinstance(answer, dict):
         return None
-    values = [answer.get(str(number)) for number in range(1, count + 1)]
-    return [" ".join(value.split()) if isinstance(value, str) else "" for value in values]
+    found: list[str | None] = []
+    for key, text in zip(_keys(len(texts)), texts):
+        match answer.get(key):
+            case {"en": str(english), "pl": str(polish)} if _same_bubble(text, english):
+                found.append(" ".join(polish.split()))
+            case _:
+                found.append(None)
+    return found
+
+
+def _letters(text: str) -> str:
+    return re.sub(r"\W+", "", text).casefold()
+
+
+def _same_bubble(text: str, repeated: str) -> bool:
+    """Tell whether the model repeated the text of this bubble; it may correct what was misread."""
+    wanted, given = (_letters(value) or value.strip() for value in (text, repeated))
+    return SequenceMatcher(None, wanted, given, autojunk=False).ratio() >= 0.6
 
 
 def _copied(text: str, translated: str) -> bool:
     """Tell whether the model gave the English words back; bare symbols such as #@%& may stay the same."""
-    english, polish = (re.sub(r"\W+", "", value).casefold() for value in (text, translated))
-    return english != "" and english == polish
+    return _letters(text) != "" and _letters(text) == _letters(translated)
 
 
 class Translator:
@@ -97,28 +123,32 @@ class Translator:
         """
         if not texts:
             return []
-        translated = self._ask(texts, self._previous)
-        if translated is None:
+        answered = self._ask(texts, self._previous)
+        if answered is None and self._previous:  # two long pages together may be too much for the model
+            answered = self._ask(texts, [])
+        if answered is None:
             self._previous = []  # the page before this one is no longer the previous page
             return [""] * len(texts)
-        # The model sometimes copies the English of a bubble or of the whole end of a page. Asked alone, it rarely does.
-        for index, text in enumerate(texts):
+        # The model sometimes copies the English of a bubble or of the whole end of a page, or mixes the bubbles up.
+        # Asked about one bubble alone, it rarely does.
+        translated: list[str] = []
+        for text, polish in zip(texts, answered):
             for _ in range(RETRIES):
-                if not _copied(text, translated[index]):
+                if polish is not None and not _copied(text, polish):
                     break
-                translated[index] = (self._ask([text], []) or [""])[0]
-            if _copied(text, translated[index]):
-                translated[index] = ""
+                polish = (self._ask([text], []) or [None])[0]
+            translated.append("" if polish is None or _copied(text, polish) else polish)
         # Copied English must not become an example for the next page.
-        answer = {str(number): text for number, text in enumerate(translated, start=1)}
+        answer = {key: {"en": text, "pl": polish} for key, text, polish in zip(_keys(len(texts)), texts, translated)}
         self._previous = [
             {"role": "user", "content": _question(texts)},
             {"role": "assistant", "content": json.dumps(answer, ensure_ascii=False)},
         ]
         return translated
 
-    def _ask(self, texts: Sequence[str], context: list[dict[str, str]]) -> list[str] | None:
-        keys = [str(number) for number in range(1, len(texts) + 1)]
+    def _ask(self, texts: Sequence[str], context: list[dict[str, str]]) -> list[str | None] | None:
+        keys = _keys(len(texts))
+        bubble = {"type": "object", "properties": {"en": {"type": "string"}, "pl": {"type": "string"}}, "required": ["en", "pl"]}
         payload = {
             "model": MODEL,
             "messages": [
@@ -129,7 +159,7 @@ class Translator:
             "stream": False,
             "format": {
                 "type": "object",
-                "properties": {key: {"type": "string"} for key in keys},
+                "properties": {key: bubble for key in keys},
                 "required": keys,
             },
             "options": {"temperature": 0.3, "num_ctx": 8192, "num_predict": 4096},
@@ -143,4 +173,4 @@ class Translator:
             content = answer["message"]["content"]
         except (KeyError, TypeError):  # e.g. {"error": ...}: a bad answer, like broken JSON
             return None
-        return _parse(content, len(texts))
+        return _parse(content, texts)

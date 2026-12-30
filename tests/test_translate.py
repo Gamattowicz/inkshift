@@ -27,6 +27,12 @@ class FakeOllama:
         return {"message": {"content": answer}}
 
 
+def reply(*bubbles: tuple[str, str]) -> str:
+    """Answer like the model: for every bubble its English text and the Polish one."""
+    width = len(str(len(bubbles)))
+    return json.dumps({str(number).zfill(width): {"en": en, "pl": pl} for number, (en, pl) in enumerate(bubbles, start=1)})
+
+
 @pytest.fixture
 def ollama(monkeypatch: pytest.MonkeyPatch) -> FakeOllama:
     fake = FakeOllama()
@@ -35,10 +41,46 @@ def ollama(monkeypatch: pytest.MonkeyPatch) -> FakeOllama:
 
 
 def test_keeps_bubble_order_and_count(ollama: FakeOllama) -> None:
-    ollama.answers = [json.dumps({"2": "dwa\n  razy", "1": "raz", "4": "nadmiar"})]
+    ollama.answers = [json.dumps({"2": {"en": "TWICE", "pl": "dwa\n  razy"}, "1": {"en": "ONE", "pl": "raz"}, "4": {"en": "X", "pl": "nadmiar"}}), "{}", "{}"]
 
     assert Translator().translate(["ONE", "TWICE", "THREE"]) == ["raz", "dwa razy", ""]
     assert ollama.payloads[0]["format"]["required"] == ["1", "2", "3"]
+
+
+def test_numbers_keep_their_order_when_sorted_as_text(ollama: FakeOllama) -> None:
+    texts = [f"BUBBLE {letter * 5}" for letter in "ABCDEFGHIJKL"]
+    ollama.answers = [reply(*[(text, text.replace("BUBBLE", "dymek")) for text in texts])]
+
+    assert Translator().translate(texts) == [text.replace("BUBBLE", "dymek") for text in texts]
+    keys = ollama.payloads[0]["format"]["required"]  # Ollama sorts them, and the model answers in that order
+    assert keys == sorted(keys) and len(keys) == 12
+    assert ollama.payloads[0]["messages"][-1]["content"].startswith("01. BUBBLE AAAAA\n02. ")
+
+
+def test_translation_of_another_bubble_is_asked_again_alone(ollama: FakeOllama) -> None:
+    texts = ["GLARFF!", "WE'VE DISCUSSED THIS!", "SYMBIE LIVES IN THE N0W."]
+    ollama.answers = [
+        reply((texts[1], "Omawialiśmy to!"), (texts[1], "Omawialiśmy to!"), ("Symbie lives in the now.", "Symbie żyje chwilą.")),
+        reply((texts[0], "Glarf!")),
+    ]
+
+    assert Translator().translate(texts) == ["Glarf!", "Omawialiśmy to!", "Symbie żyje chwilą."]
+    assert ollama.payloads[1]["messages"][-1]["content"] == "1. GLARFF!"
+
+
+def test_bubble_that_stays_mixed_up_counts_as_untranslated(ollama: FakeOllama) -> None:
+    ollama.answers = [reply(("WHERE IS HE?", "Gdzie on jest?"))] * 3
+
+    assert Translator().translate(["PATCHES!"]) == [""]
+
+
+def test_long_page_is_asked_again_without_the_one_before(ollama: FakeOllama) -> None:
+    ollama.answers = [reply(("ONE", "raz")), '{"1": {"en": "TW', reply(("TWO", "dwa"))]
+    translator = Translator()
+    translator.translate(["ONE"])
+
+    assert translator.translate(["TWO"]) == ["dwa"]
+    assert [message["role"] for message in ollama.payloads[2]["messages"]] == ["system", "user"]
 
 
 def test_page_without_bubbles_sends_nothing(ollama: FakeOllama) -> None:
@@ -48,7 +90,7 @@ def test_page_without_bubbles_sends_nothing(ollama: FakeOllama) -> None:
 
 @pytest.mark.parametrize("answer", ['{"1": "uci', "[]", ""])
 def test_bad_answer_empties_only_its_page(ollama: FakeOllama, answer: str) -> None:
-    good = '{"1": "dobrze"}'
+    good = reply(("GOOD", "dobrze"))
     ollama.answers = [answer, good, good]
     translator = Translator()
 
@@ -58,16 +100,16 @@ def test_bad_answer_empties_only_its_page(ollama: FakeOllama, answer: str) -> No
 
 
 def test_bad_page_leaves_no_context(ollama: FakeOllama) -> None:
-    ollama.answers = ['{"1": "raz"}', "nie JSON", '{"1": "trzy"}']
+    ollama.answers = [reply(("ONE", "raz")), "nie JSON", "nie JSON", reply(("THREE", "trzy"))]
     translator = Translator()
     for text in ("ONE", "BAD", "THREE"):
         translator.translate([text])
 
-    assert [message["role"] for message in ollama.payloads[2]["messages"]] == ["system", "user"]
+    assert [message["role"] for message in ollama.payloads[3]["messages"]] == ["system", "user"]
 
 
 def test_failed_request_empties_only_its_page(ollama: FakeOllama) -> None:
-    ollama.answers = [TranslatorError("Ollama zgłosiła błąd 500"), '{"1": "dobrze"}']
+    ollama.answers = [TranslatorError("Ollama zgłosiła błąd 500"), reply(("GOOD", "dobrze"))]
     translator = Translator()
 
     assert translator.translate(["LOST", "PAGE"]) == ["", ""]
@@ -75,31 +117,43 @@ def test_failed_request_empties_only_its_page(ollama: FakeOllama) -> None:
 
 
 def test_only_previous_page_is_context(ollama: FakeOllama) -> None:
-    ollama.answers = ['{"1": "raz"}', '{"1": "dwa"}', '{"1": "trzy"}']
+    ollama.answers = [reply(("ONE", "raz")), reply(("TWO", "dwa")), reply(("THREE", "trzy"))]
     translator = Translator()
     for text in ("ONE", "TWO", "THREE"):
         translator.translate([text])
 
     assert [message["content"] for message in ollama.payloads[2]["messages"][1:]] == [
         "1. TWO",
-        '{"1": "dwa"}',
+        '{"1": {"en": "TWO", "pl": "dwa"}}',
         "1. THREE",
     ]
 
 
 def test_copied_english_is_asked_again_alone(ollama: FakeOllama) -> None:
-    ollama.answers = ['{"1": "Hej", "2": "Where is he?"}', '{"1": "WHERE IS HE"}', '{"1": "Gdzie on jest?"}', '{"1": "Tu"}']
+    where = "WHERE IS HE?"
+    ollama.answers = [
+        reply(("HEY", "Hej"), (where, "Where is he?")),
+        reply((where, "WHERE IS HE")),
+        reply((where, "Gdzie on jest?")),
+        reply(("HERE", "Tu")),
+    ]
     translator = Translator()
 
     assert translator.translate(["HEY", "WHERE IS HE?"]) == ["Hej", "Gdzie on jest?"]
     assert [message["content"] for message in ollama.payloads[1]["messages"][1:]] == ["1. WHERE IS HE?"]
 
     translator.translate(["HERE"])
-    assert ollama.payloads[3]["messages"][2]["content"] == '{"1": "Hej", "2": "Gdzie on jest?"}'
+    assert ollama.payloads[3]["messages"][2]["content"] == json.dumps(
+        {"1": {"en": "HEY", "pl": "Hej"}, "2": {"en": where, "pl": "Gdzie on jest?"}}
+    )
 
 
 def test_text_still_in_english_counts_as_untranslated(ollama: FakeOllama) -> None:
-    ollama.answers = ['{"1": "Peter!", "2": "#@%&!"}', '{"1": "Peter!"}', '{"1": "PETER"}']
+    ollama.answers = [
+        reply(("PETER!", "Peter!"), ("#@%&!", "#@%&!")),
+        reply(("PETER!", "Peter!")),
+        reply(("PETER!", "PETER")),
+    ]
 
     assert Translator().translate(["PETER!", "#@%&!"]) == ["", "#@%&!"]
     assert len(ollama.payloads) == 3
