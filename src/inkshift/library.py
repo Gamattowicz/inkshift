@@ -26,6 +26,7 @@ COVER_WIDTH = 320  # px; twice the width of a tile, for sharp covers on high-den
 POLISH_EDITION = re.compile(r"(?<![a-z])(?:polish|pl|911comics|mstranslations)(?![a-z])", re.IGNORECASE)  # a comic already in Polish: "TRANSL.POLiSH", "(PL)", a Polish group
 # What a file name says about the release, not about the comic; a year, "(2)" of a copy and "(02z06)" stay.
 RELEASE_TAIL = re.compile(r"[\s._-]*(?<![a-z])(?:transl\W+polish|polish\W+comic|pl\W+translacj|comic\W+ebook|mstranslations).*", re.IGNORECASE)
+VOLUME = re.compile(r"\bv(?:ol)? ?(?=\d)", re.IGNORECASE)  # "v5", "v 5" and "vol 5" are the same
 RELEASE_TAGS = re.compile(r"\[[^\]]*\]|\((?!(?:19|20)\d\d\)|\d\)|\d+ ?(?:z|of) ?\d+\))[^()]*\)", re.IGNORECASE)
 
 
@@ -114,7 +115,7 @@ class Progress:
         except (OSError, ValueError):
             saved = {}
         self._saved: dict[str, dict[str, Any]] = {
-            id: entry for id, entry in (saved.items() if isinstance(saved, dict) else []) if _valid(entry)
+            id: entry for id, entry in (saved.items() if isinstance(saved, dict) else []) if is_progress(entry)
         }
 
     def get(self, id: str) -> dict[str, Any] | None:
@@ -124,21 +125,21 @@ class Progress:
         with self._lock:
             return list(self._saved.items())
 
-    def save(self, id: str, page: int, pages: int, finished: bool, opened: float | None = None) -> None:
-        """Remember the page; a comic once read to the end stays read when the reader goes back.
-
-        `opened` is given only to put back an entry that was forgotten, so it does not become the comic read last.
-        """
+    def save(self, id: str, page: int, pages: int, finished: bool) -> None:
+        """Remember the page; a comic once read to the end stays read when the reader goes back."""
         with self._lock:
             finished = finished or bool(self._saved.get(id, {}).get("finished"))
-            self._saved[id] = {"page": page, "pages": pages, "finished": finished, "opened": time.time() if opened is None else opened}
+            self._saved[id] = {"page": page, "pages": pages, "finished": finished, "opened": time.time()}
             self._write()
 
-    def forget(self, id: str) -> None:
-        """Make the comic unread, as if it was never opened."""
+    def replace(self, entries: Mapping[str, dict[str, Any] | None]) -> None:
+        """Set the entries of many comics at once, as marking a series and taking it back do; None makes a comic unread."""
         with self._lock:
-            if self._saved.pop(id, None):
-                self._write()
+            for id, entry in entries.items():
+                self._saved.pop(id, None)
+                if entry is not None:
+                    self._saved[id] = {key: entry[key] for key in ("page", "pages", "finished", "opened")}
+            self._write()
 
     def _write(self) -> None:
         try:
@@ -190,11 +191,12 @@ def _named_language(path: Path) -> str:
     return "pl" if POLISH_EDITION.search(path.stem) else "en"
 
 
-def _valid(entry: object) -> bool:
+def is_progress(entry: object) -> bool:
     return (
         isinstance(entry, dict)
         and type(entry.get("page")) is int
         and type(entry.get("pages")) is int
+        and 1 <= entry["page"] <= entry["pages"]
         and type(entry.get("finished")) is bool
         and type(entry.get("opened")) in (int, float)
     )
@@ -253,8 +255,14 @@ def _join(folder: Path, files: Iterable[Path], languages: Mapping[str, str]) -> 
     found += [(path, key[1], {"pl": path}) for key, path in newest.items() if key not in known]
     found += [(path, path.stem, {"pl": path}) for path in editions]
 
-    # Without the extension, or "#03 (1).cbz" would come before "#03.cbz".
-    found.sort(key=lambda item: natural_key(item[0].relative_to(folder).with_suffix("").as_posix()))
+    def order(item: tuple[Path, str, dict[str, Path]]) -> tuple[list[list[str | int]], ...]:
+        # By the title, so that the way a name is written does not matter: "Punisher.v.7#11" comes before "Punisher.v7.13".
+        path = item[0].relative_to(folder)
+        title = VOLUME.sub("v", re.sub(r"[\W_]+", " ", display_title(item[1])))
+        # Without the extension, or "#03 (1).cbz" would come before "#03.cbz".
+        return natural_key(path.parent.as_posix()), natural_key(title), natural_key(path.with_suffix("").name)
+
+    found.sort(key=order)
     return [
         Comic(str(path), display_title(title), versions, folder, path.parent.relative_to(folder).as_posix().removeprefix("."))
         for path, title, versions in found
@@ -287,8 +295,21 @@ _covering = Semaphore(2)  # decoding a 4-6 MB page is heavy; the list asks for d
 
 
 def cover(comic: Comic) -> bytes | None:
-    """Return the first page of the original, or of the Polish version without one; see thumbnail."""
-    return thumbnail(comic, "en" if "en" in comic.versions else "pl", 1, keep=False)  # not kept: it would push out the comic being read
+    """Return the first page of the original, or of the Polish version without one; see thumbnail.
+
+    An almost square first page is a card of those who made the file, and the cover comes after it.
+    """
+    language = "en" if "en" in comic.versions else "pl"
+    first = thumbnail(comic, language, 1, keep=False)  # not kept: it would push out the comic being read
+    if first is None or not 0.8 < _ratio(first) < 1.2:
+        return first
+    second = thumbnail(comic, language, 2, keep=False)
+    return second if second is not None and _ratio(second) < 0.8 else first
+
+
+def _ratio(picture: bytes) -> float:
+    with Image.open(BytesIO(picture)) as image:
+        return image.width / image.height
 
 
 def thumbnail(comic: Comic, language: str, number: int, keep: bool = True) -> bytes | None:

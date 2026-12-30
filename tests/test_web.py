@@ -343,9 +343,15 @@ def test_a_comic_is_marked_unread_and_polish(server: ReaderServer, folder: Path)
     make_cbz(folder / "b-PL.cbz", {"1.png": png()})
     comic = {"path": str(folder / "a.cbz")}
     assert post(server, "/api/progress", comic | {"page": 2, "pages": 2, "finished": True}) == 200
-    assert post(server, "/api/unread", comic) == 200
     listed = lambda: get_json(server, "/api/comics")["folders"][0]["comics"][0]
+    before = listed()["progress"]
+    assert post(server, "/api/marks", {"marks": {comic["path"]: None}}) == 200
     assert listed()["progress"] is None
+    assert post(server, "/api/marks", {"marks": {comic["path"]: before, str(folder / "nie-ma.cbz"): None}}) == 404
+    assert listed()["progress"] is None  # all or nothing
+    assert post(server, "/api/marks", {"marks": {comic["path"]: before, str(folder / "b-PL.cbz"): before}}) == 200
+    assert listed()["progress"] == before
+    assert post(server, "/api/marks", {"marks": {comic["path"]: before | {"page": 3}}}) == 400
 
     assert post(server, "/api/language", comic | {"language": "pl"}) == 200
     assert listed()["versions"] == ["pl"] and listed()["changeable"]
@@ -392,7 +398,7 @@ def test_wrong_posts_start_nothing(server: ReaderServer, folder: Path) -> None:
     for wrong in (b"", b"{", b"\xff", b"[" * 60_000, [], {}, {"path": 1}):
         assert post(server, "/api/translate", wrong) == 400
         assert post(server, "/api/stop", wrong) == 400
-        assert post(server, "/api/unread", wrong) == 400
+        assert post(server, "/api/marks", wrong) == 400
         assert post(server, "/api/language", wrong) == 400
     assert post(server, "/api/translate", b" " * (MAX_BODY + 1)) == 413
     assert server.job is None

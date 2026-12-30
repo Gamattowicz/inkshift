@@ -110,7 +110,14 @@ def test_language_comes_from_the_name_or_is_set_by_hand(tmp_path: Path) -> None:
 def test_comics_lie_in_the_order_of_their_numbers(tmp_path: Path) -> None:
     for name in ("a #03 (1).cbz", "a #03.cbz", "a 679.1.cbz", "a 679.cbr", "a 680.cbz"):
         (tmp_path / name).touch()
-    assert [Path(comic.id).name for comic in list_comics([tmp_path])] == ["a 679.cbr", "a 679.1.cbz", "a 680.cbz", "a #03.cbz", "a #03 (1).cbz"]
+    assert [Path(comic.id).name for comic in list_comics([tmp_path])] == ["a #03.cbz", "a #03 (1).cbz", "a 679.cbr", "a 679.1.cbz", "a 680.cbz"]
+
+
+def test_the_order_does_not_depend_on_how_the_name_is_written(tmp_path: Path) -> None:
+    names = ["02-Hulk 106", "03-Hulk 11", "Punisher.v7.10.Transl.Polish.Comic.eBook-CFC", "Punisher.v.7#11.TRANSL.POLiSH.Comic.eBook", "Punisher vol 7 #12", "Punisher.v7.13", "Thor 1 pl", "Thor 2 pl", "Thor  3 pl"]
+    for name in reversed(names):
+        (tmp_path / f"{name}.cbr").touch()
+    assert [Path(comic.id).stem for comic in list_comics([tmp_path])] == names
 
 
 def test_same_file_name_in_two_folders_gives_two_comics(tmp_path: Path) -> None:
@@ -212,9 +219,8 @@ def test_progress_is_kept_and_a_read_comic_stays_read() -> None:
     assert (saved["page"], saved["pages"], saved["finished"]) == (1, 30, True)
     assert Progress().get("/b.cbz") is None
 
-    progress.forget("/a.cbz")
-    progress.forget("/b.cbz")
-    assert Progress().get("/a.cbz") is None
+    progress.replace({"/a.cbz": None, "/b.cbz": saved | {"other": 1}, "/c.cbz": None})
+    assert Progress().items() == [("/b.cbz", saved)]  # as it was, with its time
 
 
 @pytest.mark.parametrize("content", ["{", "[]", '{"/a.cbz": {"page": "1"}}'])
@@ -244,6 +250,21 @@ def test_cover_is_small_and_kept(tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     assert changed is not None
     with Image.open(BytesIO(changed)) as image:
         assert image.size == (200, 300)  # a small page is not enlarged
+
+
+def test_a_card_before_the_cover_is_skipped(tmp_path: Path) -> None:
+    for name, first, second, width, height in (
+        ("karta", (640, 590), (640, 960), 320, 480),
+        ("kwadratowy", (640, 640), (640, 640), 320, 320),
+        ("rozkladowka", (900, 640), (640, 960), 320, 228),
+        ("jedna strona", (640, 640), None, 320, 320),
+    ):
+        make_cbz(tmp_path / f"{name}.cbz", {"1.png": png(first)} | ({"2.png": png(second)} if second else {}))
+        [comic] = [comic for comic in list_comics([tmp_path]) if comic.title == name]
+        data = cover(comic)
+        assert data is not None
+        with Image.open(BytesIO(data)) as image:
+            assert image.size == (width, height), name
 
 
 def test_damaged_first_page_has_no_cover(tmp_path: Path) -> None:

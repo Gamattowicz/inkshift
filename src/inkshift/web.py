@@ -25,6 +25,7 @@ from inkshift.library import (
     can_pick,
     count_findings,
     cover,
+    is_progress,
     thumbnail,
     list_comics,
     list_directory,
@@ -34,7 +35,7 @@ from inkshift.library import (
 from inkshift.translate import TranslatorError
 
 PORT = 8765  # fixed: the browser remembers the last page per address, and the port is part of it
-MAX_BODY = 64 * 1024  # bytes; a request holds one path
+MAX_BODY = 1024 * 1024  # bytes; a request may hold the path of every comic in a series
 KEPT = "private, max-age=31536000, immutable"  # for an address with the version of the file in it
 FONTS = ("Jost.ttf", "Caveat.ttf", "CourierPrime-Bold.ttf")  # the fonts of the reader, in fonts/
 
@@ -405,17 +406,12 @@ class _Handler(BaseHTTPRequestHandler):
         elif self.path == "/api/dismiss":
             self.server.dismiss()
             self._send_json(200, {})
-        elif self.path == "/api/unread":
-            if not isinstance(content, dict) or not isinstance(content.get("path"), str):
-                raise ValueError("no path")
-            self.server.progress.forget(self._comic(content["path"]).id)
-            self._send_json(200, {})
-        elif self.path == "/api/read":
-            if not isinstance(content, dict) or not isinstance(content.get("path"), str):
-                raise ValueError("no path")
-            comic = self._comic(content["path"])
-            count = len(page_sizes(next(iter(comic.versions.values()))))
-            self.server.progress.save(comic.id, count, count, True)
+        elif self.path == "/api/marks":
+            # The progress of many comics at once, null for an unread one: a whole series is marked and put back in one step.
+            marks = content.get("marks") if isinstance(content, dict) else None
+            if not isinstance(marks, dict) or not all(entry is None or is_progress(entry) for entry in marks.values()):
+                raise ValueError("no marks")
+            self.server.progress.replace({self._comic(path).id: entry for path, entry in marks.items()})
             self._send_json(200, {})
         elif self.path == "/api/language" and isinstance(content, dict) and "folder" in content:
             # A whole directory at once, to Polish only: back to English goes one comic at a time.
@@ -442,10 +438,7 @@ class _Handler(BaseHTTPRequestHandler):
             page, pages, finished = content.get("page"), content.get("pages"), content.get("finished")
             if type(page) is not int or type(pages) is not int or type(finished) is not bool or not 1 <= page <= pages:
                 raise ValueError("wrong page")
-            opened = content.get("opened")  # only when an entry is put back
-            if opened is not None and type(opened) not in (int, float):
-                raise ValueError("wrong time")
-            self.server.progress.save(comic.id, page, pages, finished, opened)
+            self.server.progress.save(comic.id, page, pages, finished)
             self._send_json(200, {})
         elif self.path == "/api/folders":
             if not isinstance(content, dict):
