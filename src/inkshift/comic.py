@@ -125,9 +125,9 @@ def translate_comic(
             elif bubble.uncertain:
                 findings.append(Finding("uncertain", page.number, number, bubble.box, f"{bubble.text} -> {polish}"))
             if bubble in too_small:
-                findings.append(Finding("small", page.number, number, bubble.box))
+                findings.append(Finding("small", page.number, number, bubble.box, polish))
             if bubble in too_close:
-                findings.append(Finding("touching", page.number, number, bubble.box))
+                findings.append(Finding("touching", page.number, number, bubble.box, polish))
 
     # Pages sharing one name in the archive cannot be told apart when saving, so they are copied as they were.
     for name, numbers in numbers_by_name.items():

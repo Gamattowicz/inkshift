@@ -90,7 +90,7 @@ def test_every_problem_is_reported(
         ("Bardzo mały tekst", "strona 1, dymek 4"),
         ("Tekst dotyka konturu", "strona 1, dymek 4"),
     ):
-        assert out.split(title)[1].splitlines()[:2][-1] == f"  - {place}"
+        assert out.split(title)[1].splitlines()[:2][-1].startswith(f"  - {place}")
         assert out.split(title)[1].splitlines()[0].endswith(": 1")
 
 

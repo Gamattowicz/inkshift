@@ -124,11 +124,14 @@ class Progress:
         with self._lock:
             return list(self._saved.items())
 
-    def save(self, id: str, page: int, pages: int, finished: bool) -> None:
-        """Remember the page; a comic once read to the end stays read when the reader goes back."""
+    def save(self, id: str, page: int, pages: int, finished: bool, opened: float | None = None) -> None:
+        """Remember the page; a comic once read to the end stays read when the reader goes back.
+
+        `opened` is given only to put back an entry that was forgotten, so it does not become the comic read last.
+        """
         with self._lock:
             finished = finished or bool(self._saved.get(id, {}).get("finished"))
-            self._saved[id] = {"page": page, "pages": pages, "finished": finished, "opened": time.time()}
+            self._saved[id] = {"page": page, "pages": pages, "finished": finished, "opened": time.time() if opened is None else opened}
             self._write()
 
     def forget(self, id: str) -> None:

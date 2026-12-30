@@ -63,9 +63,10 @@ Cały interfejs to jeden plik, `src/inkshift/reader.html`, z tymi kolorami jako 
 ## Colors
 
 - **navy** tło, **deep** pasek czytnika, **raised** miejsce na obraz i panele na granacie: raport, foldery, stan tłumaczenia, wyłączony przycisk na okładce.
-- **cream** tekst na granacie oraz małe kartki: ściąga, pytania, menu, podpowiedzi, komunikaty. Nigdy panel na całą wysokość: przy czytaniu w ciemności razi.
-- **red** wypełnienia (przycisk główny, wybrana wersja, suwak do zapisanego miejsca). Jako tekst albo linia na granacie tylko **red-text**, bo `red` ma za mały kontrast.
+- **cream** tekst na granacie oraz małe kartki: pomoc, pytania, menu, podpowiedzi, komunikaty. Nigdy panel na całą wysokość: przy czytaniu w ciemności razi.
+- **red** wypełnienia (przycisk główny, wybrana wersja w czytniku, suwak do zapisanego miejsca). Jako tekst albo linia na granacie tylko **red-text**, bo `red` ma za mały kontrast.
 - **blue** tusz na kremie. **muted** tekst drugorzędny. **amber** uwagi, ostrzeżenia i błędy; poza nimi tylko w przelewających się kolorach fal, razem z jasnym niebieskim `#7d97ff`, którego nie ma nigdzie indziej.
+- Cienka linia między częściami to `--line`; obrys przycisku i pusty tor to `--edge`, co najmniej 3:1 na granacie.
 - Pasek pod okładką ma dominujący kolor tej okładki, rozjaśniony do kontrastu 3:1 na granacie; szara okładka daje krem.
 
 ## Typography
@@ -77,10 +78,11 @@ Cały interfejs to jeden plik, `src/inkshift/reader.html`, z tymi kolorami jako 
 
 ## Layout
 
-- Na górze listy okładka czytanego komiksu obok jego tytułu, a z prawej trwające tłumaczenie. Fale są nie wyższe od okładki, więc start tłumaczenia nie przesuwa listy.
-- Szukanie, filtry i skok do folderu przyklejają się do góry okna. Filtry mają obrys, a to, co coś otwiera, stoi po prawej bez obrysu.
+- Na górze listy w jednym rzędzie: okładka czytanego komiksu z tytułem, mała półka pozostałych czytanych, a z prawej trwające tłumaczenie. Wszystko mieści się w wysokości dużej okładki, więc start tłumaczenia nie przesuwa listy, a pierwszy folder widać bez przewijania. Poniżej 60rem tłumaczenie ma własny rząd z niższymi falami.
+- Szukanie, filtry i skok do folderu przyklejają się do góry okna (nie w oknie niższym niż 30rem). Filtry mają obrys, a to, co coś otwiera, stoi po prawej bez obrysu. Zamknięte pole skoku pokazuje folder, który jest na ekranie.
+- Wyniki szukania leżą w jednej siatce, bez nagłówków; nazwa folderu stoi pod tytułem.
 - Lista zajmuje szerokość ekranu (do 160rem). Okładki w siatce `minmax(12rem, 1fr)`, tytuły do trzech linii; poniżej 30rem dwie kolumny.
-- Czytnik to strony na cały ekran; pasek leży na ich dole i chowa się bez ruchu myszy. Wraca przy dolnej krawędzi (120 px) albo po wyraźnym ruchu, nie po drgnięciu. Raport otwiera się z boku; w oknie do 1000 px zostaje wtedy jedna strona.
+- Czytnik to strony na cały ekran; pasek leży na ich dole i chowa się bez ruchu myszy. Wraca przy dolnej krawędzi (120 px) albo po wyraźnym ruchu, nie po drgnięciu. Do 1000 px napisy na pasku skracają się (PL, EN, strzałka zamiast „Biblioteka”), żeby został jeden rząd. Raport otwiera się z boku; w oknie do 1000 px zostaje wtedy jedna strona.
 - Komunikaty układają się jeden nad drugim na dole okna, nad paskiem, więc widać je przy każdym przewinięciu.
 
 ## Elevation & Depth
@@ -89,17 +91,21 @@ Płasko. Cień mają tylko okładki i znaczki leżące na nich; reszta oddziela 
 
 ## Shapes
 
-Proste rogi. Okrągłe tylko kropki uwag na suwaku i ✓ przeczytanego komiksu, a zaokrąglone rogi ma tylko ramka wokół dymku z raportu.
+Proste rogi. Okrągłe tylko kropki uwag na suwaku i w siatce stron oraz ✓ przeczytanego komiksu, a zaokrąglone rogi ma tylko ramka wokół dymku z raportu.
 
 ## Components
 
+- **Napis PL/EN na okładce:** cichy, granatowy, gdy jest polska wersja; kremowy tylko na zeszycie wyłącznie po angielsku, bo to on czeka na tłumaczenie.
+- **Menu ⋯** na każdej okładce i przy folderze: widoczne pod myszą i przy fokusie. To, co zmienia oznaczenie, da się cofnąć w komunikacie („Cofnij”); cały folder najpierw pyta.
 - **Przełącznik wersji:** dwa przyciski obok siebie; ten na ekranie czerwony, drugi tylko obrysowany.
 - **Widok:** trzy przyciski z rysunkiem układu stron; wybrany podkreślony.
 - **Ikony** są rysowane (SVG, linia 2 px), nie są znakami z fontu. Ikona karty to `src/inkshift/icon.svg`.
-- **Suwak:** segment na stronę. Czerwone do zapisanego miejsca w komiksie (podgląd uwagi z raportu go nie przesuwa), widoczne na ekranie kremowe i wysokie, uwagi jako żółte kropki w osobnym rzędzie, żeby nie zasłaniały położenia.
+- **Suwak:** segment na stronę. Czerwone do zapisanego miejsca w komiksie (podgląd uwagi z raportu go nie przesuwa), widoczne na ekranie kremowe i wysokie, uwagi jako żółte kropki w osobnym rzędzie, żeby nie zasłaniały położenia. Nieprzeczytane to cienka linia, przeczytane jest grubsze, więc różnią się nie tylko kolorem.
+- **Powrót po skoku:** „Wróć na stronę N” nad paskiem, dopóki czytanie nie ruszy z nowego miejsca.
+- **Uwaga na stronie:** bursztynowa ramka wokół dymku; przy zamkniętym raporcie ma obok kartkę z opisem.
 - **Fale tłumaczenia:** linia na stronę; przetłumaczone płyną w kolorach, bieżąca czerwona, reszta lekko drga. Tylko gdy tłumaczenie trwa.
-- **Pasek postępu pod okładką:** komiks nietknięty ma pusty tor.
-- **Kartki** (ściąga, pytania, menu, komunikaty): kremowe z czerwonym pasem u góry; błąd jest bursztynowy i czeka na zamknięcie.
+- **Pasek postępu pod okładką:** komiks nietknięty ma tylko cienką linię; licznik stron stoi obok w tym samym rzędzie.
+- **Kartki** (pomoc, pytania, menu, komunikaty): kremowe z czerwonym pasem u góry; błąd jest bursztynowy i czeka na zamknięcie.
 - **Raport:** granatowy panel z czerwonym pasem u góry i przyklejonym nagłówkiem; wybrana uwaga bursztynowa.
 
 ### Ruch
@@ -111,6 +117,8 @@ Proste rogi. Okrągłe tylko kropki uwag na suwaku i ✓ przeczytanego komiksu, 
 
 ## Do's and Don'ts
 
+- Do: Tab zatrzymuje się raz na półce, a po okładkach i siatce stron chodzą strzałki. To, co ukryte do najechania, jest przezroczyste, nie `hidden`, żeby fokus mógł na nie wrócić.
+- Do: stan pokazany tylko wypełnieniem ma też regułę w `forced-colors`.
 - Do: kontrast tekstu co najmniej 4,5:1; widoczny fokus klawiatury, a na okładce obrys wewnątrz elementu, bo okładka bywa jasna.
 - Do: cele kliknięcia co najmniej 24 px; pytania i komunikaty w wyglądzie strony, nie w oknach przeglądarki.
 - Don't: nadtytuł nad nagłówkiem; pismo odręczne w drobnym tekście; animacja, która każe czekać.

@@ -80,7 +80,10 @@ def describe(comic: Comic) -> dict[str, Any]:
     if not sizes:
         raise CbzError(problem)
     if len({len(pages) for pages in sizes.values()}) > 1:
-        problem = f"Wersje mają różną liczbę stron: polska {len(sizes['pl'])}, angielska {len(sizes['en'])}."
+        problem = (
+            "Oryginału nie da się tu pokazać, bo wersje mają różną liczbę stron: "
+            f"polska {len(sizes['pl'])}, angielska {len(sizes['en'])}. Pomoże ponowne przetłumaczenie komiksu z biblioteki."
+        )
         del sizes["en"]
     shown = next(iter(sizes.values()))
     return {
@@ -398,6 +401,22 @@ class _Handler(BaseHTTPRequestHandler):
                 raise ValueError("no path")
             self.server.progress.forget(self._comic(content["path"]).id)
             self._send_json(200, {})
+        elif self.path == "/api/read":
+            if not isinstance(content, dict) or not isinstance(content.get("path"), str):
+                raise ValueError("no path")
+            comic = self._comic(content["path"])
+            count = len(page_sizes(next(iter(comic.versions.values()))))
+            self.server.progress.save(comic.id, count, count, True)
+            self._send_json(200, {})
+        elif self.path == "/api/language" and isinstance(content, dict) and "folder" in content:
+            # A whole directory at once, to Polish only: back to English goes one comic at a time.
+            folder, subfolder = content["folder"], content.get("subfolder")
+            if not isinstance(folder, str) or not isinstance(subfolder, str) or content.get("language") != "pl":
+                raise ValueError("no folder or language")
+            for comic in list(self.server.comics.values()):
+                if (str(comic.folder), comic.subfolder) == (folder, subfolder) and list(comic.versions) == ["en"]:
+                    self.server.languages.set(comic.id, "pl")
+            self._send_json(200, {})
         elif self.path == "/api/language":
             if not isinstance(content, dict) or not isinstance(content.get("path"), str) or content.get("language") not in ("pl", "en"):
                 raise ValueError("no path or language")
@@ -414,7 +433,10 @@ class _Handler(BaseHTTPRequestHandler):
             page, pages, finished = content.get("page"), content.get("pages"), content.get("finished")
             if type(page) is not int or type(pages) is not int or type(finished) is not bool or not 1 <= page <= pages:
                 raise ValueError("wrong page")
-            self.server.progress.save(comic.id, page, pages, finished)
+            opened = content.get("opened")  # only when an entry is put back
+            if opened is not None and type(opened) not in (int, float):
+                raise ValueError("wrong time")
+            self.server.progress.save(comic.id, page, pages, finished, opened)
             self._send_json(200, {})
         elif self.path == "/api/folders":
             if not isinstance(content, dict):

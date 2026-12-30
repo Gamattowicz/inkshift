@@ -519,8 +519,12 @@ def test_the_translation_is_seen_while_reading(page: Page, folder: Path) -> None
     state: dict[str, object] = {"state": "running", "path": "x", "title": "a", "page": 2, "pages": 4}
     job_stub(page, state)
     open_comic(page, folder / "b.cbz")
-    expect(page.locator("#job-status")).to_have_text("Tłumaczę 2/4: a")
-    expect(page.locator("#job-status")).to_have_attribute("title", "Tłumaczę 2/4: a")  # the whole of a long title
+    expect(page.locator("#job-status")).to_have_text("Tłumaczę 2/4")  # never cut short: "2/4…" would look like the end
+    expect(page.locator("#job-status")).to_have_attribute("title", "a")
+    expect(page.locator("#translate")).to_be_hidden()  # one at a time
+    page.locator("#job-stop").click()
+    with page.expect_request("**/api/stop"):
+        page.locator("#ask").get_by_role("button", name="Przerwij").click()
 
     state.update(state="done", findings=2)
     toast = page.locator("#toast")
@@ -568,7 +572,7 @@ def test_the_list_shows_the_polish_version_and_the_progress(page: Page, folder: 
     server.scan()
     server.progress.save(str(folder / "b.cbz"), 6, 12, False)
     page.goto("/")
-    tile = lambda title: page.locator(f'#comics .part:not(:first-child) .tile[data-search^="{title} "]')
+    tile = lambda title: page.locator(f'#comics .tile[data-search^="{title} "]')
     expect(tile("a").locator(".lang")).to_have_text(["PL", "EN"])
     expect(tile("c").locator(".lang")).to_have_text(["PL"])
     expect(tile("b").locator(".lang")).to_have_text(["EN"])
@@ -577,12 +581,13 @@ def test_the_list_shows_the_polish_version_and_the_progress(page: Page, folder: 
 
     expect(tile("b").get_by_role("button", name="Przetłumacz: b")).to_be_visible()  # the one thing to do with it
     button = tile("a").get_by_role("button", name="Przetłumacz ponownie: a")
-    expect(button).to_be_hidden()
+    expect(button).to_have_css("opacity", "0")
     tile("a").hover()
     expect(button).to_be_visible()
     page.mouse.move(0, 0)
-    expect(button).to_be_hidden()
+    expect(button).to_have_css("opacity", "0")
     tile("a").get_by_role("link").focus()
+    page.keyboard.press("Tab")  # "Więcej"
     page.keyboard.press("Tab")
     expect(button).to_be_focused()
     expect(button).to_have_css("outline-color", "rgb(244, 241, 232)")  # the button itself is navy
@@ -599,6 +604,7 @@ def test_the_findings_on_a_cover_can_be_read(page: Page, folder: Path) -> None:
     badge.hover()
     expect(badge).to_have_css("color", navy)
     page.locator(".tile > a").first.focus()
+    page.keyboard.press("Tab")  # "Więcej"
     page.keyboard.press("Tab")
     expect(badge).to_be_focused()
     expect(badge).to_have_css("outline-color", navy)  # cream would be lost on a light cover
@@ -618,15 +624,15 @@ def test_the_comic_read_last_is_large_at_the_top(page: Page, folder: Path, serve
     expect(page.locator("#totals")).to_have_text("3 zeszyty · 0 po polsku")
     expect(now.locator("h2")).to_have_text("c")
     expect(now).to_contain_text("czytasz teraz · strona 6 z 12")
-    shelf = page.locator("#comics .reading .tile:visible .name")
+    shelf = page.locator("#reading .tile .name")
     expect(shelf).to_have_text(["b"])  # the one at the top is not shown twice
 
     page.locator("#search").fill("c")
-    expect(now).to_be_hidden()
-    expect(shelf).to_have_count(0)  # found once, in its folder
+    expect(now).to_be_visible()  # the search field stays where it is being typed in
     expect(page.locator("#comics .tile:visible .name")).to_have_text(["c"])
     expect(page.locator("#totals")).to_have_text("1 z 3 zeszyty")
-    expect(page.locator("#comics h2:visible")).to_have_attribute("data-count", "1 z 3")
+    expect(page.locator("#comics h2")).to_be_hidden()  # matches lie together, each with the name of its folder
+    expect(page.locator("#comics .where:visible")).to_have_text(["komiksy"])
     page.locator("#search").fill("")
 
     now.get_by_role("link", name="Czytaj dalej").click()
@@ -805,17 +811,21 @@ def test_a_comic_is_marked_by_hand_from_its_cover(page: Page, folder: Path, serv
     page.keyboard.press("Tab")
     expect(more).to_be_focused()
     page.keyboard.press("Enter")
-    page.get_by_role("button", name="Oznacz jako nieprzeczytany").click()
+    before = server.progress.get(str(comic))
+    page.get_by_role("menuitem", name="Oznacz jako nieprzeczytany").click()
     expect(page.locator(".tick")).to_have_count(0)
     assert server.progress.get(str(comic)) is None
+    page.locator("#toast").get_by_role("button", name="Cofnij").click()
+    expect(page.locator(".tick")).to_have_count(1)
+    assert server.progress.get(str(comic)) == before  # with its time, so it does not become the comic read last
     page.locator(".tile").hover()
     more.click()
-    page.get_by_role("button", name="To jest po polsku").click()
+    page.get_by_role("menuitem", name="Oznacz jako polski").click()
     expect(page.locator(".lang")).to_have_text(["PL"])
     expect(page.locator(".tile .action")).to_have_count(0)
     page.locator(".tile").hover()
     more.click()
-    page.get_by_role("button", name="To jest po angielsku").click()
+    page.get_by_role("menuitem", name="Oznacz jako angielski").click()
     expect(page.locator(".lang")).to_have_text(["EN"])
 
     open_comic(page, comic)
@@ -824,8 +834,10 @@ def test_a_comic_is_marked_by_hand_from_its_cover(page: Page, folder: Path, serv
         page.locator("#bar").get_by_role("button", name="Przetłumacz").click()
     assert request.value.post_data_json == {"path": str(comic)}
     expect(page.locator("#toast")).to_contain_text("Trwa już inne tłumaczenie.")
-    page.get_by_role("button", name="To jest po polsku").click()
+    page.get_by_role("button", name="Oznacz jako polski").click()
     expect(page.locator("#only")).to_have_text("Tylko po polsku")
+    page.locator("#toast").get_by_role("button", name="Cofnij").click()
+    expect(page.locator("#only")).to_have_text("Tylko po angielsku")
 
 
 def test_an_error_is_said_where_the_reader_looks(page: Page, folder: Path) -> None:
@@ -922,3 +934,208 @@ def test_beside_the_report_a_narrow_window_shows_one_page(page: Page, folder: Pa
     expect(position).to_have_text("2 / 5")
     page.keyboard.press("Escape")
     expect(position).to_have_text("2–3 / 5")
+
+
+def test_a_finished_translation_of_the_open_comic_is_shown_at_once(page: Page, folder: Path) -> None:
+    pages = {f"{number}.png": png((200, 300)) for number in range(1, 8)}
+    comic = make_cbz(folder / "a.cbz", pages)
+    state: dict[str, object] = {"state": "running", "path": str(comic), "title": "a", "page": 2, "pages": 7}
+    job_stub(page, state)
+    open_comic(page, comic)
+    page.keyboard.press("ArrowRight")
+    expect(page.locator("#only")).to_have_text("Tylko po angielsku")
+
+    make_cbz(folder / "a-PL.cbz", {**pages, REPORT_NAME: report_of(3)})
+    state.update(state="done", findings=1)
+    expect(page.locator("#switch")).to_be_visible(timeout=5000)
+    expect(page.locator("#translate")).to_be_hidden()  # a click would start it all over again
+    expect(page.locator("#report-switch")).to_be_visible()
+    expect(page.locator("#stage")).to_have_attribute("data-lang", "en")  # the page being read does not change by itself
+    expect(page.locator("#position")).to_have_text("2–3 / 7")
+    page.locator("#toast").get_by_role("button", name="Czytaj po polsku").click()
+    expect(page.locator("#stage")).to_have_attribute("data-lang", "pl")
+
+
+def test_a_search_deep_in_the_list_shows_the_first_match(page: Page, folder: Path) -> None:
+    for number in range(80):
+        make_cbz(folder / f"Spider-Man {number:02}.cbz", {"1.png": png()})
+    page.goto("/")
+    page.locator('.tile[data-search^="spider man 60 "] > a').scroll_into_view_if_needed()
+    place = page.evaluate("scrollY")
+    assert place > 500
+    page.keyboard.press("/")
+    page.keyboard.type("spiderman")  # written together
+    expect(page.locator(".tile:visible")).to_have_count(80)
+    expect(page.locator('.tile[data-search^="spider man 00 "]')).to_be_in_viewport()
+    page.keyboard.press("Escape")
+    wait_until(page, lambda: page.evaluate("scrollY") == place)
+    page.reload()
+    expect(page.locator(".tile").first).to_be_attached()
+    wait_until(page, lambda: page.evaluate("scrollY") == place)
+
+
+def test_after_a_jump_there_is_a_way_back(page: Page, folder: Path, server: ReaderServer) -> None:
+    pages = {f"{number:02}.png": png((200, 300)) for number in range(1, 16)}
+    comic = make_cbz(folder / "a.cbz", pages)
+    make_cbz(folder / "a-PL.cbz", {**pages, REPORT_NAME: report_of(8)})
+    saved = lambda: (server.progress.get(str(comic)) or {}).get("page")
+    open_comic(page, comic)
+    page.keyboard.press("ArrowRight")
+    wait_until(page, lambda: saved() == 2)
+    back, position = page.locator("#return"), page.locator("#position")
+
+    page.keyboard.press("n")
+    expect(position).to_have_text("8–9 / 15")
+    expect(page.locator(".frame p")).to_have_text("Bardzo mały tekst")  # said on the page, as the report is closed
+    page.keyboard.press("ArrowRight")
+    page.wait_for_timeout(200)
+    assert saved() == 2  # one page further is still looking around
+    expect(back).to_have_text("Wróć na stronę 2")
+    page.keyboard.press("Backspace")
+    expect(position).to_have_text("2–3 / 15")
+    expect(back).to_be_hidden()
+
+    page.keyboard.press("n")
+    for _ in range(3):
+        page.keyboard.press("ArrowRight")
+    wait_until(page, lambda: saved() == 14)  # reading goes on there
+    expect(back).to_be_hidden()
+
+    page.keyboard.press("+")
+    page.keyboard.press("Escape")
+    expect(page.locator("#reader")).to_be_visible()  # it only sets the size back
+    expect(page.locator("#zoom-level")).to_be_hidden()
+
+
+def test_leaving_a_comic_is_a_step_back(page: Page, folder: Path) -> None:
+    for name in ("a.cbz", "b.cbz"):
+        make_cbz(folder / name, {"1.png": png()})
+    page.goto("/")
+    entries = page.evaluate("history.length")
+    page.locator(".tile > a").first.click()
+    expect(page.locator("#title")).to_have_text("a")
+    page.keyboard.press("ArrowRight")
+    page.keyboard.press("Enter")
+    expect(page.locator("#title")).to_have_text("b")  # it takes the place of the one before
+    page.keyboard.press("Escape")
+    expect(page.locator("#list")).to_be_visible()
+    assert page.evaluate("history.length") == entries + 1
+    assert page.evaluate("history.state") is None
+
+
+def test_pages_turned_quickly_stop_at_the_end_card(page: Page, folder: Path) -> None:
+    for name in ("a.cbz", "b.cbz"):
+        make_cbz(folder / name, {"1.png": png(), "2.png": png()})
+    open_comic(page, folder / "a.cbz")
+    for _ in range(5):
+        page.keyboard.press("ArrowRight")
+    expect(page.locator("#end")).to_be_visible()
+    page.wait_for_timeout(600)
+    page.keyboard.press("ArrowRight")
+    expect(page.locator("#title")).to_have_text("b")
+
+
+def test_comics_to_translate_are_filtered_and_a_folder_is_marked_polish(page: Page, folder: Path, server: ReaderServer) -> None:
+    (folder / "seria").mkdir()
+    for name in ("a.cbz", "a-PL.cbz", "seria/b.cbz", "seria/c.cbz"):
+        make_cbz(folder / name, {"1.png": png(), "2.png": png()})
+    page.goto("/")
+    names = page.locator(".tile:visible .name")
+    page.get_by_role("button", name="Po polsku").click()
+    page.get_by_role("button", name="Do przetłumaczenia").click()  # in place of the other
+    expect(names).to_have_text(["b", "c"])
+
+    page.get_by_role("button", name="Więcej: seria").click()
+    page.get_by_role("menuitem", name="Oznacz cały folder jako polski").click()
+    expect(page.locator("#ask")).to_contain_text("Oznaczyć folder „seria” jako polski? Zeszyty bez polskiej wersji: 2.")
+    page.locator("#ask").get_by_role("button", name="Oznacz").click()
+    expect(names).to_have_count(0)
+    page.get_by_role("button", name="Wyczyść").click()
+    expect(page.locator(".lang")).to_have_text(["PL", "EN", "PL", "PL"])
+
+    page.locator(".tile").first.hover()
+    page.get_by_role("button", name="Więcej: a").click()
+    page.get_by_role("menuitem", name="Oznacz jako przeczytany").click()
+    expect(page.locator(".tick")).to_have_count(1)
+    page.locator("#toast").get_by_role("button", name="Cofnij").click()
+    expect(page.locator(".tick")).to_have_count(0)
+    assert server.progress.get(str(folder / "a.cbz")) is None
+
+
+def test_the_shelves_and_the_grid_are_walked_with_the_arrows(page: Page, folder: Path) -> None:
+    (folder / "seria").mkdir()
+    pages = {f"{number}.png": png((200, 300)) for number in range(1, 13)}
+    for name in ("a", "b", "c", "seria/d", "seria/e"):
+        make_cbz(folder / f"{name}.cbz", pages)
+    make_cbz(folder / "a-PL.cbz", {**pages, REPORT_NAME: report_of(3)})
+    page.goto("/")
+    link = lambda title: page.locator(f'.tile[data-search^="{title} "] > a').first
+    link("a").focus()
+    page.keyboard.press("ArrowRight")
+    expect(link("b")).to_be_focused()
+    page.keyboard.press("ArrowDown")
+    expect(link("e")).to_be_focused()  # the shelf below, in the same column
+    page.keyboard.press("ArrowUp")
+    expect(link("b")).to_be_focused()
+    for _ in range(3):
+        page.keyboard.press("Tab")  # "Więcej", "Przetłumacz" and out of the shelf
+    expect(page.get_by_role("button", name="seria", exact=True)).to_be_focused()
+
+    more = page.get_by_role("button", name="Więcej: a")
+    more.focus()
+    page.keyboard.press("Enter")
+    items = page.locator("#menu button")
+    expect(items.first).to_be_focused()
+    page.keyboard.press("ArrowUp")
+    expect(items.last).to_be_focused()
+    page.keyboard.press("Escape")
+    expect(more).to_be_focused()
+    page.keyboard.press("Enter")
+    page.keyboard.press("Tab")
+    expect(page.locator("#menu")).to_be_hidden()
+    expect(page.locator(".badge").first).to_be_focused()
+
+    again = page.get_by_role("button", name="Przetłumacz ponownie: a")
+    again.focus()
+    page.keyboard.press("Enter")
+    page.keyboard.press("Escape")
+    expect(again).to_be_focused()
+
+    open_comic(page, folder / "a.cbz")
+    expect(page.get_by_role("heading", level=1, name="a", exact=True)).to_be_visible()
+    page.keyboard.press("g")
+    expect(page.get_by_role("button", name="Strona 1", exact=True)).to_be_focused()
+    page.keyboard.press("ArrowRight")
+    page.keyboard.press("ArrowRight")
+    expect(page.get_by_role("button", name="Strona 3, 1 uwaga")).to_be_focused()
+    page.keyboard.press("Enter")
+    expect(page.locator("#position")).to_have_text("2–3 / 12")
+
+
+def test_a_click_at_the_edge_of_a_page_turns_it(page: Page, folder: Path) -> None:
+    open_comic(page, make_cbz(folder / "a.cbz", {f"{number}.png": png((200, 300)) for number in range(1, 8)}))
+    page.keyboard.press("ArrowRight")
+    position, spread = page.locator("#position"), page.locator(".view.current .page")
+    expect(position).to_have_text("2–3 / 7")
+    first, last = spread.first.bounding_box(), spread.last.bounding_box()
+    assert first and last
+    page.mouse.click(last["x"] + last["width"] - 20, 300)
+    expect(position).to_have_text("4–5 / 7")
+    page.mouse.click(first["x"] + 20, 300)
+    expect(position).to_have_text("2–3 / 7")
+    page.mouse.click(last["x"] + 20, 300)  # the middle only zooms, with a double click
+    expect(position).to_have_text("2–3 / 7")
+    page.mouse.dblclick(last["x"] + 20, 300)
+    expect(page.locator("#zoom-level")).to_be_visible()
+
+
+def test_the_menu_stays_open_after_the_scroll_that_led_to_it(page: Page, folder: Path) -> None:
+    for number in range(40):
+        make_cbz(folder / f"{number:02}.cbz", {"1.png": png()})
+    page.goto("/")
+    expect(page.locator(".tile")).to_have_count(40)
+    page.evaluate("() => { scrollTo(0, 400); document.querySelectorAll('.tile .more')[8].click(); }")
+    page.wait_for_timeout(200)
+    expect(page.locator("#menu")).to_be_visible()
+    page.evaluate("scrollBy(0, 100)")
+    expect(page.locator("#menu")).to_be_hidden()

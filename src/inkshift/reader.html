@@ -21,7 +21,8 @@
     --blue: #1d3fa8; /* ink on cream */
     --muted: #9aa0b8;
     --amber: #e9b44c; /* findings and warnings */
-    --line: rgb(244 241 232 / .22);
+    --line: rgb(244 241 232 / .22); /* a rule between parts */
+    --edge: rgb(244 241 232 / .45); /* the outline of a control and an empty track, at least 3:1 on navy */
     --label: 700 .8125rem/1.3 "Courier Prime", monospace; /* short typed captions, set in capitals */
     --small: .875rem; /* the detail under a line of text */
     --title: 700 clamp(2.25rem, 3vw, 3.25rem)/1.15 "Caveat", cursive;
@@ -41,17 +42,25 @@
   .icon { display: block; width: 1.25rem; height: 1.25rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: square; }
   #loading { position: fixed; inset: 0; display: grid; place-content: center; margin: 0; background: var(--navy); color: var(--muted); animation: arrive .2s .3s ease-out both; }
 
-  #list { max-width: 160rem; margin: 0 auto; padding: 2.5rem clamp(1rem, 3vw, 3.5rem); }
+  #list { max-width: 160rem; margin: 0 auto; padding: 1.25rem clamp(1rem, 3vw, 3.5rem) 2.5rem; }
   #head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: .5rem 1rem; }
   h1 { font: 700 2.9rem/1 var(--hand); margin: 0; }
   #totals { margin: 0; color: var(--muted); font: var(--label); letter-spacing: .14em; text-transform: uppercase; }
-  /* The cover of the comic read last is as tall as the waves, so a translation beside it does not push the list down. */
-  #top { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; gap: 1.5rem 3.5rem; }
-  #top:has(#now:not([hidden])):has(#job) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-  @media (max-width: 60rem) { #top:has(#now:not([hidden])):has(#job) { grid-template-columns: minmax(0, 1fr); } }
-  #now, #job { margin-top: 1.5rem; min-width: 0; }
-  #now { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 0 1.75rem; }
-  #now img { display: block; width: 11rem; aspect-ratio: 2 / 3; object-fit: cover; object-position: right top; background: var(--raised); box-shadow: 0 .4rem 1rem rgb(0 0 0 / .35); }
+  /* The comic read last, the others being read and the translation, all as tall as the big cover: starting a translation
+     does not push the list down, and the first folder is on the first screen. */
+  #top { display: flex; align-items: flex-start; gap: 1.25rem 2.5rem; margin-top: 1rem; }
+  #now, #job, #reading { min-width: 0; }
+  #now { flex: 0 1 auto; max-width: 34rem; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 0 1.75rem; }
+  #now img { display: block; width: 9.25rem; aspect-ratio: 2 / 3; object-fit: cover; object-position: right top; background: var(--raised); box-shadow: 0 .4rem 1rem rgb(0 0 0 / .35); }
+  #reading { flex: 1 1 0; }
+  #reading .shelf { display: flex; gap: 1.25rem; margin: -.4rem; padding: .4rem; overflow-x: auto; scrollbar-width: thin; }
+  #reading .tile { flex: none; width: 7rem; }
+  #reading .name { display: block; font-size: var(--small); white-space: nowrap; text-overflow: ellipsis; }
+  #reading .badge { top: .25rem; right: .25rem; padding: .1rem .3rem; letter-spacing: 0; }
+  #reading .more { top: .25rem; left: .25rem; }
+  #reading .langs { bottom: .25rem; left: .25rem; }
+  #top #job { flex: 1 1 24rem; }
+  @media (max-width: 60rem) { #top { flex-wrap: wrap; } #now { flex: 1 1 20rem; } #reading { flex: 1 1 16rem; } #top #job { flex-basis: 100%; } }
   @media (max-width: 40rem) { #now img { width: 7rem; } }
   #now h2 { margin: 0; font: var(--title); }
   /* Clamped on the link, without padding, so no part of a third line shows under the second. */
@@ -70,6 +79,14 @@
   /* A shelf of comics: fewer columns in a narrower window. */
   .shelf { display: grid; grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); gap: 2rem 1.75rem; margin-top: 1rem; }
   @media (max-width: 30rem) { .shelf { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem 1rem; } }
+  /* Matches of a search lie in one shelf, each with the name of its folder, not one or two in a row under every heading. */
+  #comics.searching { display: grid; grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); gap: 2rem 1.75rem; margin-top: 1.5rem; }
+  #comics.searching :is(.part, .shelf) { display: contents; }
+  #comics.searching .part > :is(h2, h3, p) { display: none; }
+  #comics:not(.searching) .where, #reading .where { display: none; }
+  .where { color: var(--muted); font-size: var(--small); line-height: 1.3; overflow-wrap: anywhere; }
+  #jump.off { visibility: hidden; }
+  @media (max-width: 30rem) { #comics.searching { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem 1rem; } }
   .tile { position: relative; display: flex; flex-direction: column; gap: .6rem; min-width: 0; container-type: inline-size; }
   .tile > a { display: flex; flex-direction: column; gap: .45rem; color: inherit; text-decoration: none; }
   /* The place is kept before the cover loads; without one the title is shown on the background. */
@@ -78,24 +95,26 @@
   /* A wide first page is a spread, whose right half is the front cover. */
   .cover img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: right top; }
   .tile > a[href]:hover .cover { translate: 0 -.25rem; }
+  /* A big file takes a few seconds to open; a quick one shows nothing. */
+  .opening :is(.cover, .now-cover)::after { content: "Otwieram…"; position: absolute; inset: 0; z-index: 2; display: grid; place-content: center; background: rgb(23 26 36 / .8); color: var(--cream); font: var(--label); letter-spacing: .1em; text-transform: uppercase; animation: arrive .18s ease-out; }
+  .now-cover { position: relative; }
   /* The number of findings: an amber tag on the cover that leads to the report. */
   .tile > .badge { position: absolute; top: .5rem; right: .5rem; padding: .2rem .5rem; background: var(--amber); color: var(--navy); font: var(--label); text-decoration: none; box-shadow: 0 2px 6px rgb(0 0 0 / .5); transition: translate .15s ease-out; }
   .tile > .badge { display: grid; align-items: center; min-height: 1.5rem; }
   .tile > .badge:hover { background: var(--cream); }
   .tile:has(> a[href]:hover) :is(.badge, .more) { translate: 0 -.25rem; }
-  /* The versions are the first thing to see on a cover: red PL can be told from afar. */
+  /* Most comics are in Polish, so PL is quiet and the bright label stands on the few that are still only in English. */
   .langs { position: absolute; bottom: .5rem; left: .5rem; z-index: 1; display: flex; gap: .25rem; }
   .lang { padding: .2rem .55rem; background: var(--cream); color: var(--navy); font: 700 1rem/1.2 "Courier Prime", monospace; box-shadow: 0 2px 6px rgb(0 0 0 / .5); }
-  .lang.pl { background: var(--red); color: #fff; }
+  .tile[data-pl] .lang { background: rgb(23 26 36 / .88); color: var(--cream); }
   /* Translating lies on the bottom of the cover: always on a comic that is only in English, on others under the mouse or the focus. */
   .tile > .action { position: absolute; left: .5rem; right: .5rem; top: calc(150cqw - 2.6rem); translate: 0 -100%; padding-inline: .25rem; letter-spacing: .02em; background: var(--cream); border-color: var(--cream); color: var(--navy); }
   .tile > .action[aria-disabled="true"] { opacity: 1; background: var(--raised); border-color: var(--line); color: var(--muted); } /* the cover must not show through */
   .tile > .action.again:not([aria-disabled="true"]) { background: rgb(23 26 36 / .88); border-color: var(--line); color: var(--cream); }
   .tile > .more { position: absolute; top: .5rem; left: .5rem; padding: .25rem; background: rgb(23 26 36 / .88); color: var(--cream); transition: translate .15s ease-out; }
   .tile > .more:hover { background: var(--cream); color: var(--navy); }
-  .tile > :is(.again, .more) { visibility: hidden; }
-  .tile:is(:hover, :focus-within) > :is(.again, .more), .tile > .more[aria-expanded="true"] { visibility: visible; }
-  @media (hover: none) { .tile > :is(.again, .more) { visibility: visible; } }
+  /* Only see-through, not hidden: the focus comes back to them after a question. */
+  @media (hover: hover) { .tile:not(:hover, :focus-within) > :is(.again, .more):not([aria-expanded="true"]) { opacity: 0; } }
   /* All lie on the cover, which may be as light as the usual outline, so theirs is inside. */
   .tile > .badge:focus-visible, .tile > .action:focus-visible { outline-color: var(--navy); outline-offset: -3px; }
   .tile > :is(.again, .more, .action[aria-disabled="true"]):focus-visible { outline-color: var(--cream); outline-offset: -3px; }
@@ -110,13 +129,17 @@
   .fold::before { content: "▾" / ""; display: inline-block; width: 1.2em; font-size: .7em; vertical-align: .1em; }
   .fold[aria-expanded="false"]::before { content: "▸" / ""; }
   .fold:hover { text-decoration: underline; }
+  :is(h2, h3) > .more { float: right; padding: .25rem; color: var(--muted); }
+  :is(h2, h3) > .more:hover { background: var(--raised); color: var(--cream); }
   #comics:not(.filtering) .folded > :not(h2, h3) { display: none; }
-  #tools { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; margin-top: 1rem; padding-block: .75rem; border-bottom: 1px solid var(--line); background: var(--navy); }
+  #tools { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; margin-top: 1rem; padding-block: .75rem; border-bottom: 1px solid var(--line); background: var(--navy); box-shadow: 0 0 0 100vmax var(--navy); clip-path: inset(0 -100vmax); } /* as wide as the window, or the shadows of the covers show beside it */
+  @media (max-height: 30rem) { #tools { position: static; } } /* also a big zoom: the covers need the room */
   /* The filters look like switches; what opens something is plain and stands on the right. */
   #tools .plain { border-color: transparent; }
-  #jump { margin-left: auto; max-width: 16rem; padding: .4rem .5rem; border: 1px solid var(--line); border-radius: 0; background: var(--navy); color: var(--cream); font: inherit; }
+  #folders-switch[aria-expanded="true"] { background: var(--raised); color: var(--cream); text-decoration: underline 3px var(--red-text); text-underline-offset: .4em; }
+  #jump { margin-left: auto; max-width: 16rem; padding: .4rem .5rem; border: 1px solid var(--edge); border-radius: 0; background: var(--navy); color: var(--cream); font: inherit; }
   #jump[hidden] + .plain { margin-left: auto; }
-  #search { color-scheme: light; flex: 0 1 26rem; min-width: 0; font: 700 1.5rem/1.2 var(--hand); color: var(--blue); padding: .3rem .85rem; border: 0; border-top: 6px solid var(--red); border-radius: 0; background: var(--cream); }
+  #search { color-scheme: light; flex: 1 1 15rem; max-width: 26rem; min-width: 0; font: 700 1.5rem/1.2 var(--hand); color: var(--blue); padding: .3rem .85rem; border: 0; border-top: 6px solid var(--red); border-radius: 0; background: var(--cream); }
   #search::placeholder { color: var(--blue); opacity: 1; }
   #no-results { margin: 2rem 0; }
   .warning { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; width: fit-content; padding: .6rem .9rem; background: var(--amber); color: var(--navy); overflow-wrap: anywhere; }
@@ -129,42 +152,47 @@
   .tile > a[href]:hover .name { text-decoration: underline; }
   .name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; font-size: 1rem; line-height: 1.3; overflow-wrap: break-word; }
   /* Under the cover a strip in its main colour, filled as far as the comic is read. */
-  .meta { display: flex; flex-direction: column; align-items: stretch; gap: .35rem; min-height: 1.9rem; color: var(--muted); font: var(--label); }
-  .meta .mark { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: .35rem; }
-  .meta .progress { width: 100%; }
+  .meta { display: flex; flex-direction: column; align-items: stretch; gap: .35rem; color: var(--muted); font: var(--label); }
+  .meta .mark { position: relative; display: flex; align-items: center; gap: .6rem; min-height: 1.1rem; }
+  .meta .progress { flex: 1; }
   .count { font-variant-numeric: tabular-nums; }
-  /* The tooltip of the bar and the tick, under the mouse or the keyboard focus on the row; below, so it hides no tag of the cover. */
-  .mark[data-tip]:has(.progress:hover, .tick:hover)::after, a:focus-visible .mark[data-tip]::after {
+  /* The tooltip of the bar and the tick, only under the mouse: with the focus it would cover the title after coming back. */
+  .mark[data-tip]:has(.progress:hover, .tick:hover)::after {
     content: attr(data-tip); position: absolute; z-index: 1; left: 0; top: calc(100% + .35rem);
     padding: .3rem .65rem; background: var(--cream); color: var(--navy);
     font: 500 var(--small)/1.3 "Jost", sans-serif; white-space: nowrap; pointer-events: none; animation: tip .15s ease-out;
   }
   @keyframes tip { from { opacity: 0; translate: 0 .25rem; } }
-  .progress { display: block; height: .45rem; background: var(--line); overflow: hidden; } /* empty: not started */
+  .progress { display: block; height: .45rem; background: linear-gradient(var(--edge) 0 0) center / 100% 2px no-repeat; overflow: hidden; } /* a thin line where not read yet */
   .meta .progress span { display: block; width: calc(var(--value) * 100%); height: 100%; background: var(--cover, var(--cream)); animation: fill .8s cubic-bezier(.2, .8, .2, 1); }
   @keyframes fill { from { width: 0; } }
   .tick { width: 1rem; height: 1rem; color: var(--muted); animation: pop .4s cubic-bezier(.3, 1.6, .5, 1); }
   @keyframes pop { from { transform: scale(.3); opacity: 0; } }
-  .action { border: 1px solid rgb(244 241 232 / .45); padding: .45rem .9rem; font: var(--label); letter-spacing: .12em; text-transform: uppercase; }
+  .action { border: 1px solid var(--edge); padding: .45rem .9rem; font: var(--label); letter-spacing: .12em; text-transform: uppercase; }
   .action:enabled:not([aria-disabled="true"]):hover { background: var(--cream); border-color: var(--cream); color: var(--navy); }
   #tools .action[aria-pressed="true"], .tile > .action:enabled:not([aria-disabled="true"]):hover { background: var(--red); border-color: var(--red); color: #fff; }
   /* The translation has its own place above the list, so neither the search nor a long scroll hides it. */
   #job { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem 1rem; padding: .8rem 1rem; background: var(--raised); }
   #job a { padding-block: .15rem; }
-  #job > .close { margin-left: auto; }
+  #job:not(.active) { position: relative; padding-right: 3.25rem; }
+  #job > .close { position: absolute; top: .7rem; right: .75rem; } /* in the corner, not in a row of its own */
+  #job .primary { padding: .45rem .9rem; background: var(--red); border-color: var(--red); color: #fff; text-decoration: none; }
+  #job .primary:hover { background: var(--cream); border-color: var(--cream); color: var(--navy); }
   #job.failed { background: var(--amber); color: var(--navy); }
   #job.failed .action { border-color: var(--navy); }
   #job.failed .action:hover { background: var(--navy); color: var(--cream); }
   #job.failed :focus-visible { outline-color: var(--navy); }
   /* While it runs: waves, one line for a page, and a typed caption under them. */
   #job.active { padding: 0; background: none; font: var(--label); letter-spacing: .1em; text-transform: uppercase; }
-  #job.active [role="status"] { margin-left: auto; }
+  #job.active a { flex: 1 1 calc(100% - 8rem); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 500 1rem/1.3 "Jost", sans-serif; letter-spacing: 0; text-transform: none; }
+  #job.active [role="status"] { flex: 1; white-space: nowrap; }
   #job.active .action { padding: .4rem 0; border: 0; color: var(--red-text); }
   #job.active .action:hover { background: none; color: var(--cream); text-decoration: underline; }
-  .waves { flex: 1 0 100%; width: 100%; height: 13rem; border-bottom: 1px solid var(--line); fill: var(--navy); stroke: rgb(244 241 232 / .3); stroke-width: 1.5; }
+  .waves { flex: 1 0 100%; width: 100%; height: 9rem; border-bottom: 1px solid var(--line); fill: var(--navy); stroke: rgb(244 241 232 / .3); stroke-width: 1.5; }
   .waves path { vector-effect: non-scaling-stroke; }
   .waves path.on { stroke: url(#flow); stroke-width: 1.8; }
   .waves path.now { stroke: var(--red-text); stroke-width: 3; } /* the page being translated */
+  @media (max-width: 60rem) { .waves { height: 4rem; } }
   #job a { overflow-wrap: anywhere; }
   .job-mark { white-space: nowrap; color: var(--red-text); }
   #folders { background: var(--raised); padding: 1.25rem; margin: 1rem 0 1.5rem; }
@@ -182,7 +210,7 @@
   #paste { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-top: 1rem; }
   #paste input { flex: 1 1 16rem; font: inherit; color: var(--navy); padding: .3rem .6rem; border: 0; background: var(--cream); }
   #error, #folders-error { background: var(--amber); color: var(--navy); padding: .6rem .9rem; margin: 1rem 0 1.5rem; }
-  #error { position: sticky; top: 0; z-index: 3; }
+  #error { margin: 0; box-shadow: 0 .4rem 1rem rgb(0 0 0 / .5); } /* the server is silent; it goes away by itself */
 
   #reader { --panel: 0px; height: 100vh; display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) var(--panel); background: var(--navy); }
   #reader:has(#report:not([hidden])) { --panel: min(22rem, 45vw); }
@@ -201,26 +229,27 @@
   #seek { grid-column: 1 / -1; position: relative; width: 100%; height: 1.5rem; }
   #segments { position: absolute; inset: 0; display: flex; align-items: flex-end; gap: 2px; padding-bottom: .25rem; pointer-events: none; }
   #segments.merged { gap: 0; } /* too many pages to tell apart */
-  #segments i { position: relative; flex: 1; min-width: 0; height: 4px; background: rgb(244 241 232 / .18); }
-  #segments i.read { background: var(--red); }
-  #segments i.current { min-width: 3px; height: .7rem; background: var(--cream); }
+  #segments i { position: relative; flex: 1; min-width: 0; height: 2px; margin-bottom: 1px; background: var(--edge); }
+  #segments i.read { height: 5px; margin-bottom: 0; background: var(--red); }
+  #segments i.current { min-width: 3px; height: .7rem; margin-bottom: 0; background: var(--cream); }
   #segments i.finding::after { content: ""; position: absolute; bottom: .9rem; left: 50%; width: 5px; height: 5px; border-radius: 50%; background: var(--amber); translate: -50%; }
   #slider { position: relative; display: block; width: 100%; height: 100%; margin: 0; appearance: none; background: none; cursor: pointer; }
   #slider::-webkit-slider-thumb { appearance: none; width: calc(100% / var(--pages)); height: 1rem; background: var(--cream); opacity: 0; }
   #slider::-moz-range-thumb { width: calc(100% / var(--pages)); height: 1rem; border: 0; border-radius: 0; background: var(--cream); opacity: 0; }
   #slider:hover::-webkit-slider-thumb, #slider:focus-visible::-webkit-slider-thumb { opacity: .4; }
   #slider:hover::-moz-range-thumb, #slider:focus-visible::-moz-range-thumb { opacity: .4; }
-  #grid { grid-area: 1 / 1 / 3 / -1; z-index: 3; overflow-y: auto; background: var(--navy); }
+  #grid { grid-area: 1 / 1 / 3 / -1; z-index: 3; overflow-y: auto; scroll-padding-top: 4rem; background: var(--navy); }
   #grid header { position: sticky; top: 0; z-index: 1; display: flex; justify-content: space-between; align-items: center; padding: .5rem 1rem; background: var(--navy); }
   #grid h2 { margin: 0; font-size: 1.2rem; }
   .close { flex: none; padding: .4rem; }
   .close:hover { background: rgb(244 241 232 / .12); }
-  #end { grid-area: 1 / 1 / 3 / 2; z-index: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1rem; padding: 1rem; background: var(--navy); text-align: center; }
-  #end img { width: 12rem; aspect-ratio: 2 / 3; object-fit: contain; background: var(--raised); }
+  #end { grid-area: 1 / 1 / 3 / 2; z-index: 1; display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: 1rem; padding: 1rem 1rem calc(var(--bar, 4rem) + 1rem); overflow-y: auto; background: var(--navy); text-align: center; }
+  #end > * { flex: none; }
+  #end img { width: min(12rem, 24vh); aspect-ratio: 2 / 3; object-fit: contain; background: var(--raised); }
   #end h2 { margin: 0; max-width: 56rem; font: var(--title); overflow-wrap: break-word; }
   #end p { margin: 0; font: var(--label); letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
   #end div { display: flex; flex-wrap: wrap; justify-content: center; gap: .75rem; }
-  #end button { padding: .7rem 1.25rem; border: 1px solid rgb(244 241 232 / .45); font: var(--label); letter-spacing: .12em; text-transform: uppercase; }
+  #end button { padding: .7rem 1.25rem; border: 1px solid var(--edge); font: var(--label); letter-spacing: .12em; text-transform: uppercase; }
   #end button:hover { background: rgb(244 241 232 / .12); }
   #end button.primary:not([aria-disabled="true"]) { background: var(--red); border-color: var(--red); color: #fff; }
   dialog { color-scheme: light; max-width: 34rem; padding: 1.25rem 1.5rem; color: var(--navy); background: var(--cream); border: 0; border-top: 8px solid var(--red); }
@@ -232,22 +261,29 @@
   dialog form button { border: 1px solid var(--navy); font: var(--label); letter-spacing: .12em; text-transform: uppercase; padding: .55rem .9rem; }
   dialog form button:hover { background: rgb(23 26 36 / .08); }
   dialog form button[value="yes"] { background: var(--red); border-color: var(--red); color: #fff; }
-  #keys { max-width: 44rem; }
-  #keys h2 { margin: 0; font-size: 1.2rem; }
-  #keys h3 { margin: 1rem 0 .4rem; font-size: 1rem; font-weight: 600; }
-  #keys dl { display: grid; grid-template-columns: 11rem 1fr; align-items: baseline; gap: .35rem 1rem; margin: 0; }
+  #keys { max-width: 68rem; columns: 2 26rem; column-gap: 3rem; }
+  #keys :is(h2, form) { column-span: all; }
+  #keys h2 { margin: 0 0 .5rem; font-size: 1.2rem; }
+  #keys h3 { margin: 1rem 0 .4rem; font-size: 1rem; font-weight: 600; break-after: avoid; }
+  #keys h2 + h3 { margin-top: 0; } /* level with the top of the second column */
+  #keys dl { display: grid; grid-template-columns: 9.5rem 1fr; align-items: baseline; gap: .35rem 1rem; margin: 0; }
   #keys dt { font: var(--label); color: var(--blue); }
   #keys dd { margin: 0; }
+  #keys p { margin: 0 0 .4rem; }
   #keys form { margin-top: 1rem; }
   #grid ol { display: grid; grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr)); gap: 1rem; margin: 0; padding: .4rem 1rem 1rem; list-style: none; }
   #grid ol button { display: grid; gap: .3rem; width: 100%; padding: .3rem; text-align: center; font: var(--label); }
   #grid ol button:hover, #grid ol button[aria-current="true"] { background: var(--raised); }
+  #grid ol button.finding span::after { content: ""; display: inline-block; width: 6px; height: 6px; margin-left: .4rem; border-radius: 50%; background: var(--amber); vertical-align: .1em; }
   #grid ol button[aria-current="true"] span { text-decoration: underline 3px var(--red-text); text-underline-offset: .3em; }
   #grid img, #glimpse img { width: 100%; aspect-ratio: var(--ratio, 2 / 3); object-fit: contain; background: var(--raised); }
   #glimpse { position: fixed; z-index: 2; width: 8rem; padding: .3rem; transform: translate(-50%, -100%); background: var(--deep); font: var(--label); text-align: center; pointer-events: none; }
-  /* A click on the margin beside the pages turns them. */
+  /* A click on the margin beside the pages or on their outer 12% turns them, see edgeAt. */
   #stage:not(.zoomed) .view { cursor: pointer; }
   #stage:not(.zoomed) .page { cursor: default; }
+  #stage:not(.zoomed) .page:first-child::before, #stage:not(.zoomed) .page:last-child::after { content: ""; position: absolute; z-index: 1; inset: 0 auto 0 0; width: 24%; cursor: pointer; }
+  #stage:not(.zoomed) .page:last-child::after { inset: 0 0 0 auto; }
+  #stage:not(.zoomed) .page:only-child::before, #stage:not(.zoomed) .page:only-child::after { width: 12%; }
   #stage.zoomed { overflow: hidden; cursor: grab; touch-action: none; }
   #stage.dragging { cursor: grabbing; }
   /* The zoom level, while the page is zoomed. */
@@ -255,13 +291,20 @@
   /* What the page has to say, one under another above the bar of the reader. */
   #messages { position: fixed; z-index: 4; left: 50%; bottom: calc(var(--bar, 0px) + .75rem); translate: -50%; display: flex; flex-direction: column; align-items: center; gap: .5rem; width: max-content; max-width: calc(100% - 2rem); pointer-events: none; }
   #hint { margin: 0; padding: .45rem .9rem; border-top: 4px solid var(--red); background: var(--cream); color: var(--navy); }
-  #mini { pointer-events: auto; max-width: 100%; padding: .55rem 1rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: var(--raised); border: 1px solid var(--line); box-shadow: 0 .4rem 1rem rgb(0 0 0 / .5); }
+  #mini { pointer-events: auto; max-width: 100%; padding: .55rem 1rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: var(--raised); border: 1px solid var(--edge); box-shadow: 0 .4rem 1rem rgb(0 0 0 / .5); }
+  /* The way back after a jump goes away with the bar, so it does not cover the page. */
+  #return { pointer-events: auto; padding: .45rem 1rem; background: var(--deep); border: 1px solid var(--edge); }
+  #return:hover { background: var(--cream); color: var(--navy); }
+  #reader.idle:not(:has(#bar:hover, #bar :focus-visible)) ~ #messages #return:not(:hover, :focus-visible) { opacity: 0; }
   #mini:hover { background: var(--cream); color: var(--navy); }
   /* Both versions lie on each other and stay painted, so switching shows no flash. */
   .version { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; will-change: opacity; }
   #stage[data-lang="pl"] .en, #stage[data-lang="en"] .pl { opacity: 0; }
   /* Around the reported bubble; amber between two dark lines shows on any artwork. */
   .frame { position: absolute; box-sizing: content-box; margin: -13px; padding: 7px; border: 6px solid var(--amber); outline: 2px solid var(--navy); box-shadow: inset 0 0 0 2px var(--navy); border-radius: 10px; pointer-events: none; }
+  .frame p { position: absolute; width: max-content; max-width: 18rem; margin: 0; padding: .35rem .65rem; background: var(--amber); color: var(--navy); font-size: var(--small); line-height: 1.3; }
+  .frame .below { top: calc(100% + .75rem); } .frame .above { bottom: calc(100% + .75rem); }
+  .frame .right { left: -6px; } .frame .left { right: -6px; }
   p.version { display: grid; place-items: center; margin: 0; padding: 1rem; text-align: center; }
 
   #report { grid-area: 2 / 2; overflow-y: auto; padding: 0 1.25rem calc(var(--bar, 4rem) + 1rem); scroll-padding-block: 4rem calc(var(--bar, 4rem) + 1rem); border-top: 4px solid var(--red); background: var(--raised); }
@@ -272,17 +315,19 @@
   #report li { display: block; border-bottom: 1px solid var(--line); }
   #report li button { width: calc(100% + 1.2rem); margin: 0 -.6rem; padding-block: .5rem; text-align: left; overflow-wrap: break-word; }
   #report li button:hover { background: rgb(244 241 232 / .1); }
+  #report small { display: block; color: var(--muted); font-size: var(--small); }
+  #report li button:hover small { color: var(--cream); }
   #report li button:focus-visible { outline-offset: -3px; }
   #report li button[aria-current="true"] { background: var(--amber); color: var(--navy); }
   #report li button[aria-current="true"]:focus-visible { outline-color: var(--navy); }
   #report li button[aria-current="true"] small { color: var(--navy); }
-  #report small { display: block; color: var(--muted); font-size: var(--small); }
 
   /* The bar lies over the bottom of the pages and goes away when the mouse rests, in a window and on a full screen alike. */
   #bar { grid-area: 2 / 1 / 3 / -1; z-index: 2; align-self: end; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 0 1rem; padding: .2rem .75rem .45rem; background: var(--deep); transition: opacity .2s ease-out; }
   #reader.idle:not(:has(#bar:hover, #bar :focus-visible, #grid:not([hidden]), #end:not([hidden]), #keys[open])) #bar { opacity: 0; }
   #reader.idle #stage:not(.zoomed), #reader.idle #stage:not(.zoomed) * { cursor: none; }
   #bar > div { display: flex; align-items: center; gap: .5rem; min-width: 0; }
+  #bar > div:nth-child(n+3) { min-width: max-content; }
   #bar > div:last-child { justify-content: flex-end; }
   #bar button, #position, #only { font: var(--label); letter-spacing: .1em; text-transform: uppercase; }
   #bar button { padding: .5rem .6rem; }
@@ -290,9 +335,10 @@
   #back { flex: none; white-space: nowrap; }
   #back::before { content: "← " / ""; }
   #bar button:enabled:hover { background: var(--raised); color: var(--cream); }
-  #title, #job-status { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  #title { position: relative; top: -1.5px; flex: 0 1 auto; min-width: 6rem; } /* its capitals sit lower than those of the typed labels beside it */
-  #job-status { flex: 0 4 auto; min-width: 7rem; color: var(--muted); }
+  #title { margin: 0; font: inherit; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #title { position: relative; top: -1.5px; flex: 1 1 5rem; min-width: 5rem; contain: inline-size; } /* its capitals sit lower than those of the typed labels beside it */
+  #job-status { flex: none; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; } /* a number cut short would lie */
+  #job-stop { flex: none; color: var(--red-text); }
   /* Said once: the end of a translation, an error. It does not go away with the bar. */
   #toast { display: flex; align-items: center; gap: .75rem; padding: .45rem .5rem .45rem 1.1rem; border-top: 4px solid var(--red); background: var(--cream); color: var(--navy); box-shadow: 0 .4rem 1rem rgb(0 0 0 / .5); pointer-events: auto; overflow-wrap: anywhere; }
   #toast.failed { border-top-color: var(--navy); background: var(--amber); }
@@ -304,12 +350,12 @@
   #modes button { color: var(--muted); }
   #modes button[aria-pressed="true"] { color: var(--cream); background: linear-gradient(var(--red-text) 0 0) center bottom .2rem / 1.25rem 3px no-repeat; }
   #fullscreen, #report-switch, #mark-polish, #translate { flex: none; white-space: nowrap; }
-  #bar #translate:not([aria-disabled="true"]) { background: var(--red); color: #fff; }
-  #bar #translate:not([aria-disabled="true"]):hover { background: var(--cream); color: var(--navy); }
+  #bar #translate { background: var(--red); color: #fff; }
+  #bar #translate:hover { background: var(--cream); color: var(--navy); }
   #bar button[aria-pressed="true"], #bar button[aria-expanded="true"] { text-decoration: underline 3px var(--red-text); text-underline-offset: .4em; }
   /* Both versions side by side: the one on the screen is red, the other is only an outline. */
   #switch { display: flex; flex: none; }
-  #bar #switch button { padding: .5rem .9rem; border: 1px solid var(--line); text-decoration: none; white-space: nowrap; }
+  #bar #switch button { padding: .5rem .9rem; border: 1px solid var(--edge); text-decoration: none; white-space: nowrap; }
   #bar #switch button[aria-pressed="true"] { background: var(--red); border-color: var(--red); color: #fff; }
   #only { flex: none; padding: .3rem .4rem; color: var(--muted); }
   /* With the bar gone, the title and the page are in the corner, as wide as the empty margin beside the pages; without a margin only the page number is left. */
@@ -317,10 +363,21 @@
   #reader.idle:not(:has(#bar:hover, #bar :focus-visible, #grid:not([hidden]), #end:not([hidden]), #keys[open])) #marker { display: block; }
   #stage[data-mode="width"] + #marker { width: 6.5rem !important; }
   #marker p { margin: 0; padding: .2rem .9rem; max-width: 18rem; background: var(--deep); overflow-wrap: anywhere; }
-  #marker p:last-child { font: 700 1.2rem/1.5 "Courier Prime", monospace; }
-  @container (max-width: 8rem) { #marker p:first-child { display: none; } #marker p:last-child { font-size: var(--small); padding: .2rem .4rem; width: fit-content; } }
-  @media (max-width: 1640px) { #bar { grid-template-columns: minmax(0, 1fr) auto auto; } }
-  @media (max-width: 1200px) { #bar { display: flex; flex-wrap: wrap; justify-content: center; } #bar > div:nth-child(2) { flex: 1 1 14rem; } #bar > div:last-child { flex-wrap: wrap; justify-content: center; } }
+  #marker p:last-child { font: 700 1.2rem/1.5 "Courier Prime", monospace; white-space: nowrap; }
+  @container (max-width: 11rem) { #marker p:first-child { display: none; } #marker p:last-child { font-size: var(--small); padding: .2rem .4rem; width: fit-content; } }
+  /* In a narrower window the captions get shorter before the bar takes a second row and more of the page. */
+  #switch span:last-child { display: none; }
+  @media (max-width: 1640px) { #bar { grid-template-columns: minmax(min-content, 1fr) auto auto; } }
+  @media (max-width: 1200px) {
+    #bar { display: flex; flex-wrap: wrap; justify-content: center; }
+    #bar > div:nth-child(2) { flex: 1 1 0; min-width: min-content; }
+    #bar > div:last-child { flex-wrap: wrap; justify-content: center; }
+    #mark-polish { display: none; } /* also in the menu on the cover */
+  }
+  @media (max-width: 1000px) {
+    #back span, #switch span:first-child, #only { display: none; } /* "Przetłumacz" says it too */
+    #switch span:last-child { display: inline; }
+  }
 
   /* What opens comes in softly; the list and the reader fade into each other (see fade()). */
   #folders, #report, #grid, #end, dialog[open], #menu:popover-open, #hint, #toast, #mini, .waves { animation: arrive .18s ease-out; }
@@ -331,6 +388,16 @@
   @media (prefers-reduced-motion: reduce) {
     *, ::before, ::after { animation: none !important; transition: none !important; }
     .cover, .badge, .more { translate: none !important; }
+  }
+  /* Colours chosen by the system: what is shown only by a fill gets a system colour of its own. */
+  @media (forced-colors: active) {
+    .progress, #segments i, [aria-pressed="true"], #grid [aria-current="true"], #report [aria-current="true"] { forced-color-adjust: none; }
+    .progress { background: linear-gradient(CanvasText 0 0) center / 100% 1px no-repeat; }
+    .meta .progress span, #segments i.read { background: Highlight; }
+    #segments i { background: GrayText; }
+    #segments i.current, #segments i.finding::after { background: CanvasText; }
+    [aria-pressed="true"], #grid [aria-current="true"], #report [aria-current="true"], #report [aria-current="true"] small { background: Highlight !important; color: HighlightText !important; }
+    .frame { border-color: Highlight; }
   }
 </style>
 
@@ -343,22 +410,23 @@
   <symbol id="icon-more" viewBox="0 0 24 24"><path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3.5"/></symbol>
   <symbol id="icon-two" viewBox="0 0 24 24"><path d="M3 5h9v14H3zM12 5h9v14h-9z"/></symbol>
   <symbol id="icon-one" viewBox="0 0 24 24"><path d="M7 5h10v14H7z"/></symbol>
+  <symbol id="icon-full" viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></symbol>
   <symbol id="icon-width" viewBox="0 0 24 24"><path d="M3 5v14M21 5v14M6 12h12M9 9l-3 3 3 3M15 9l3 3-3 3"/></symbol>
 </svg>
 
 <p id="loading" role="status">Wczytuję bibliotekę…</p>
 <main id="list" hidden>
   <header id="head"><h1>inkshift</h1><p id="totals" role="status"></p></header>
-  <p id="error" role="alert" hidden></p>
   <!-- The comic read last, and beside it the translation while there is one. -->
-  <div id="top"><section id="now" aria-label="Czytasz teraz" hidden></section></div>
+  <div id="top"><section id="now" aria-label="Czytasz teraz" hidden></section><section id="reading" class="reading" aria-label="Czytasz też" hidden></section></div>
   <div id="tools">
     <input id="search" type="search" placeholder="Szukaj po tytule albo folderze" aria-label="Szukaj komiksów" autocomplete="off" spellcheck="false" hidden>
     <button id="only-pl" class="action filter" aria-pressed="false" hidden>Po polsku</button>
+    <button id="only-en" class="action filter" aria-pressed="false" hidden>Do przetłumaczenia</button>
     <button id="unread" class="action filter" aria-pressed="false" hidden>Nieprzeczytane</button>
     <select id="jump" aria-label="Skocz do folderu" hidden></select>
     <button id="folders-switch" class="action plain" aria-expanded="false" aria-controls="folders">Foldery</button>
-    <button id="help" class="action plain" aria-label="Skróty" title="Skróty (?)">?</button>
+    <button id="help" class="action plain" aria-label="Pomoc" title="Pomoc i skróty (?)">?</button>
   </div>
   <section id="folders" aria-labelledby="folders-title" hidden>
     <h2 id="folders-title">Foldery biblioteki</h2>
@@ -399,7 +467,7 @@
   <div id="glimpse" aria-hidden="true" hidden><span></span></div>
   <div id="bar">
     <div id="seek"><div id="segments" aria-hidden="true"></div><input id="slider" type="range" min="1" value="1" aria-label="Strona"></div>
-    <div><button id="back">Biblioteka</button><span id="title"></span><span id="job-status" hidden></span></div>
+    <div><button id="back" aria-label="Biblioteka"><span>Biblioteka</span></button><h1 id="title"></h1><span id="job-status" hidden></span><button id="job-stop" hidden>Przerwij</button></div>
     <div>
       <button id="previous" aria-label="Poprzednia strona" title="Strzałka w lewo"><svg class="icon"><use href="#icon-previous"/></svg></button>
       <span id="position" aria-live="polite"></span>
@@ -413,36 +481,39 @@
         <button data-mode="width" aria-label="Szerokość okna" title="Szerokość okna (V: następny widok)"><svg class="icon"><use href="#icon-width"/></svg></button>
       </div>
       <button id="report-switch" aria-pressed="false">Raport</button>
-      <button id="fullscreen" aria-pressed="false" title="Klawisz F">Pełny ekran</button>
-      <button id="keys-switch" aria-label="Skróty" title="Skróty (?)">?</button>
+      <button id="fullscreen" aria-pressed="false" aria-label="Pełny ekran" title="Pełny ekran (F)"><svg class="icon"><use href="#icon-full"/></svg></button>
+      <button id="keys-switch" aria-label="Pomoc" title="Pomoc i skróty (?)">?</button>
       <div id="switch" role="group" aria-label="Wersja" title="Spacja przełącza; przytrzymana tylko pokazuje drugą wersję">
-        <button data-lang="pl">Po polsku</button>
-        <button data-lang="en">Oryginał</button>
+        <button data-lang="pl" aria-label="Po polsku"><span>Po polsku</span><span>PL</span></button>
+        <button data-lang="en" aria-label="Oryginał"><span>Oryginał</span><span>EN</span></button>
       </div>
       <span id="only" hidden></span>
-      <button id="mark-polish" hidden>To jest po polsku</button>
+      <button id="mark-polish" hidden>Oznacz jako polski</button>
       <button id="translate" hidden>Przetłumacz</button>
     </div>
   </div>
 </main>
 
 <div id="messages">
+  <p id="error" role="alert" hidden></p>
   <button id="mini" hidden></button>
+  <button id="return" title="Backspace" hidden></button>
   <p id="hint" role="status" hidden>Przytrzymaj spację, żeby tylko zerknąć na drugą wersję</p>
   <div id="toast" role="status" hidden></div>
 </div>
-<div id="menu" popover></div>
+<div id="menu" role="menu" aria-label="Więcej" popover></div>
 <dialog id="ask" aria-labelledby="question">
   <p id="question"></p>
   <form method="dialog"><button value="">Anuluj</button><button value="yes"></button></form>
 </dialog>
 <dialog id="keys" aria-labelledby="keys-title" tabindex="-1">
-  <h2 id="keys-title">Skróty</h2>
+  <h2 id="keys-title">Pomoc</h2>
   <h3>Czytanie</h3>
   <dl>
-    <dt>← →, kółko</dt><dd>poprzednia i następna strona; także kliknięcie obok strony</dd>
+    <dt>← →, kółko</dt><dd>poprzednia i następna strona; także kliknięcie obok strony lub przy jej brzegu</dd>
     <dt>Spacja</dt><dd>przełącza polską wersję i oryginał; przytrzymana tylko pokazuje drugą wersję</dd>
     <dt>Home, End</dt><dd>pierwsza i ostatnia strona</dd>
+    <dt>Backspace</dt><dd>po skoku: z powrotem na stronę, na której czytasz</dd>
     <dt>G</dt><dd>siatka wszystkich stron</dd>
     <dt>N, P</dt><dd>następna i poprzednia uwaga z raportu</dd>
     <dt>Enter, →</dt><dd>na końcu zeszytu: następny zeszyt</dd>
@@ -458,8 +529,19 @@
   <h3>Wszędzie</h3>
   <dl>
     <dt>/</dt><dd>w bibliotece: szukanie</dd>
+    <dt>← → ↑ ↓</dt><dd>w bibliotece i w siatce stron: od okładki do okładki</dd>
     <dt>Esc</dt><dd>zamyka to, co otwarte; z komiksu wraca do biblioteki</dd>
-    <dt>?</dt><dd>ta ściąga</dd>
+    <dt>?</dt><dd>ta pomoc</dd>
+  </dl>
+  <h3>Tłumaczenie</h3>
+  <p>Tłumaczy Ollama na tym komputerze, więc musi być uruchomiona. Żadna strona ani tekst nie trafia do internetu.</p>
+  <p>Polska wersja powstaje obok oryginału jako „tytuł-PL.cbz”. Oryginał się nie zmienia.</p>
+  <h3>Uwagi w raporcie</h3>
+  <dl>
+    <dt>Nieodczytane</dt><dd>dymek został po angielsku, bo nie dało się go odczytać</dd>
+    <dt>Niepewny odczyt</dt><dd>tekst mógł zostać źle odczytany, więc tłumaczenie może się nie zgadzać</dd>
+    <dt>Nieprzetłu&shy;maczone</dt><dd>tekst został po angielsku; zwykle to nazwisko albo dźwięk</dd>
+    <dt>Dotyka konturu, bardzo mały tekst</dt><dd>tłumaczenie jest, ale ledwo mieści się w dymku</dd>
   </dl>
   <form method="dialog"><button>Zamknij</button></form>
 </dialog>
@@ -489,6 +571,28 @@
   function savePlace(finished = false) {
     place = page;
     sendProgress({ path, page, pages: comic.pages, finished });
+  }
+
+  // A jump away from the place: to a finding, or with the slider, the grid, Home and End. The way back is offered until
+  // the reader turns three pages there. A finding is only looked at, so until then it does not move the place either.
+  let jump = null; // { place, looking, turns }
+  function jumped(looking) {
+    const away = !views()[current()].includes(place);
+    if (away) jump = { place: jump?.place ?? place, looking, turns: 0 };
+    drawReturn();
+  }
+  function drawReturn() {
+    if (jump && comic && views()[current()].includes(jump.place)) jump = null; // back by itself
+    $("return").hidden = !jump || !comic || ended;
+    if (jump) $("return").textContent = `Wróć na stronę ${jump.place}`;
+  }
+  function goBack() {
+    if (!jump) return;
+    page = jump.place;
+    jump = marked = null;
+    savePlace();
+    show();
+    stage.scrollTop = 0;
   }
 
   // The page is kept on the server; one request at a time, so an older page never arrives after a newer one.
@@ -628,6 +732,7 @@
     $("next").disabled = false; // past the last page is the end of the issue
     for (const button of $("modes").children) button.setAttribute("aria-pressed", button.dataset.mode === mode);
     drawFrame();
+    drawReturn();
     preload();
   }
 
@@ -644,6 +749,11 @@
       width: `${((right - left) / width) * 100}%`,
       height: `${((bottom - top) / height) * 100}%`,
     });
+    // Without the report beside it, the frame says itself what is wrong.
+    if ($("report").hidden) {
+      const text = [marked.title.split(",")[0], describeDetail(marked)].filter(Boolean).join(": ");
+      frame.append(element("p", { className: `${top + bottom > height ? "above" : "below"} ${left + right > width ? "left" : "right"}` }, text));
+    }
     drawn.get(current()).children[views()[current()].indexOf(marked.page)].append(frame);
   }
 
@@ -652,9 +762,12 @@
     marked = finding;
     page = finding.page;
     setLanguage(comic.versions[0]); // Polish comes first
+    jumped(true);
     show();
     stage.scrollTop = 0;
     if (mode === "width") document.querySelector(".frame")?.scrollIntoView({ block: "center" });
+    rested = pointer; // the bar goes away, or it could cover the bubble
+    $("reader").classList.add("idle");
   }
 
   let reportFrom = null; // the button that opened the report, when it was pressed with the keyboard
@@ -663,6 +776,7 @@
     marked = null;
     $("report").hidden = true;
     $("report-switch").setAttribute("aria-pressed", false);
+    history.replaceState(history.state, "", location.pathname + location.search + "#" + encodeURIComponent(path)); // a reload must not open it again
     if (inside) reportFrom ? reportFrom.focus() : document.activeElement.blur();
     paired() === wide ? drawFrame() : redraw();
   }
@@ -677,6 +791,7 @@
       (answer) => {
         if (comic !== opened) return;
         report = answer;
+        for (const { title, findings } of report.groups) for (const finding of findings) finding.title = title;
         findings = report.groups
           .flatMap((group) => group.findings)
           .filter((finding) => $("segments").children[finding.page - 1]) // the others came from another file
@@ -733,7 +848,7 @@
   function describeDetail({ kind, detail }) {
     const arrow = detail.indexOf(" -> ");
     if (kind === "uncertain" && arrow >= 0) return `odczytano „${detail.slice(0, arrow)}”, przetłumaczono „${detail.slice(arrow + 4)}”`;
-    if (kind === "untranslated") return `„${detail}”`;
+    if (detail && (kind === "untranslated" || kind === "small" || kind === "touching")) return `„${detail}”`;
     if (kind === "damaged" || kind === "repeated") return `plik: ${detail}`;
     return detail;
   }
@@ -744,7 +859,7 @@
     ended = true;
     resetZoom();
     const { next, elsewhere } = comic;
-    const back = element("button", { onclick: () => (location.hash = "") }, "Wróć do biblioteki");
+    const back = element("button", { onclick: leave }, "Wróć do biblioteki");
     const cover = (item) => element("img", { alt: "", src: "/cover?" + new URLSearchParams({ path: item.path }), onerror: (event) => event.target.remove() });
     const polish = next?.versions.includes("pl");
     // Without a Polish version the card says so, and the translation can be started here.
@@ -763,11 +878,12 @@
           element("p", {}, "To ostatni zeszyt w tym folderze. Czytasz też:"),
           cover(elsewhere),
           element("h2", {}, elsewhere.title),
-          element("div", {}, element("button", { className: "next primary", onclick: () => (location.hash = "#" + encodeURIComponent(elsewhere.path)) }, "Czytaj"), back),
+          element("div", {}, element("button", { className: "next primary", onclick: () => openComic(elsewhere.path) }, "Czytaj"), back),
         ]
       : [element("p", {}, "To ostatni zeszyt w tym folderze."), element("div", {}, back)];
     $("end").replaceChildren(...content);
     $("end").hidden = false;
+    drawReturn();
     $("position").textContent = "Koniec";
     $("marker").lastChild.textContent = "Koniec";
     $("next").disabled = true;
@@ -779,7 +895,23 @@
     if (ended) showEnd();
   }
   function openNext() {
-    if (comic.next) location.hash = "#" + encodeURIComponent(comic.next.path);
+    if (comic.next) openComic(comic.next.path);
+  }
+
+  // The list and one comic take turns in the history of the browser: the next comic replaces the one before, and leaving
+  // a comic opened from the list is a step back. The state of an entry says whether the list lies under it.
+  let replacing = null, leaving = false;
+  function openComic(path) {
+    const hash = "#" + encodeURIComponent(path);
+    if (!comic) return (location.hash = hash);
+    replacing = history.state;
+    location.replace(hash);
+  }
+  function leave() {
+    if (leaving) return; // a second step back would leave the reader
+    if (!history.state?.fromList) return (location.hash = "");
+    leaving = true;
+    history.back();
   }
 
   // A turned page slides in from its side, but not when pages fly by (a held key, a quick next turn) or are zoomed.
@@ -799,7 +931,8 @@
     turned = now;
     marked = null;
     page = pages[0];
-    savePlace(reading && index + step === all.length - 1);
+    if (jump && ++jump.turns >= 3) jump = null; // reading goes on here
+    if (!jump?.looking) savePlace(reading && index + step === all.length - 1);
     show();
     stage.scrollTop = 0;
     if (slides) drawn.get(current()).animate([{ translate: `${step * 3}rem 0`, opacity: 0.4 }, { translate: "0 0", opacity: 1 }], { duration: 160, easing: "cubic-bezier(.2, .8, .2, 1)" });
@@ -907,12 +1040,18 @@
   stage.addEventListener("pointerup", endDrag);
   stage.addEventListener("pointercancel", endDrag);
   stage.addEventListener("dragstart", (event) => event.preventDefault()); // the pictures would be dragged out
-  stage.addEventListener("dblclick", (event) => (zoom.scale > 1 ? resetZoom() : event.target.closest(".page") && zoomAt(2.5, event.clientX, event.clientY)));
-  // A click beside the pages turns them.
+  stage.addEventListener("dblclick", (event) => (zoom.scale > 1 ? resetZoom() : edgeAt(event) || zoomAt(2.5, event.clientX, event.clientY)));
+  // A click beside the pages or at their outer edges turns them: -1, 1, or 0 in the middle, where a double click zooms.
+  function edgeAt({ clientX: x, target }) {
+    const pages = [...stage.querySelectorAll(".view.current .page")].map((page) => page.getBoundingClientRect());
+    if (!pages.length) return 0;
+    const left = Math.min(...pages.map((box) => box.left)), right = Math.max(...pages.map((box) => box.right)), edge = (right - left) * 0.12;
+    if (!target.closest(".page")) return x < (left + right) / 2 ? -1 : 1;
+    return x < left + edge ? -1 : x > right - edge ? 1 : 0;
+  }
   stage.addEventListener("click", (event) => {
-    if (zoom.scale > 1 || event.target.closest(".page")) return;
-    const box = stage.getBoundingClientRect();
-    turn(event.clientX < box.left + box.width / 2 ? -1 : 1);
+    const step = zoom.scale > 1 ? 0 : edgeAt(event);
+    if (step) turn(step);
   });
   new ResizeObserver(() => comic && resetZoom()).observe(stage); // a new window size, or the report opened beside
   narrow.onchange = () => comic && mode === "two" && !$("report").hidden && redraw();
@@ -933,6 +1072,9 @@
       image.style.setProperty("--ratio", ratioOf(number));
       const button = element("button", { onclick: () => goTo(number) }, image, element("span", {}, String(number)));
       button.setAttribute("aria-current", shown.includes(number));
+      const count = findings.filter((finding) => finding.page === number).length;
+      button.classList.toggle("finding", count > 0);
+      button.ariaLabel = `Strona ${number}${count ? `, ${findingsText(count)}` : ""}`;
       return element("li", {}, button);
     });
     $("grid-title").textContent = `Strony · ${comic.pages}`;
@@ -957,6 +1099,7 @@
     if (!$("grid").hidden) closeGrid();
     marked = null;
     page = number;
+    jumped(false);
     savePlace();
     show();
     stage.scrollTop = 0;
@@ -1011,9 +1154,10 @@
     // With one version there is nothing to switch: the reader says which it is and what can be done about it.
     $("only").hidden = both;
     $("only").textContent = { pl: "Tylko po polsku", en: "Tylko po angielsku" }[next];
-    $("translate").hidden = both || next !== "en";
-    $("mark-polish").hidden = $("translate").hidden || !comic.changeable;
+    $("translate").hidden = active() || !translatable();
+    $("mark-polish").hidden = !translatable() || !comic.changeable;
   }
+  const translatable = () => comic?.versions.length === 1 && comic.versions[0] === "en";
   let hintTimer = 0;
   function switchLanguage() {
     const other = comic.versions.find((version) => version !== language);
@@ -1037,11 +1181,12 @@
   const jobName = element("a");
   const jobText = element("span", { role: "status" });
   const jobProgress = element("progress", { className: "sr", ariaLabel: "Postęp tłumaczenia" }); // the waves are for the eye
-  const stopJob = async () => (await ask(`Przerwać tłumaczenie „${job.title}”? Polski plik nie powstanie.`, "Przerwij")) && command("/api/stop", { path: job.path });
+  const stopJob = async () => (await ask(`Przerwać tłumaczenie „${job.title}”? Polski plik nie powstanie.`, "Przerwij")) && (await command("/api/stop", { path: job.path })) && !comic && jobName.focus({ preventScroll: true }); // the button goes away
   const jobStop = element("button", { className: "action", onclick: stopJob }, "Przerwij");
   const retry = () => startTranslation(job.path);
   const jobRetry = element("button", { className: "action", onclick: retry }, "Spróbuj ponownie");
   const jobReport = element("a");
+  const jobRead = element("a", { className: "action primary" }, "Czytaj po polsku");
   const jobClose = element("button", { className: "close", ariaLabel: "Zamknij", onclick: dismissJob });
   const drawing = (tag, attributes) => {
     const made = document.createElementNS("http://www.w3.org/2000/svg", tag);
@@ -1054,7 +1199,7 @@
   ["#f4f1e8", "#ff6b7d", "#e9b44c", "#f4f1e8", "#7d97ff"].forEach((color, index) => flow.append(drawing("stop", { offset: index / 4, "stop-color": color })));
   const swell = drawing("g", {});
   waves.append(flow, swell);
-  const jobBox = element("div", { id: "job" }, waves, jobLabel, jobName, jobText, jobStop, jobRetry, jobReport, jobClose, jobProgress);
+  const jobBox = element("div", { id: "job" }, waves, jobLabel, jobName, jobText, jobStop, jobRetry, jobRead, jobReport, jobClose, jobProgress);
   // Scrolled away from the box, a running translation keeps a line at the bottom of the window.
   let boxSeen = false;
   new IntersectionObserver(([entry]) => {
@@ -1188,7 +1333,7 @@
       button.ariaDisabled = String(active() || !!blocked); // stays focusable, so the reason in title can be read
       button.title = blocked || (active() ? `Trwa tłumaczenie: ${job.title}` : "");
     }
-    for (const mark of $("comics").querySelectorAll(".job-mark")) mark.remove();
+    for (const mark of $("list").querySelectorAll(".job-mark")) mark.remove();
     drawMini();
     if (job.state === "idle") return jobBox.remove();
     jobLabel.textContent = { preparing: "Tłumaczę:", running: "Tłumaczę:", done: "Przetłumaczone:", stopped: "Przerwane:", failed: "Błąd tłumaczenia:" }[job.state];
@@ -1217,24 +1362,27 @@
     jobStop.hidden = !active() || job.stopping || job.saving;
     jobRetry.hidden = job.state !== "failed" && job.state !== "stopped";
     jobClose.hidden = active();
+    jobRead.hidden = job.state !== "done";
+    jobRead.href = jobName.href;
     jobReport.hidden = job.state !== "done" || !job.findings;
     jobReport.href = `#${encodeURIComponent(job.path)}&raport`;
     jobReport.textContent = `Raport: ${findingsText(job.findings)}`;
     if (!jobBox.isConnected) $("top").append(jobBox);
     if (active() && !frame) ripple(performance.now());
-    // Every tile of the comic, also the one in "Czytasz teraz".
-    for (const tile of active() ? $("comics").querySelectorAll(".tile") : []) {
+    // Every tile of the comic, also the one being read.
+    for (const tile of active() ? $("list").querySelectorAll(".tile") : []) {
       if (tile.dataset.path !== job.path) continue;
       tile.querySelector(".meta").append(element("span", { className: "job-mark" }, job.state === "running" ? `Tłumaczę ${job.page}/${job.pages}` : "Tłumaczę"));
     }
   }
 
-  // While reading: a quiet line in the bar, the page first, because a long title is cut short.
+  // While reading: a quiet line in the bar with a way to stop; it takes the place of "Przetłumacz", as one runs at a time.
   function drawStatus() {
     $("job-status").hidden = !active();
-    $("job-status").textContent = $("job-status").title = `${describeJob(true)}: ${job.title}`;
-    $("translate").ariaDisabled = String(active());
-    $("translate").title = active() ? `Trwa tłumaczenie: ${job.title}` : "";
+    $("job-status").textContent = describeJob(true);
+    $("job-status").title = job.title || "";
+    $("job-stop").hidden = !active() || job.stopping || job.saving;
+    $("translate").hidden = active() || !translatable();
   }
 
   // The end of a translation, said where the box above the list is not seen.
@@ -1243,13 +1391,29 @@
       comic.next.versions.unshift("pl"); // the end card offers the Polish version now
       if (ended) showEnd();
     }
+    if (comic && job.state === "done" && job.path === path) return newVersion();
     if (!comic && boxSeen) return;
     const href = "#" + encodeURIComponent(job.path);
-    const visit = () => (hideToast(), location.hash === href && open()); // the comic on the screen has a new version
+    const visit = (event) => (event.preventDefault(), hideToast(), openComic(job.path));
     const again = element("button", { onclick: retry }, "Spróbuj ponownie");
-    if (job.state === "done") say(`Gotowe: ${job.title}, ${job.findings ? findingsText(job.findings) : "bez uwag"}`, { actions: [element("a", { href, onclick: visit }, "Otwórz")] });
+    if (job.state === "done") say(`Gotowe: ${job.title}, ${job.findings ? findingsText(job.findings) : "bez uwag"}`, { actions: [element("a", { href, onclick: visit }, "Czytaj po polsku")] });
     if (job.state === "stopped") say(`Przerwane: ${job.title}`, { actions: [again] });
     if (job.state === "failed") say(`Błąd tłumaczenia: ${job.title}. ${job.error}`, { failed: true, actions: [again] });
+  }
+
+  // The comic on the screen has a new Polish version: the switch appears, and the page being read stays as it is.
+  async function newVersion() {
+    const opened = comic, found = await get("/api/comic?" + new URLSearchParams({ path })).catch(() => null);
+    if (!found || comic !== opened) return;
+    comic = found;
+    page = Math.min(page, comic.pages);
+    place = Math.min(place, comic.pages);
+    drawComic();
+    setLanguage(comic.versions.includes(language) ? language : comic.versions[0]);
+    if (ended) showEnd();
+    else redraw();
+    const read = element("button", { onclick: () => (hideToast(), comic?.versions.includes("pl") && setLanguage("pl")) }, "Czytaj po polsku");
+    say(`Gotowe: ${job.title}, ${job.findings ? findingsText(job.findings) : "bez uwag"}`, { actions: language === "en" ? [read] : [] });
   }
 
   // Ask for the state once, and then while a translation runs: every second on the list, every 3 seconds while reading.
@@ -1289,7 +1453,9 @@
     }
   }
   async function change(url, content) {
-    if (await command(url, content)) await refreshList();
+    const done = await command(url, content);
+    if (done) await refreshList();
+    return done;
   }
 
   let picker = false; // the server can open the Windows folder dialog
@@ -1357,7 +1523,7 @@
     image.addEventListener("load", paintStrip);
     const file = item.path.slice(item.path.lastIndexOf("/") + 1);
     const name = element("span", { className: "name", title: file }, item.title);
-    const link = element("a", { href: "#" + encodeURIComponent(item.path) }, cover, meta, name, element("span", { className: "sr" }, state));
+    const link = element("a", { href: "#" + encodeURIComponent(item.path) }, cover, meta, name, element("span", { className: "where" }, item.subfolder || item.folderName), element("span", { className: "sr" }, state));
     const button =
       withButton &&
       item.versions.includes("en") &&
@@ -1366,13 +1532,14 @@
     const badge = item.findings > 0 && element("a", { className: "badge", href: `#${encodeURIComponent(item.path)}&raport` }, findingsText(item.findings));
     if (badge) badge.ariaLabel = `Raport: ${findingsText(item.findings)}, ${item.title}`;
     const choices = [];
-    if (item.progress) choices.push(["Oznacz jako nieprzeczytany", () => change("/api/unread", { path: item.path })]);
+    if (!item.progress?.finished) choices.push(["Oznacz jako przeczytany", () => markRead(item)]);
+    if (item.progress) choices.push(["Oznacz jako nieprzeczytany", () => markUnread(item)]);
     if (item.changeable) {
-      const [language, text] = item.versions[0] === "en" ? ["pl", "To jest po polsku"] : ["en", "To jest po angielsku"];
-      choices.push([text, () => change("/api/language", { path: item.path, language })]);
+      const language = item.versions[0] === "en" ? "pl" : "en";
+      choices.push([`Oznacz jako ${LANGUAGE_NAMES[language]}`, () => markLanguage(item, language)]);
     }
     const more = element("button", { className: "more", ariaLabel: `Więcej: ${item.title}`, ariaHasPopup: "true", ariaExpanded: "false", onclick: () => openMenu(more, choices) }, symbol("icon-more", "icon"));
-    const row = element("li", { className: "tile" }, link, ...(choices.length ? [more] : []), ...(badge ? [badge] : []), ...(button ? [button] : []));
+    const row = element("li", { className: "tile" }, link, more, ...(badge ? [badge] : []), ...(button ? [button] : []));
     row.dataset.search = normalize(`${item.title} ${item.folderName} ${item.subfolder} ${file.replace(/\.\w+$/, "")}`);
     row.dataset.path = item.path;
     if (coverColors.has(item.path)) row.style.setProperty("--cover", coverColors.get(item.path));
@@ -1382,18 +1549,55 @@
     return row;
   }
 
+  // Marks can be taken back: the server forgets the entry and gets the old one again.
+  async function markUnread(item) {
+    if (!(await change("/api/unread", { path: item.path }))) return;
+    say(`Nieprzeczytany: ${item.title}`, { actions: [undo(() => restoreProgress(item))] });
+  }
+  async function markRead(item) {
+    if (!(await change("/api/read", { path: item.path }))) return;
+    say(`Przeczytany: ${item.title}`, { actions: [undo(() => restoreProgress(item))] });
+  }
+  const LANGUAGE_NAMES = { pl: "polski", en: "angielski" };
+  async function markLanguage(item, language) {
+    if (!(await change("/api/language", { path: item.path, language }))) return;
+    const back = () => change("/api/language", { path: item.path, language: item.versions[0] });
+    say(`Oznaczony jako ${LANGUAGE_NAMES[language]}: ${item.title}`, { actions: [undo(back)] });
+  }
+  // All comics of one directory without a Polish version; asked first, because it is taken back only one by one.
+  async function markFolder(folder, subfolder, count) {
+    const question = `Oznaczyć folder „${subfolder || folder.name}” jako polski? Zeszyty bez polskiej wersji: ${count}.`;
+    if (await ask(question, "Oznacz")) await change("/api/language", { folder: folder.path, subfolder, language: "pl" });
+  }
+  async function restoreProgress({ path, progress }) {
+    if (await command("/api/unread", { path })) await (progress ? change("/api/progress", { path, ...progress }) : refreshList());
+  }
+  const undo = (action) => element("button", { onclick: () => (hideToast(), action()) }, "Cofnij");
+
   // One menu for all tiles; it goes away with Esc, a click elsewhere or a scroll.
   function openMenu(button, choices) {
     const menu = $("menu"), box = button.getBoundingClientRect();
-    menu.replaceChildren(...choices.map(([text, action]) => element("button", { onclick: () => (menu.hidePopover(), action()) }, text)));
+    menu.replaceChildren(...choices.map(([text, action]) => element("button", { role: "menuitem", tabIndex: -1, onclick: () => (menu.hidePopover(), action()) }, text)));
     menu.showPopover();
     button.ariaExpanded = "true"; // it stays visible, so the focus can come back to it
     menu.ontoggle = (event) => event.newState === "closed" && (button.ariaExpanded = "false");
     menu.style.left = `${Math.min(box.left, innerWidth - menu.offsetWidth - 8)}px`;
     menu.style.top = `${Math.min(box.bottom + 4, innerHeight - menu.offsetHeight - 8)}px`;
     menu.firstChild.focus();
-    addEventListener("scroll", () => menu.hidePopover(), { once: true, passive: true });
+    menuAt = scrollY;
   }
+  // Only a scroll after the opening: the one that brought the button into the window is told a moment later.
+  let menuAt = 0;
+  addEventListener("scroll", () => scrollY !== menuAt && $("menu").matches(":popover-open") && $("menu").hidePopover(), { passive: true });
+
+  $("menu").onkeydown = (event) => {
+    const items = [...$("menu").children], at = items.indexOf(document.activeElement);
+    if (event.key === "Tab") return $("menu").hidePopover(); // the focus is back on its button and goes on from there
+    const next = { ArrowDown: at + 1, ArrowUp: at - 1, Home: 0, End: -1 }[event.key];
+    if (next === undefined) return;
+    event.preventDefault();
+    items.at(next % items.length).focus();
+  };
 
   const PLURAL = new Intl.PluralRules("pl");
   const issuesText = (count) => `${count} ${{ one: "zeszyt", few: "zeszyty", many: "zeszytów" }[PLURAL.select(count)]}`;
@@ -1441,7 +1645,7 @@
     const href = "#" + encodeURIComponent(item.path);
     const image = element("img", { alt: "", src: "/cover?" + new URLSearchParams({ path: item.path }), onerror: () => image.parentNode.remove() });
     $("now").replaceChildren(
-      element("a", { href, tabIndex: -1, ariaHidden: "true" }, image),
+      element("a", { className: "now-cover", href, tabIndex: -1, ariaHidden: "true" }, image),
       element(
         "div",
         {},
@@ -1453,7 +1657,7 @@
   }
 
   // The search and the filters are in the address, so they outlive a reload.
-  const FILTERS = { "only-pl": "polskie", unread: "nieprzeczytane" };
+  const FILTERS = { "only-pl": "polskie", "only-en": "do-przetlumaczenia", unread: "nieprzeczytane" };
   function loadFilters() {
     const query = new URLSearchParams(location.search);
     $("search").value = query.get("szukaj") || "";
@@ -1463,41 +1667,59 @@
     const query = new URLSearchParams();
     if ($("search").value.trim()) query.set("szukaj", $("search").value.trim());
     for (const [id, name] of Object.entries(FILTERS)) if ($(id).ariaPressed === "true") query.set(name, "1");
-    history.replaceState(null, "", location.pathname + (query.size ? `?${query}` : "") + location.hash);
+    history.replaceState(history.state, "", location.pathname + (query.size ? `?${query}` : "") + location.hash);
+    // Deep in the list the first match would lie far above: the results start under the tools, and clearing goes back.
+    const was = $("comics").classList.contains("filtering"), before = scrollY;
     filterList();
+    const filtering = $("comics").classList.contains("filtering");
+    if (filtering && !was) unfiltered = before;
+    const start = $("comics").getBoundingClientRect().top + scrollY - $("tools").offsetHeight;
+    if (!filtering && was && unfiltered !== null) scrollTo(0, unfiltered);
+    else if (scrollY > start) scrollTo(0, start);
+    if (!filtering) unfiltered = null;
   }
+  let unfiltered = null; // where the whole list was before the search or the filter
   function clearFilters() {
     $("search").value = "";
     for (const id of Object.keys(FILTERS)) $(id).ariaPressed = "false";
     changeFilters();
-    $("search").focus();
+    $("search").focus({ preventScroll: true });
   }
 
   function filterList() {
     const typed = $("search").value, words = normalize(typed).split(" ").filter(Boolean);
-    const polish = $("only-pl").ariaPressed === "true", unread = $("unread").ariaPressed === "true";
-    const filtering = words.length > 0 || polish || unread;
+    const polish = $("only-pl").ariaPressed === "true", english = $("only-en").ariaPressed === "true", unread = $("unread").ariaPressed === "true";
+    const filtering = words.length > 0 || polish || english || unread;
+    const joined = words.join(""); // "spiderman" finds "Spider-Man" too
     for (const tile of $("comics").querySelectorAll(".tile"))
       tile.hidden = !(
-        words.every((word) => tile.dataset.search.includes(word)) &&
+        (words.every((word) => tile.dataset.search.includes(word)) || tile.dataset.search.replaceAll(" ", "").includes(joined)) &&
         (!polish || "pl" in tile.dataset) &&
+        (!english || !("pl" in tile.dataset)) &&
         (!unread || !("finished" in tile.dataset))
       );
-    // Groups and subfolders without a match disappear; the others count their matches. "Czytasz teraz" would show them twice.
+    // Groups and subfolders without a match disappear; the others count their matches.
     for (const part of $("comics").querySelectorAll(".part")) {
       const found = part.querySelectorAll(".tile:not([hidden])").length;
-      part.hidden = filtering && (!found || part.classList.contains("reading"));
+      part.hidden = filtering && !found;
       const heading = part.firstElementChild, all = Number(heading.dataset.all);
       if (all) heading.dataset.count = filtering ? `${found} z ${all}` : issuesText(all);
     }
+    for (const shelf of $("list").querySelectorAll(".shelf")) {
+      const tiles = [...shelf.children].filter((tile) => !tile.hidden);
+      const tile = tiles.find((tile) => tile.contains(document.activeElement)) || tiles[0];
+      if (tile) stopAt(tile);
+    }
     for (const option of $("jump").options) option.disabled = !!option.group?.hidden;
     $("comics").classList.toggle("filtering", filtering);
-    $("now").hidden = filtering || !$("now").childElementCount;
+    $("comics").classList.toggle("searching", words.length > 0);
+    $("jump").classList.toggle("off", words.length > 0); // no headings to go to
+    $("now").hidden = !$("now").childElementCount;
     const tiles = [...rows.values()], found = tiles.filter(({ row }) => !row.hidden).length;
     const polishCount = tiles.filter(({ row }) => "pl" in row.dataset).length;
     $("totals").textContent = !tiles.length ? "" : filtering ? `${found} z ${issuesText(tiles.length)}` : `${issuesText(tiles.length)} · ${polishCount} po polsku`;
     const none = filtering && !found;
-    const filters = [...(polish ? ["po polsku"] : []), ...(unread ? ["nieprzeczytane"] : [])];
+    const filters = [...(polish ? ["po polsku"] : []), ...(english ? ["do przetłumaczenia"] : []), ...(unread ? ["nieprzeczytane"] : [])];
     $("no-results").hidden = !none;
     $("no-results").firstElementChild.textContent = !none
       ? ""
@@ -1527,10 +1749,30 @@
     return heading;
   }
 
+  // Tab stops once on every shelf; the arrows go from cover to cover, and Tab on one goes through its own buttons.
+  function stopAt(tile) {
+    for (const other of tile.parentNode.children) for (const control of other.querySelectorAll("a[href], button")) control.tabIndex = other === tile ? 0 : -1;
+  }
+  $("list").addEventListener("focusin", (event) => event.target.closest(".tile") && stopAt(event.target.closest(".tile")));
+  // The next item to an arrow key: beside in the order of reading, above or below by the place on the screen.
+  function moveFocus(key, from, items, what) {
+    const at = items.indexOf(from);
+    if (at < 0 || !["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(key)) return false;
+    let next = items[key === "ArrowLeft" ? at - 1 : at + 1];
+    if (key === "ArrowUp" || key === "ArrowDown") {
+      const down = key === "ArrowDown", here = from.getBoundingClientRect();
+      const boxes = items.map((item) => ({ item, box: item.getBoundingClientRect() })).filter(({ box }) => (down ? box.top >= here.bottom : box.bottom <= here.top));
+      const row = down ? Math.min(...boxes.map(({ box }) => box.top)) : Math.max(...boxes.map(({ box }) => box.top));
+      next = boxes.filter(({ box }) => Math.abs(box.top - row) < 2).sort((a, b) => Math.abs(a.box.left - here.left) - Math.abs(b.box.left - here.left))[0]?.item;
+    }
+    next?.querySelector(what).focus();
+    return !!next;
+  }
+
   // A new drawing of the list leaves the same comic under the eyes and under the focus.
   function keepPlace() {
     const active = document.activeElement || document.body, tile = active.closest(".tile"), hero = $("now").contains(active);
-    const shelved = !!tile?.closest(".reading");
+    const shelved = !!tile?.closest(".reading"), at = shelved ? [...tile.parentNode.children].indexOf(tile) : -1;
     const onScreen = (row) => row.checkVisibility() && row.getBoundingClientRect().bottom > 0;
     const anchor = tile && !shelved ? tile : [...rows.values()].find(({ row }) => onScreen(row))?.row;
     const top = anchor?.getBoundingClientRect().top;
@@ -1539,8 +1781,9 @@
       if (scrollY > 0 && row?.checkVisibility()) scrollBy(0, row.getBoundingClientRect().top - top);
       if (hero) return $("now").querySelector(".go")?.focus({ preventScroll: true });
       if (!tile) return;
-      const same = [...$("comics").querySelectorAll(shelved ? ".reading .tile" : ".part:not(.reading) .tile")].find((other) => other.dataset.path === tile.dataset.path);
-      same?.querySelector("a[href]")?.focus({ preventScroll: true });
+      const others = [...$(shelved ? "reading" : "comics").querySelectorAll(".tile")];
+      const same = others.find((other) => other.dataset.path === tile.dataset.path) || (shelved && (others[at] || others.at(-1))); // gone from the shelf: its neighbour
+      (same ? same.querySelector("a[href]") : $("now").querySelector(".go"))?.focus({ preventScroll: true });
     };
   }
 
@@ -1554,7 +1797,7 @@
       return tile.checkVisibility() && box.bottom > 0 && box.top < innerHeight;
     };
     const row = rows.get(path)?.row;
-    let tile = [row, ...$("comics").querySelectorAll(".reading .tile")].find((other) => other?.dataset.path === path && seen(other));
+    let tile = [row, ...$("reading").querySelectorAll(".tile")].find((other) => other?.dataset.path === path && seen(other));
     if (!tile && row?.checkVisibility() && (!left || left.inFolder)) {
       row.scrollIntoView({ block: "center" });
       tile = row;
@@ -1578,11 +1821,8 @@
       .sort((a, b) => b.progress.opened - a.progress.opened)
       .slice(0, 6);
     drawNow(reading[0]);
-    if (reading.length > 1) {
-      const shelf = part("section", element("h2", {}, "Czytasz teraz"), element("ul", { className: "shelf" }, ...reading.slice(1).map((item) => drawItem(item, false))));
-      shelf.classList.add("reading");
-      parts.push(shelf);
-    }
+    $("reading").replaceChildren(element("ul", { className: "shelf" }, ...reading.slice(1).map((item) => drawItem(item, false))));
+    $("reading").hidden = reading.length < 2;
     if (!folders.length)
       parts.push(
         element(
@@ -1613,11 +1853,15 @@
       for (const [subfolder, items] of subfolders) {
         if (!items.length) continue;
         const shelf = element("ul", { className: "shelf" }, ...items.map((item) => drawItem(item, true)));
-        const piece = part("div");
+        const piece = part("div"), english = items.filter((item) => item.changeable && item.versions[0] === "en").length;
+        const more = element("button", { className: "more", ariaLabel: `Więcej: ${subfolder || folder.name}`, ariaHasPopup: "true", ariaExpanded: "false" }, symbol("icon-more", "icon"));
+        more.onclick = () => openMenu(more, [["Oznacz cały folder jako polski", () => markFolder(folder, subfolder, english)]]);
+        if (english > 1 && !subfolder) group.firstElementChild.append(more);
         if (subfolder) {
           const heading = element("h3");
           heading.dataset.all = items.length;
           piece.append(foldable(heading, piece, hash(folder.path + "\0" + subfolder), subfolder));
+          if (english > 1) heading.append(more);
           jump("– " + subfolder, piece);
         }
         piece.append(shelf);
@@ -1625,12 +1869,25 @@
       }
     }
     $("comics").replaceChildren(...parts);
-    $("search").hidden = $("only-pl").hidden = $("unread").hidden = !folders.length;
-    $("jump").replaceChildren(new Option("Skocz do folderu", ""), ...jumps);
+    for (const id of ["search", ...Object.keys(FILTERS)]) $(id).hidden = !folders.length;
+    $("jump").replaceChildren(new Option(JUMP, ""), ...jumps);
     $("jump").hidden = jumps.length < 2;
     filterList();
     restore();
+    drawHere();
   }
+
+  // Deep in the list the headings are far above, so the closed field of the jump names the folder on the screen.
+  const JUMP = "Skocz do folderu";
+  function drawHere() {
+    const [first, ...others] = $("jump").options, edge = $("tools").getBoundingClientRect().bottom + 24;
+    if (!first || $("list").hidden) return;
+    const above = others.filter(({ group }) => group.firstElementChild.checkVisibility() && group.firstElementChild.getBoundingClientRect().top < edge);
+    const text = above.at(-1)?.text.replace(/^– /, "") || JUMP;
+    if (first.text !== text) first.text = text;
+  }
+  let drawingHere = 0;
+  addEventListener("scroll", () => (drawingHere ||= requestAnimationFrame(() => ((drawingHere = 0), drawHere()))), { passive: true });
 
   // Go to a folder, unfolding it on the way.
   $("jump").onchange = (event) => {
@@ -1721,7 +1978,9 @@
     $("typed").value = "";
   }
 
+  let foldersFrom = 0; // the section lies at the top; closing it goes back to where the list was
   function openFolders(adding) {
+    foldersFrom = scrollY;
     $("folders").hidden = false;
     $("folders-switch").setAttribute("aria-expanded", true);
     if (adding) addFolder();
@@ -1732,13 +1991,16 @@
     $("folders-switch").setAttribute("aria-expanded", false);
     closeBrowser();
     showFoldersError("");
-    $("folders-switch").focus();
+    scrollTo(0, foldersFrom);
+    $("folders-switch").focus({ preventScroll: true });
   }
 
   $("search").oninput = changeFilters;
   for (const id of Object.keys(FILTERS))
     $(id).onclick = () => {
       $(id).ariaPressed = String($(id).ariaPressed !== "true");
+      const other = { "only-pl": "only-en", "only-en": "only-pl" }[id]; // together they would leave nothing
+      if (other) $(other).ariaPressed = "false";
       changeFilters();
     };
   $("clear").onclick = clearFilters;
@@ -1772,9 +2034,13 @@
   };
   async function open() {
     const hash = location.hash, closed = comic ? path : "";
+    leaving = false;
+    if (hash.length > 1 && !history.state) history.replaceState(replacing || { fromList: !$("list").hidden }, "");
+    replacing = null;
     if (!active()) jobTitle = ""; // the end of a translation was seen
     const [name, flag] = hash.slice(1).split("&"); // "&raport" opens the report too
     let error = "", opened = null, wanted = "";
+    const clicked = document.activeElement.closest(".tile, #now"), slow = setTimeout(() => clicked?.classList.add("opening"), 250);
     try {
       wanted = decodeURIComponent(name);
       if (wanted && $("list").hidden && $("reader").hidden) loading("Otwieram zeszyt…");
@@ -1782,6 +2048,8 @@
     } catch (problem) {
       error = problem.message;
     }
+    clearTimeout(slow);
+    clicked?.classList.remove("opening");
     if (location.hash !== hash) return; // the user has already gone elsewhere
     // The old view stays whole until the new one takes its place. Then everything changes in one step, so a key pressed
     // in between never meets the new comic with the path and page of the old one.
@@ -1789,7 +2057,8 @@
       if (location.hash !== hash) return; // gone elsewhere before the transition began
       drawn.clear();
       stage.replaceChildren();
-      marked = null;
+      marked = jump = null;
+      $("return").hidden = true;
       $("report").hidden = true;
       $("report-switch").setAttribute("aria-pressed", false);
       toggleGrid(false);
@@ -1797,7 +2066,7 @@
       $("end").hidden = true;
       $("hint").hidden = true;
       hideToast();
-      $("job-status").hidden = true;
+      $("job-status").hidden = $("job-stop").hidden = true;
       ended = false;
       for (const dialog of document.querySelectorAll("dialog[open]")) dialog.close();
       if (opened && !$("list").hidden) {
@@ -1828,16 +2097,18 @@
       timer = setTimeout(watch, 5000);
     }
     if (location.hash !== hash) return;
-    if (wanted) history.replaceState(null, "", location.pathname + location.search); // a reload must not repeat the error
+    if (wanted) history.replaceState(history.state, "", location.pathname + location.search); // a reload must not repeat the error
     draw(wanted, flag, error);
     if (first && closed) returnTo(closed);
+    else if (first && kept?.search === location.search) scrollTo(0, kept.y);
   }
 
   function draw(wanted, flag, error) {
     loading("");
     $("list").hidden = !!comic;
     $("reader").hidden = !comic;
-    if (comic || error) showError(error);
+    if (comic) showError("");
+    if (error) lost ? showError(error) : say(error, { failed: true });
     drawTitle();
     drawMini();
     if (!comic) return;
@@ -1848,14 +2119,7 @@
     path = wanted;
     page = Math.min(Math.max(Math.trunc(comic.page) || 1, 1), comic.pages);
     mode = ["two", "one", "width"].includes(saved) ? saved : "two";
-    $("title").textContent = $("title").title = comic.title; // the tooltip holds a title cut short
-    $("problem").textContent = comic.problem;
-    $("problem").hidden = !comic.problem;
-    $("report-switch").hidden = !comic.report;
-    slider.style.setProperty("--pages", comic.pages);
-    $("segments").classList.toggle("merged", comic.pages > 120);
-    $("segments").replaceChildren(...Array.from({ length: comic.pages }, () => element("i")));
-    comic.report ? loadReport() : (findings = []);
+    drawComic();
     setLanguage(comic.versions[0]); // Polish comes first
     // Left on the last view: read to the end, so it opens from the start. "finished" stays for good, so it cannot tell.
     if (views().length > 1 && current() === views().length - 1) page = 1;
@@ -1866,8 +2130,21 @@
     if (flag === "raport" && comic.report) openReport();
   }
 
+  // What the bar says about the comic, apart from the page.
+  function drawComic() {
+    $("title").textContent = $("title").title = comic.title; // the tooltip holds a title cut short
+    $("problem").textContent = comic.problem;
+    $("problem").hidden = !comic.problem;
+    $("report-switch").hidden = !comic.report;
+    slider.style.setProperty("--pages", comic.pages);
+    $("segments").classList.toggle("merged", comic.pages > 120);
+    $("segments").replaceChildren(...Array.from({ length: comic.pages }, () => element("i")));
+    comic.report ? loadReport() : (findings = []);
+  }
+
   $("report-switch").onclick = () => ($("report").hidden ? openReport() : closeReport());
-  $("back").onclick = () => (location.hash = "");
+  $("return").onclick = goBack;
+  $("back").onclick = leave;
   $("previous").onclick = () => turn(-1);
   $("next").onclick = () => turn(1);
   $("grid-switch").onclick = () => ($("grid").hidden ? openGrid() : closeGrid());
@@ -1881,8 +2158,12 @@
   $("grid-close").onclick = closeGrid;
   for (const button of $("modes").children) button.onclick = () => setMode(button.dataset.mode);
   $("translate").onclick = () => active() || startTranslation(path);
+  $("job-stop").onclick = stopJob;
   $("mark-polish").onclick = async () => {
-    if (await command("/api/language", { path, language: "pl" })) open();
+    if (await command("/api/language", { path, language: "pl" })) await open();
+    else return;
+    const marked = path;
+    say(`Oznaczony jako polski: ${comic.title}`, { actions: [undo(async () => (await command("/api/language", { path: marked, language: "en" })) && path === marked && open())] });
   };
   jobClose.append(symbol("icon-close", "icon"));
   $("fullscreen").onclick = toggleFullscreen;
@@ -1937,15 +2218,19 @@
     "=": () => zoomBy(1.25),
     "-": () => zoomBy(1 / 1.25),
     0: () => resetZoom(),
+    Backspace: goBack,
     Home: () => goTo(1),
     End: () => goTo(comic.pages),
     PageUp: () => stage.scrollBy(0, -stage.clientHeight * 0.9),
     PageDown: () => stage.scrollBy(0, stage.clientHeight * 0.9),
   };
   stage.addEventListener("wheel", wheel, { passive: false }); // Ctrl+wheel must not zoom the browser page
+  let lastRight = -Infinity;
   addEventListener("keyup", () => (held = false));
   addEventListener("keydown", (event) => {
     held = event.repeat;
+    const paused = event.timeStamp - lastRight > 500;
+    if (event.key === "ArrowRight") lastRight = event.timeStamp;
     const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
     const target = event.target instanceof Element ? event.target : document.body;
     if (document.querySelector("dialog[open]")) {
@@ -1957,27 +2242,31 @@
     if (!comic) {
       if (key === "Escape" && !$("folders").hidden) return closeFolders();
       if (event.ctrlKey || event.altKey || event.metaKey || target.matches("input, select")) return;
+      const from = target.closest(".tile");
+      if (from && moveFocus(key, from, [...from.closest("#reading, #comics").querySelectorAll(".tile")].filter((tile) => tile.checkVisibility()), "a[href]")) return event.preventDefault();
       if (key !== "/" && key !== "?") return;
       event.preventDefault();
-      return key === "?" ? openKeys() : $("search").focus();
+      return key === "?" ? openKeys() : $("search").focus({ preventScroll: true }); // it is in the window already
     }
     if (comic && ended) {
       if (event.repeat || event.ctrlKey || event.altKey || event.metaKey) return; // a held arrow must not fall into the next issue
-      if (key === "ArrowRight") openNext();
+      // Pages turned quickly one after another stop at the card.
+      if (key === "ArrowRight") paused && openNext();
       else if (key === "ArrowLeft") show();
-      else if (key === "Escape") location.hash = "";
+      else if (key === "Escape") leave();
       else if (key === "?") openKeys();
       else return; // Enter and Tab work on the buttons
       return event.preventDefault();
     }
     if (comic && !$("grid").hidden) {
-      if (key !== "Escape" && key !== "g") return; // Tab and Enter work on the pictures
-      event.preventDefault();
-      return closeGrid();
+      if (key === "Escape" || key === "g") closeGrid();
+      else if (!moveFocus(key, target.closest("#grid li"), [...$("grid").querySelectorAll("li")], "button")) return; // Tab and Enter work on the pictures
+      return event.preventDefault();
     }
-    if (comic && key === "Escape" && !document.fullscreenElement) {
+    if (key === "Escape" && !document.fullscreenElement) {
       event.preventDefault();
-      return $("report").hidden ? (location.hash = "") : closeReport();
+      if (zoom.scale > 1) return resetZoom();
+      return $("report").hidden ? leave() : closeReport();
     }
     if (event.ctrlKey || event.altKey || event.metaKey || !Object.hasOwn(KEYS, key)) return;
     // Space presses a button reached with the keyboard; on the finding already shown it compares with the original.
@@ -2000,6 +2289,8 @@
   addEventListener("blur", () => endPeek()); // the key may be let go in another window
   addEventListener("hashchange", open);
   history.scrollRestoration = "manual"; // the list goes back to its place by itself
+  const kept = JSON.parse(sessionStorage.getItem("list") || "null"); // also after a reload
+  addEventListener("pagehide", () => !$("list").hidden && sessionStorage.setItem("list", JSON.stringify({ y: scrollY, search: location.search })));
   loadFilters();
   open();
 </script>
