@@ -41,7 +41,8 @@ def browser() -> Iterator[Browser]:
 
 @pytest.fixture
 def page(browser: Browser, server: ReaderServer) -> Iterator[Page]:
-    context = browser.new_context(base_url=f"http://127.0.0.1:{server.server_port}")
+    # Without motion, so nothing is clicked or measured half way; the tests of the motion turn it on.
+    context = browser.new_context(base_url=f"http://127.0.0.1:{server.server_port}", reduced_motion="reduce")
     page = context.new_page()
     yield page
     context.close()
@@ -221,6 +222,45 @@ def test_the_slider_has_a_segment_for_a_page_and_marks_the_findings(page: Page, 
     expect(page.locator("#position")).to_have_text("4–5 / 7")
     expect(page.locator("#segments i.read")).to_have_count(5)
     expect(page.locator("#segments i.current")).to_have_count(2)  # both pages on the screen stand out
+
+
+def test_motion_only_where_it_helps(page: Page, folder: Path) -> None:
+    make_cbz(folder / "a.cbz", {f"{number}.png": png((200, 300)) for number in range(1, 12)})
+    page.add_init_script("""window.slides = 0; const animate = Element.prototype.animate;
+        Element.prototype.animate = function (...args) { if (this.classList.contains("view")) window.slides++; return animate.apply(this, args); };""")
+    page.emulate_media(reduced_motion="no-preference")
+    slides = lambda: page.evaluate("window.slides")
+    position = page.locator("#position")
+    page.goto("/")
+    page.locator(".tile > a").first.click()  # from the list to the reader and back, through a view transition
+    expect(position).to_have_text("1 / 11")
+    page.locator("#back").click()
+    expect(page.locator("#list")).to_be_visible()
+    page.locator(".tile > a:visible").first.click()
+    expect(page.locator("#reader")).to_be_visible()
+
+    page.keyboard.press("ArrowRight")
+    assert slides() == 1
+    page.keyboard.press("ArrowRight")  # at once after the last turn
+    assert slides() == 1
+    page.wait_for_timeout(300)
+    page.keyboard.down("ArrowRight")
+    page.wait_for_timeout(300)
+    page.keyboard.down("ArrowRight")  # held, so it repeats
+    page.keyboard.up("ArrowRight")
+    assert slides() == 2
+    expect(position).to_have_text("8–9 / 11")
+
+    page.wait_for_timeout(300)
+    page.keyboard.press("+")
+    page.locator("#next").click()  # a zoomed page is left at once
+    assert slides() == 2
+
+    page.emulate_media(reduced_motion="reduce")
+    page.wait_for_timeout(300)
+    page.keyboard.press("ArrowLeft")
+    expect(position).to_have_text("8–9 / 11")
+    assert slides() == 2
 
 
 def test_end_of_an_issue_offers_the_next(page: Page, folder: Path) -> None:
@@ -519,6 +559,7 @@ def test_the_translation_makes_waves_one_line_for_a_page(page: Page, folder: Pat
     state: dict[str, object] = {"state": "running", "path": str(folder / "a.cbz"), "title": "a", "page": 3, "pages": 4}
     job_stub(page, state)
     lines, waving = page.locator("#job .waves path"), page.locator("#job .waves path.on")
+    page.emulate_media(reduced_motion="no-preference")
     page.goto("/")
     expect(lines).to_have_count(4)
     expect(waving).to_have_count(2)

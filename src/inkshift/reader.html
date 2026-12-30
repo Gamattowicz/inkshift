@@ -121,7 +121,6 @@
   @keyframes fill { from { width: 0; } }
   .read { width: 1rem; height: 1rem; color: var(--muted); animation: pop .4s cubic-bezier(.3, 1.6, .5, 1); }
   @keyframes pop { from { transform: scale(.3); opacity: 0; } }
-  @media (prefers-reduced-motion: reduce) { .meta .progress span, .read, .mark::before, .mark::after { animation: none !important; } }
   .action { border: 1px solid rgb(244 241 232 / .45); padding: .45rem .9rem; font: var(--label); letter-spacing: .12em; text-transform: uppercase; }
   .action:enabled:not([aria-disabled="true"]):hover { background: var(--cream); border-color: var(--cream); color: var(--navy); }
   #tools .action[aria-pressed="true"], .tile > .action:enabled:not([aria-disabled="true"]):hover { background: var(--red); border-color: var(--red); color: #fff; }
@@ -166,7 +165,7 @@
   .view.current { display: flex; justify-content: center; align-items: center; min-height: 100%; transform-origin: 0 0; }
   /* --ratio is the width of the whole view divided by its height, so the pages fit before they load. */
   .page { position: relative; overflow: clip; flex: none; height: min(100cqh, 100cqw / var(--ratio)); background: var(--raised); }
-  #stage[data-mode="width"] { overflow-y: auto; }
+  #stage[data-mode="width"] { overflow: hidden auto; }
   #stage[data-mode="width"] .page { width: 100%; height: auto; }
   /* The slider: one segment for a page, red as far as the comic is read; the pages on the screen are cream and tall.
      A finding of the report is an amber dot on its own line above, so it never hides where the reader is.
@@ -244,7 +243,6 @@
   #bar { grid-area: 2 / 1 / 3 / -1; z-index: 2; align-self: end; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 0 1rem; padding: .2rem .75rem .45rem; background: var(--deep); transition: opacity .2s ease-out; }
   #reader.idle:not(:has(#bar:hover, #bar :focus-visible, #grid:not([hidden]), #end:not([hidden]), #keys[open])) #bar { opacity: 0; }
   #reader.idle #stage:not(.zoomed) { cursor: none; }
-  @media (prefers-reduced-motion: reduce) { #bar { transition: none; } }
   #bar > div { display: flex; align-items: center; gap: .5rem; min-width: 0; }
   #bar > div:last-child { justify-content: flex-end; }
   #bar button, #position, #only { font: var(--label); letter-spacing: .1em; text-transform: uppercase; }
@@ -278,6 +276,14 @@
   @container (max-width: 8rem) { #marker p:first-child { display: none; } #marker p:last-child { font-size: .9rem; padding: .2rem .4rem; width: fit-content; } }
   @media (max-width: 1640px) { #bar { grid-template-columns: minmax(0, 1fr) auto auto; } }
   @media (max-width: 1200px) { #title { display: none; } #bar { display: flex; flex-wrap: wrap; justify-content: center; } #bar > div:last-child { flex-wrap: wrap; justify-content: center; } }
+
+  /* What opens comes in softly; the list and the reader fade into each other (see fade()). */
+  #folders, #report, #grid, #end, #keys[open], #hint, #toast, .waves { animation: arrive .18s ease-out; }
+  .waves { animation-duration: .6s; }
+  @keyframes arrive { from { opacity: 0; translate: 0 .5rem; } }
+  ::view-transition { pointer-events: none; } /* a click during the fade is not lost */
+  ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .16s; }
+  @media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation: none !important; transition: none !important; } }
 </style>
 
 <!-- Flags drawn here: Windows shows no flag emoji. -->
@@ -664,14 +670,20 @@
     if (comic.next) location.hash = "#" + encodeURIComponent(comic.next.path);
   }
 
+  // A turned page slides in from its side, but not when pages fly by (a held key, a quick next turn) or are zoomed.
+  let turned = -Infinity, held = false; // held: the key that turns is repeating
   function turn(step) {
     if (ended) return step < 0 && show(); // back to the last page
     const pages = views()[current() + step];
     if (!pages) return step > 0 && showEnd();
+    const now = performance.now();
+    const slides = !held && !still.matches && zoom.scale === 1 && now - turned >= 250;
+    turned = now;
     marked = null;
     page = pages[0];
     show();
     stage.scrollTop = 0;
+    if (slides) drawn.get(current()).animate([{ translate: `${step * 3}rem 0`, opacity: 0.4 }, { translate: "0 0", opacity: 1 }], { duration: 160, easing: "cubic-bezier(.2, .8, .2, 1)" });
   }
 
   let lastWheel = 0, lastTurn = 0;
@@ -1431,6 +1443,14 @@
     if (typed) changeFolders({ add: typed });
   };
 
+  // The list and the reader fade into each other; without View Transitions, or with motion off, they change at once.
+  function fade(change) {
+    if (still.matches || !document.startViewTransition) return change();
+    const transition = document.startViewTransition(change);
+    transition.ready.catch(() => {}); // skipped, e.g. in a hidden tab; the change itself is made all the same
+    return transition.updateCallbackDone;
+  }
+
   async function open() {
     const hash = location.hash;
     if (!active()) jobTitle = ""; // the end of a translation was seen
@@ -1459,9 +1479,11 @@
     comic = opened;
     if (!comic) {
       // The list drawn before is shown at once and brought up to date when the answer comes.
-      if ($("comics").childElementCount) {
-        $("reader").hidden = true;
-        $("list").hidden = false;
+      if ($("comics").childElementCount && $("list").hidden) {
+        await fade(() => {
+          $("reader").hidden = true;
+          $("list").hidden = false;
+        });
       }
       try {
         await sending; // the list shows the page just left
@@ -1473,6 +1495,12 @@
       if (location.hash !== hash) return;
       if (wanted) history.replaceState(null, "", location.pathname + location.search); // a reload must not repeat the error
     }
+    // From the list the reader fades in with its pages already drawn.
+    if (comic && $("reader").hidden) await fade(() => draw(wanted, flag, error));
+    else draw(wanted, flag, error);
+  }
+
+  function draw(wanted, flag, error) {
     $("list").hidden = !!comic;
     $("reader").hidden = !comic;
     if (comic || error) showError(error);
@@ -1553,7 +1581,9 @@
     PageDown: () => stage.scrollBy(0, stage.clientHeight * 0.9),
   };
   stage.addEventListener("wheel", wheel, { passive: false }); // Ctrl+wheel must not zoom the browser page
+  addEventListener("keyup", () => (held = false));
   addEventListener("keydown", (event) => {
+    held = event.repeat;
     if (!comic && event.key === "Escape" && !$("folders").hidden) return closeFolders();
     const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
     if (comic && $("keys").open) {

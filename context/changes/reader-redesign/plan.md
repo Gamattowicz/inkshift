@@ -314,24 +314,24 @@ Ciasteczka `inkshift` i `inkshift-folds` bez zmian.
 
 #### Automated
 
-- [x] 3.1 Wszystkie testy przechodzą: `uv run pytest`
-- [x] 3.2 Sprawdzanie typów przechodzi: `uv run mypy src`
+- [x] 3.1 Wszystkie testy przechodzą: `uv run pytest` — 5e173c1
+- [x] 3.2 Sprawdzanie typów przechodzi: `uv run mypy src` — 5e173c1
 
 #### Manual
 
-- [x] 3.3 Na prawdziwym komiksie pasek, przełącznik i raport są czytelne i nie przeszkadzają w czytaniu wieczorem
-- [x] 3.4 Suwak pokazuje, gdzie są uwagi, a podgląd i przeciąganie działają
-- [x] 3.5 Karta końca, siatka stron i ściąga wyglądają spójnie z resztą
+- [x] 3.3 Na prawdziwym komiksie pasek, przełącznik i raport są czytelne i nie przeszkadzają w czytaniu wieczorem — 5e173c1
+- [x] 3.4 Suwak pokazuje, gdzie są uwagi, a podgląd i przeciąganie działają — 5e173c1
+- [x] 3.5 Karta końca, siatka stron i ściąga wyglądają spójnie z resztą — 5e173c1
 
 ### Phase 4: Ruch i dokumentacja
 
 #### Automated
 
-- [ ] 4.1 Wszystkie testy przechodzą: `uv run pytest`
-- [ ] 4.2 Sprawdzanie typów przechodzi: `uv run mypy src`
+- [x] 4.1 Wszystkie testy przechodzą: `uv run pytest`
+- [x] 4.2 Sprawdzanie typów przechodzi: `uv run mypy src`
 
 #### Manual
 
-- [ ] 4.3 Przewracanie i przejście do czytnika są płynne na prawdziwych, dużych stronach i nie spowalniają czytania; szybkie przewracanie nie ma animacji
-- [ ] 4.4 Przy wyłączonych animacjach w systemie nic się nie rusza
-- [ ] 4.5 W wąskim oknie (390 px) lista i czytnik się nie rozjeżdżają
+- [x] 4.3 Przewracanie i przejście do czytnika są płynne na prawdziwych, dużych stronach i nie spowalniają czytania; szybkie przewracanie nie ma animacji
+- [x] 4.4 Przy wyłączonych animacjach w systemie nic się nie rusza
+- [x] 4.5 W wąskim oknie (390 px) lista i czytnik się nie rozjeżdżają

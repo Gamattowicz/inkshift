@@ -42,6 +42,7 @@ Komenda wypisuje adres czytnika. Ctrl+C kończy pracę. Czytnik jest dostępny t
 - Pole szukania filtruje listę po tytule i nazwie folderu, bez względu na wielkość liter i polskie znaki: „zolw” znajduje „Żółw”. Esc czyści pole. Przełączniki „Po polsku” i „Nieprzeczytane” obok zawężają listę razem z szukaniem; po odświeżeniu są wyłączone.
 - Kliknięcie nazwy folderu albo podfolderu zwija go i rozwija. Zwinięte zostają po odświeżeniu, a szukanie i filtry pokazują także to, co jest w nich.
 - Komiks otwiera się na ostatnio czytanej stronie. Postęp jest zapisany na serwerze, więc przetrwa restart i otwarcie w innej przeglądarce.
+- Przewracana strona lekko się wsuwa, a lista i czytnik przenikają się. Przy wyłączonych animacjach w systemie nic się nie rusza.
 
 Czytnik zapisuje w katalogu użytkownika (zmienne `XDG_CONFIG_HOME`, `XDG_DATA_HOME` i `XDG_CACHE_HOME` zmieniają te miejsca):
 
