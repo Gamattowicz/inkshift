@@ -55,7 +55,7 @@
   #now, #job, #reading { min-width: 0; }
   #now { flex: 0 1 auto; max-width: 31rem; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 0 1.75rem; }
   #now img { display: block; width: 9.25rem; aspect-ratio: 2 / 3; object-fit: cover; object-position: right top; background: var(--raised); box-shadow: 0 .4rem 1rem rgb(0 0 0 / .35); }
-  #reading { flex: 0 3 auto; }
+  #reading { flex: 0 99 auto; } /* fewer covers rather than a title cut short */
   /* As wide as the covers that fit whole; the others are a scroll away. */
   #reading .shelf { display: flex; gap: 1.25rem; margin: -.4rem; padding: .4rem; max-width: calc(round(down, 100% + 1.25rem, var(--mini) + 1.25rem) - .45rem); overflow-x: auto; scrollbar-width: thin; }
   #reading .tile { flex: none; width: var(--mini); }
@@ -65,7 +65,7 @@
   #top #job { flex: 0 1 26rem; }
   #top #job.active { flex: 1 0 22.5rem; } /* its caption and "Przerwij" fit in one row */
   @media (max-width: 75rem) { #top { flex-wrap: wrap; } #now { flex: 1 1 20rem; } #reading { flex: 1 1 16rem; } #top #job, #top #job.active { flex: 1 1 100%; } }
-  @media (min-width: 100rem) { :root { --mini: 8.5rem; } #now { max-width: 36rem; } #now img { width: 11rem; } }
+  @media (min-width: 100rem) { :root { --mini: 8.5rem; } #now { max-width: 40rem; } #now img { width: 11rem; } }
   @media (max-width: 40rem) { #now img { width: 7rem; } }
   #now h2 { margin: 0; font: var(--title); }
   /* Clamped on the link, without padding below, so no part of a third line shows under the second. */
@@ -91,6 +91,8 @@
   #library:has(> #index:not([hidden])) { display: grid; grid-template-columns: 18rem minmax(0, 1fr); gap: 2.5rem; }
   #shown:not(.searching) #shelf { display: grid; gap: 2.5rem; }
   .part > header { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; }
+  #shown .part > header h2 { max-width: calc(100% - 3rem); } /* its menu stays beside it */
+  #notes:not(:empty) { margin-bottom: 1.5rem; }
   .part > header .action { text-decoration: none; }
   .part > header .action[data-dir]::before { content: "← " / ""; }
   .part > header .action:hover { background: var(--cream); border-color: var(--cream); color: var(--navy); }
@@ -223,6 +225,7 @@
   /* The translation has its own place above the list, so neither the search nor a long scroll hides it. */
   #job { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem 1rem; padding: .8rem 1rem; background: var(--raised); }
   #job a { padding-block: .15rem; }
+  #job [role="status"]:empty { position: absolute; } /* or its gap would push the button aside */
   #job:not(.active) { position: relative; padding-right: 3.25rem; }
   #job > .close { position: absolute; top: .7rem; right: .75rem; } /* in the corner, not in a row of its own */
   #job .primary { padding: .45rem .9rem; background: var(--red); border-color: var(--red); color: #fff; text-decoration: none; }
@@ -991,7 +994,7 @@
     ($("end").querySelector(".next") || back).focus(); // Enter goes on reading; it never starts a translation
   }
   async function translateNext() {
-    if (active()) return;
+    if (active()) return sayBusy();
     await startTranslation(comic.next.path);
     if (ended) showEnd();
   }
@@ -1428,10 +1431,11 @@
     return !error;
   }
 
+  const sayBusy = () => say(`Naraz tłumaczy się jeden zeszyt, teraz: ${job.title}`);
   // `anyway`: also when the bubbles are found to be in Polish.
   const startTranslation = (path, anyway) => (hideToast(), command("/api/translate", { path, ...(anyway && { anyway }) }));
   async function translate(item) {
-    if (active()) return say(`Trwa tłumaczenie: ${job.title}`);
+    if (active()) return sayBusy();
     if (rows.get(item.path)?.blocked) return;
     const question = `„${item.title}” ma już polską wersję. Powstanie kolejny plik, a dotychczasowy zostanie. Przetłumaczyć ponownie?`;
     if (item.versions.length === 1 || (await ask(question, "Przetłumacz"))) startTranslation(item.path);
@@ -1692,11 +1696,13 @@
 
   // A series is a directory with comics: one cover on the shelf, that of its first issue with a number: a special often comes from another series.
   const hasRead = (item) => !!item.progress?.finished;
+  // "#03", or the number at the end: "Dark Avengers 03", "Amazing Spider-Man 1006 (2027)".
+  const numberOf = (title) => (title.match(/#\s*(\d+(?:\.\d+)?)/) || title.match(/\s(\d+(?:\.\d+)?)(?:\s*\([^)]*\))?$/))?.[1];
   function drawSeries({ dir, name, items }) {
     const row = element("li", { className: "tile series" });
     const begun = items.filter((item) => item.progress && !hasRead(item));
     const read = items.filter(hasRead).length, english = items.filter((item) => !item.versions.includes("pl")).length;
-    const cover = element("span", { className: "cover" }, element("span", { ariaHidden: "true" }, name), coverImage(items.find(({ title }) => /#\s*\d|\s\d+(\.\d+)?$/.test(title)) || items[0], row, (image) => image.remove()));
+    const cover = element("span", { className: "cover" }, element("span", { ariaHidden: "true" }, name), coverImage(items.find(({ title }) => numberOf(title)) || items[0], row, (image) => image.remove()));
     if (english) cover.append(element("span", { className: "langs", ariaHidden: "true" }, element("span", { className: "lang" }, english === items.length ? "EN" : `${english} EN`)));
     const value = begun.reduce((sum, { progress }) => sum + progress.page / progress.pages, read) / items.length;
     const mark = progressMark({ progress: read + begun.length > 0 && { page: read, pages: items.length }, reading: read < items.length, begun: begun.length, value }, SERIES_WORDS);
@@ -2158,12 +2164,8 @@
   let left = null; // the scroll and whether a tile of a folder was opened
   function returnTo(path) {
     scrollTo(0, left?.y || 0);
-    const seen = (tile) => {
-      const box = tile.getBoundingClientRect();
-      return tile.checkVisibility() && box.bottom > 0 && box.top < innerHeight;
-    };
     const row = rows.get(path)?.row;
-    let tile = [row, ...$("reading").querySelectorAll(".tile")].find((other) => other?.dataset.path === path && seen(other));
+    let tile = [row, ...$("reading").querySelectorAll(".tile")].find((other) => other?.dataset.path === path && onScreen(other));
     if (!tile && row?.checkVisibility() && (!left || left.inFolder)) {
       row.scrollIntoView({ block: "center" });
       tile = row;
@@ -2261,7 +2263,9 @@
       ...(english.length > 1 ? [["Oznacz cały folder jako polski", () => markFolder(folder, subfolder, english)]] : []),
     ]);
     const title = element("h2", { title: subfolder ? `${folder.path}/${subfolder}` : folder.path }, name);
-    const goOn = next && element("a", { className: "action next", href: "#" + encodeURIComponent(next.path), title: next.title }, `${read || next.progress ? "Czytaj dalej" : "Zacznij"}: ${next.title.match(/#\s*\d+(\.\d+)?/)?.[0] || next.title}`);
+    // The number is enough for an issue named like its series.
+    const named = next && normalize(next.title).startsWith(normalize(name.replace(/\s+v\d+$/i, ""))) && numberOf(next.title);
+    const goOn = next && element("a", { className: "action next", href: "#" + encodeURIComponent(next.path), title: next.title }, `${read || next.progress ? "Czytaj dalej" : "Zacznij"}: ${named ? `#${named}` : next.title}`);
     const header = element("header", {}, ...(library.length > 1 ? [back] : []), title, more, ...(goOn && library.length > 1 ? [goOn] : []));
     return element("section", { className: "part" }, header, element("ul", { className: "shelf" }, ...items.map((item) => drawItem(item, true))));
   }
@@ -2501,7 +2505,7 @@
     if (flag === "raport" && comic.report) openReport();
   }
 
-  const again = () => (active() ? say(`Trwa tłumaczenie: ${job.title}`) : translate({ path, title: comic.title, versions: ["pl", "en"] }));
+  const again = () => translate({ path, title: comic.title, versions: ["pl", "en"] });
 
   // What the bar says about the comic, apart from the page.
   function drawComic() {

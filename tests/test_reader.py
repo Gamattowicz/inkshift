@@ -1034,7 +1034,7 @@ def test_an_error_is_said_where_the_reader_looks(page: Page, folder: Path) -> No
     expect(mini.locator("span")).to_have_text("Tłumaczę 2/4: 39")  # the waves are far above
     expect(mini).to_be_in_viewport()
     page.get_by_role("button", name="Przetłumacz: 38").click(force=True)  # looks disabled, and says why
-    expect(toast).to_contain_text("Trwa tłumaczenie: 39")
+    expect(toast).to_contain_text("Naraz tłumaczy się jeden zeszyt, teraz: 39")
     with page.expect_request("**/api/stop"):
         mini.get_by_role("button", name="Przerwij").click()
         page.locator("#ask").get_by_role("button", name="Przerwij").click()
