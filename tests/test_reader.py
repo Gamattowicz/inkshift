@@ -933,6 +933,29 @@ def test_the_search_leads_to_its_results(page: Page, folder: Path) -> None:
     expect(page.locator("#title")).to_have_text("Wolverine 005")
 
 
+def test_the_end_of_a_translation_does_not_push_the_list(page: Page, folder: Path) -> None:
+    (folder / "x").mkdir()
+    for name in ("y #1", *(f"x/x #{number:02}" for number in range(40))):
+        make_cbz(folder / f"{name}.cbz", {"1.png": png()})
+    state: dict[str, object] = {"state": "running", "path": str(folder / "y #1.cbz"), "title": "y #1", "page": 1, "pages": 2}
+    job_stub(page, state)
+    page.set_viewport_size({"width": 1000, "height": 800})
+    page.goto("/")
+    page.locator("#shelf .tile > a", has_text="x").click()
+    expect(page.locator("#mini")).to_be_visible()  # the only trace of it in a narrow window
+    expect(page.locator("#job")).to_be_hidden()
+    page.evaluate("scrollBy(0, 300)")
+    place = "document.getElementById('library').getBoundingClientRect().top"
+    before = page.evaluate(place)
+    state.update(state="done", findings=0)
+    expect(page.locator("#toast")).to_contain_text("Gotowe: y #1")
+    assert abs(page.evaluate(place) - before) < 1
+
+    page.locator("#comics .tile:visible > a").nth(20).click()
+    expect(page.locator("#reader")).to_be_visible()
+    expect(page.locator("#toast")).to_be_hidden()  # it would lie on the page
+
+
 def test_the_index_of_series_is_closed_until_asked_for(page: Page, folder: Path) -> None:
     for name in ("Ultimate/X", "Ultimate/Y", "Wolverine"):
         (folder / name).mkdir(parents=True)

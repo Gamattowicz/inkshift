@@ -92,7 +92,7 @@
   #library.tall { min-height: calc(100vh - var(--tools, 4rem)); } /* also a short series starts right under the tools */
   #library:has(> #index:not([hidden])) { display: grid; grid-template-columns: 18rem minmax(0, 1fr); gap: 2.5rem; }
   #shown:not(.searching) #shelf { display: grid; gap: 2.5rem; }
-  .part > header { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; }
+  .part > header { display: flex; flex-wrap: wrap; align-items: baseline; gap: .5rem 1rem; }
   #shown .part > header h2 { max-width: calc(100% - 3rem); } /* its menu stays beside it */
   #notes:not(:empty) { margin-bottom: 1.5rem; }
   .part > header .action { text-decoration: none; }
@@ -101,7 +101,7 @@
   .part > header .action[data-dir] { margin-left: -.9rem; border-color: transparent; }
   .part > header .action[data-dir]::before { content: "← " / ""; }
   .part > header .action:hover { background: var(--cream); border-color: var(--cream); color: var(--navy); }
-  .part > header > .more { margin-left: -.5rem; padding: .25rem; color: var(--muted); }
+  .part > header > .more { align-self: center; margin-left: -.5rem; padding: .25rem; color: var(--muted); }
   .part > header > .more:hover { background: var(--raised); color: var(--cream); }
   /* Matches of a search lie in one shelf, each with the name of its folder, not one or two in a row under every heading. */
   #shown.searching :is(.part, .part > .shelf) { display: contents; }
@@ -174,12 +174,12 @@
   #tools .plain { border-color: transparent; }
   #index-switch { display: flex; align-items: center; gap: .5rem; margin-left: -.6rem; padding-inline: .6rem; }
   #index-switch .icon { width: 1.1rem; height: 1.1rem; }
-  #folders-switch { margin-left: auto; }
+  #tools .last { display: flex; margin: 0 -.9rem 0 auto; } /* its letters end where the list does */
   #tools .plain[aria-expanded="true"] { background: var(--raised); color: var(--cream); text-decoration: underline 3px var(--red-text); text-underline-offset: .4em; }
   #found { min-width: 5.25rem; /* its place is kept, so the search does not move while typing */ color: var(--muted); font: var(--label); letter-spacing: .1em; white-space: nowrap; }
   @media (max-width: 87.5rem) { #tools { column-gap: .5rem; } }
   @media (max-width: 60rem) { #found:empty { min-width: 0; margin-left: -.5rem; } }
-  @media (max-width: 30rem) { #tools .action { padding-inline: .5rem; letter-spacing: .04em; } #found { min-width: 0; } #tools #search { flex-basis: 10rem; } }
+  @media (max-width: 30rem) { #tools .action { padding-inline: .5rem; letter-spacing: .04em; } #found { min-width: 0; } #tools #search { flex-basis: 10rem; } #tools .last { margin-right: -.5rem; } }
   /* A low window, also a laptop or a big zoom: the top is small, so the first series and their names are on the first screen. */
   @media (max-height: 50rem) {
     :root { --mini: 5rem; }
@@ -343,6 +343,7 @@
   #keys summary .icon { width: .9rem; height: .9rem; }
   #keys [open] > summary .icon { rotate: 90deg; }
   #keys dl { display: grid; grid-template-columns: 9.5rem 1fr; align-items: baseline; gap: .35rem 1rem; margin: 0; }
+  @media (max-width: 40rem) { #keys dl { grid-template-columns: 7rem 1fr; } }
   #keys dt { font: var(--label); color: var(--blue); }
   #keys dd { margin: 0; }
   #keys p { margin: 0 0 .4rem; }
@@ -512,8 +513,10 @@
     <button id="begun" class="action filter" aria-pressed="false" title="Serie, które czytasz, i zeszyty, które w nich zostały" hidden>Zaczęte</button>
     <button id="only-en" class="action filter" aria-pressed="false" hidden>Do przetłumaczenia</button>
     <span id="found" role="status"></span>
-    <button id="folders-switch" class="action plain" aria-expanded="false" aria-controls="folders">Foldery</button>
-    <button id="help" class="action plain" aria-label="Pomoc" title="Pomoc i skróty (?)">?</button>
+    <span class="last">
+      <button id="folders-switch" class="action plain" aria-expanded="false" aria-controls="folders">Foldery</button>
+      <button id="help" class="action plain" aria-label="Pomoc" title="Pomoc i skróty (?)">?</button>
+    </span>
   </div>
   <section id="folders" aria-labelledby="folders-title" hidden>
     <h2 id="folders-title">Foldery biblioteki</h2>
@@ -1474,6 +1477,9 @@
   const timeLeft = (left) => (left == null ? "" : ` · ok. ${Math.max(Math.ceil(left / 60), 1)} min`);
 
   function drawJob() {
+    // The box comes, grows and goes far above the covers being looked at: they stay where they are.
+    const top = $("library").getBoundingClientRect().top;
+    const stay = () => scrollY > 0 && scrollBy(0, $("library").getBoundingClientRect().top - top);
     for (const { button, blocked } of rows.values()) {
       if (!button) continue;
       button.ariaDisabled = String(active() || !!blocked); // stays focusable, so the reason in title can be read
@@ -1481,7 +1487,7 @@
     }
     for (const mark of $("list").querySelectorAll(".job-mark")) mark.remove();
     drawMini();
-    if (job.state === "idle") return jobBox.remove();
+    if (job.state === "idle") return jobBox.remove(), stay();
     jobLabel.textContent = { preparing: "Tłumaczę:", running: "Tłumaczę:", done: "Przetłumaczone:", stopped: "Przerwane:", failed: "Błąd tłumaczenia:", polish: "Już po polsku:" }[job.state];
     jobName.textContent = job.title;
     jobName.href = "#" + encodeURIComponent(job.path);
@@ -1517,6 +1523,7 @@
     jobReport.href = `#${encodeURIComponent(job.path)}&raport`;
     jobReport.textContent = `Raport: ${findingsText(job.findings)}`;
     if (!jobBox.isConnected) $("top").append(jobBox);
+    stay();
     if (active() && !frame) ripple(performance.now());
     // Every tile of the comic, also the one being read, and the tile of its series.
     const home = library.find(({ items }) => items.some(({ path }) => path === job.path))?.dir;
@@ -1546,7 +1553,7 @@
     const href = "#" + encodeURIComponent(job.path);
     const visit = (event) => (event.preventDefault(), hideToast(), openComic(job.path));
     const again = element("button", { onclick: retry }, retryText());
-    if (job.state === "done") say(`Gotowe: ${job.title}, ${job.findings ? findingsText(job.findings) : "bez uwag"}`, { about: "end", stays: true, actions: [element("a", { href, onclick: visit }, "Czytaj po polsku")] }); // after minutes of waiting nobody may be looking
+    if (job.state === "done") say(`Gotowe: ${job.title}, ${job.findings ? findingsText(job.findings) : "bez uwag"}`, { about: "end", stays: !comic, actions: [element("a", { href, onclick: visit }, "Czytaj po polsku")] }); // after minutes of waiting nobody may be looking at the list
     if (job.state === "polish")
       say(`Dymki są już po polsku: ${job.title}`, {
         about: "end",
@@ -1859,7 +1866,7 @@
         "div",
         {},
         element("h2", { title: item.path.slice(item.path.lastIndexOf("/") + 1) }, element("a", { href, tabIndex: -1 }, item.title)),
-        element("p", {}, `czytasz teraz · strona ${item.progress.page} z ${item.progress.pages}`),
+        element("p", {}, `czytasz teraz · strona\u{a0}${item.progress.page}\u{a0}z\u{a0}${item.progress.pages}`),
         element("a", { className: "go", href }, element("span", {}, "Czytaj dalej"), element("span", { ariaHidden: "true" }, "→")),
       ),
     );
@@ -2273,10 +2280,10 @@
     ];
     for (const group of groups) {
       group.series.sort(byName);
-      for (const { tile, part, folder } of group.series) {
+      for (const { tile, part, folder, name } of group.series) {
         if (group.key) tile.querySelector(".name").after(element("span", { className: "where" }, group.name));
         const from = group.key ? group.name : folders.length > 1 ? folder.name : "";
-        if (from) part.querySelector("h2").after(element("span", { className: "from" }, from));
+        if (from && from !== name) part.querySelector("h2").after(element("span", { className: "from" }, from));
       }
       group.shelf = element("ul", { className: "shelf" }, ...group.series.map(({ tile }) => tile));
       group.part = element("section", { className: "part" }, element("h2", {}, group.name), group.shelf);
@@ -2456,6 +2463,7 @@
     if (hash.length > 1 && !history.state) history.replaceState(replacing || { fromList: !$("list").hidden }, "");
     replacing = null;
     if (!active()) jobTitle = ""; // the end of a translation was seen
+    if (hash.length > 1 && toastAbout === "end") hideToast(); // and its message would lie on the page
     const [name, flag] = hash.slice(1).split("&"); // "&raport" opens the report too
     let error = "", opened = null, wanted = "";
     const clicked = document.activeElement.closest(".tile, #now"), slow = setTimeout(() => clicked?.classList.add("opening"), 250);
