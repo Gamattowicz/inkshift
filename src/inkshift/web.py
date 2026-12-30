@@ -13,7 +13,7 @@ from urllib.parse import parse_qsl, urlsplit
 
 from inkshift.bubbles import ModelError
 from inkshift.cbz import ArchiveError, CbzError, page_sizes, read_page, read_report
-from inkshift.comic import KINDS, Report, translate_comic
+from inkshift.comic import KINDS, AlreadyPolish, Report, translate_comic
 from inkshift.library import (
     Comic,
     Folders,
@@ -109,9 +109,10 @@ class _Stopped(Exception):
 class Job:
     """One translation in the background. Its state outlives the browser tab that started it."""
 
-    def __init__(self, comic: Comic) -> None:
+    def __init__(self, comic: Comic, check_language: bool = True) -> None:
         self.comic = comic
-        self.state = "preparing"  # then "running", and at the end "done", "stopped" or "failed"
+        self.check_language = check_language
+        self.state = "preparing"  # then "running", and at the end "done", "stopped", "failed" or "polish": nothing to translate
         self.page = self.pages = 0
         self.findings = 0
         self.error = ""
@@ -159,11 +160,13 @@ class Job:
     def _run(self) -> None:
         # Every exception must end the job: one left active would block all later translations.
         try:
-            _, report = translate_comic(self.comic.versions["en"], self._on_page, self._on_save)
+            _, report = translate_comic(self.comic.versions["en"], self._on_page, self._on_save, self.check_language)
             self.findings = len(report.places())
             self.state = "done"
         except _Stopped:
             self.state = "stopped"
+        except AlreadyPolish:
+            self.state = "polish"
         except (CbzError, ModelError, TranslatorError) as error:
             self.error = str(error)
             self.state = "failed"
@@ -201,12 +204,12 @@ class ReaderServer(ThreadingHTTPServer):
         self.job: Job | None = None
         self._job_lock = Lock()
 
-    def translate(self, comic: Comic) -> bool:
+    def translate(self, comic: Comic, check_language: bool = True) -> bool:
         """Start translating the comic; return False when another translation is still running."""
         with self._job_lock:
             if self.job and self.job.active:
                 return False
-            self.job = Job(comic)
+            self.job = Job(comic, check_language)
             self.job.start()
             return True
 
@@ -388,7 +391,7 @@ class _Handler(BaseHTTPRequestHandler):
             comic = self._comic(content["path"])
             if "en" not in comic.versions:
                 raise CbzError("Ten komiks nie ma angielskiej wersji.")
-            if self.server.translate(comic):
+            if self.server.translate(comic, content.get("anyway") is not True and "pl" not in comic.versions):
                 self._send_json(202, {})
             else:
                 self._send_error(409, "Trwa już inne tłumaczenie.")

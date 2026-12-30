@@ -23,9 +23,9 @@ from inkshift.comic import UNREAD, Report
 
 POLISH_NAME = re.compile(r"(.+)-PL(?: \(\d+\))?")  # the names given by save_comic
 COVER_WIDTH = 320  # px; twice the width of a tile, for sharp covers on high-density screens
-POLISH_EDITION = re.compile(r"(?<![a-z])(?:polish|pl)(?![a-z])", re.IGNORECASE)  # a comic already in Polish: "TRANSL.POLiSH", "(PL)"
+POLISH_EDITION = re.compile(r"(?<![a-z])(?:polish|pl|911comics|mstranslations)(?![a-z])", re.IGNORECASE)  # a comic already in Polish: "TRANSL.POLiSH", "(PL)", a Polish group
 # What a file name says about the release, not about the comic; a year, "(2)" of a copy and "(02z06)" stay.
-RELEASE_TAIL = re.compile(r"[\s._-]*(?<![a-z])(?:transl\W+polish|polish\W+comic|pl\W+translacj|comic\W+ebook).*", re.IGNORECASE)
+RELEASE_TAIL = re.compile(r"[\s._-]*(?<![a-z])(?:transl\W+polish|polish\W+comic|pl\W+translacj|comic\W+ebook|mstranslations).*", re.IGNORECASE)
 RELEASE_TAGS = re.compile(r"\[[^\]]*\]|\((?!(?:19|20)\d\d\)|\d\)|\d+ ?(?:z|of) ?\d+\))[^()]*\)", re.IGNORECASE)
 
 
@@ -253,7 +253,8 @@ def _join(folder: Path, files: Iterable[Path], languages: Mapping[str, str]) -> 
     found += [(path, key[1], {"pl": path}) for key, path in newest.items() if key not in known]
     found += [(path, path.stem, {"pl": path}) for path in editions]
 
-    found.sort(key=lambda item: natural_key(item[0].relative_to(folder).as_posix()))
+    # Without the extension, or "#03 (1).cbz" would come before "#03.cbz".
+    found.sort(key=lambda item: natural_key(item[0].relative_to(folder).with_suffix("").as_posix()))
     return [
         Comic(str(path), display_title(title), versions, folder, path.parent.relative_to(folder).as_posix().removeprefix("."))
         for path, title, versions in found

@@ -20,7 +20,7 @@ from inkshift.translate import TranslatorError
 from inkshift.library import Folders, PickerError
 from inkshift.web import MAX_BODY, Job, ReaderServer, page_views
 from test_cbz import fake_7z, make_archive, make_cbz, png
-from test_cli import FakeReader, fake_models
+from test_cli import POLISH, FakeReader, fake_models
 
 __all__ = ["fake_7z", "fake_models"]  # an autouse fixture: no test here needs the real models
 
@@ -310,6 +310,20 @@ def test_stop_is_not_offered_while_saving(server: ReaderServer, folder: Path, mo
     assert sorted(path.name for path in folder.iterdir()) == ["a-PL.cbz", "a.cbz"]
     assert post(server, "/api/dismiss", {}) == 200
     assert get_json(server, "/api/job") == {"state": "idle"}
+
+
+def test_a_polish_comic_is_recognised_before_it_is_translated(server: ReaderServer, folder: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    make_cbz(folder / "a.cbz", {"1.png": png()})
+    text = "NIE WIEM, CO TO JEST. MOŻE JUŻ TYLKO TAK?"
+    monkeypatch.setattr(FakeReader, "texts", [(text, 0.99)])
+    monkeypatch.setitem(POLISH, text, "x")
+    comic = {"path": str(folder / "a.cbz")}
+    assert post(server, "/api/translate", comic) == 202
+    job = finished_job(server)
+    assert (job["state"], job["error"]) == ("polish", "")
+    assert [path.name for path in folder.iterdir()] == ["a.cbz"]
+    assert post(server, "/api/translate", comic | {"anyway": True}) == 202  # the user knows better
+    assert finished_job(server)["state"] == "done"
 
 
 def test_a_failed_save_gives_its_reason(server: ReaderServer, folder: Path, monkeypatch: pytest.MonkeyPatch) -> None:

@@ -79,6 +79,7 @@ def test_original_is_joined_with_its_newest_polish_version(tmp_path: Path) -> No
         ("Miles.Morales-Spider-Man.#01.PL.TranslacjeTKT", "Miles Morales-Spider-Man #01"),
         ("Ultimate Thor 3 pl ( Recwind&Pogan)", "Ultimate Thor 3"),
         ("S.H.I.E.L.D. 001 (2015)", "S.H.I.E.L.D. 001 (2015)"),
+        ("1 Ultimates v3 #1-MStranslations", "1 Ultimates v3 #1"),
         ("[911Comics]", "[911Comics]"),  # nothing else is left
     ],
 )
@@ -87,23 +88,29 @@ def test_title_leaves_out_the_tags_of_the_release(stem: str, title: str) -> None
 
 
 def test_language_comes_from_the_name_or_is_set_by_hand(tmp_path: Path) -> None:
-    for name in ("a (PL).cbr", "b [911Comics].cbr", "c.cb7", "Plan 9.cbz", "d-PL.cbz", "e.Polish.cbz", "f.cbz", "f-PL.cbz"):
+    for name in ("a (PL).cbr", "b [Grupa].cbr", "c.cb7", "g [911Comics ©](067).cbr", "h #1-MStranslations.cbr", "Plan 9.cbz", "d-PL.cbz", "e.Polish.cbz", "f.cbz", "f-PL.cbz"):
         (tmp_path / name).touch()
     languages = Languages()
     found = lambda: {Path(comic.id).name: comic for comic in list_comics([tmp_path], Languages().marked)}
     shown = lambda: {name: "".join(comic.versions) for name, comic in found().items()}
-    names = {"a (PL).cbr": "pl", "b [911Comics].cbr": "en", "c.cb7": "en", "Plan 9.cbz": "en", "d-PL.cbz": "pl", "e.Polish.cbz": "pl", "f.cbz": "plen"}
+    names = {"a (PL).cbr": "pl", "b [Grupa].cbr": "en", "c.cb7": "en", "g [911Comics ©](067).cbr": "pl", "h #1-MStranslations.cbr": "pl", "Plan 9.cbz": "en", "d-PL.cbz": "pl", "e.Polish.cbz": "pl", "f.cbz": "plen"}
     assert shown() == names
     # Not our own translation, a certain name or a pair.
     assert [name for name, comic in found().items() if not languages.changeable(comic)] == ["d-PL.cbz", "e.Polish.cbz", "f.cbz"]
 
-    languages.set(str(tmp_path / "b [911Comics].cbr"), "pl")
+    languages.set(str(tmp_path / "b [Grupa].cbr"), "pl")
     languages.set(str(tmp_path / "a (PL).cbr"), "en")
-    assert shown() == names | {"b [911Comics].cbr": "pl", "a (PL).cbr": "en"}  # kept on the disk
-    assert languages.changeable(found()["b [911Comics].cbr"])
-    languages.set(str(tmp_path / "b [911Comics].cbr"), "en")
+    assert shown() == names | {"b [Grupa].cbr": "pl", "a (PL).cbr": "en"}  # kept on the disk
+    assert languages.changeable(found()["b [Grupa].cbr"])
+    languages.set(str(tmp_path / "b [Grupa].cbr"), "en")
     languages.set(str(tmp_path / "a (PL).cbr"), "pl")
     assert shown() == names and Languages().marked == {}  # as the names say, so there is nothing to keep
+
+
+def test_comics_lie_in_the_order_of_their_numbers(tmp_path: Path) -> None:
+    for name in ("a #03 (1).cbz", "a #03.cbz", "a 679.1.cbz", "a 679.cbr", "a 680.cbz"):
+        (tmp_path / name).touch()
+    assert [Path(comic.id).name for comic in list_comics([tmp_path])] == ["a 679.cbr", "a 679.1.cbz", "a 680.cbz", "a #03.cbz", "a #03 (1).cbz"]
 
 
 def test_same_file_name_in_two_folders_gives_two_comics(tmp_path: Path) -> None:

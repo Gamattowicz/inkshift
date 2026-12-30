@@ -9,7 +9,7 @@ from typing import Any
 from inkshift.bubbles import Box, BubbleReader
 from inkshift.cbz import CbzError, check_writable, encode_page, iter_pages, save_comic
 from inkshift.paint import paint_page
-from inkshift.translate import Translator
+from inkshift.translate import LanguageCheck, Translator
 
 # What the report can say, in the order it is shown.
 KINDS = {
@@ -92,19 +92,25 @@ def _finding(raw: Any) -> Finding:
     return finding
 
 
+class AlreadyPolish(CbzError):
+    """The bubbles are in Polish, though the name of the file does not say so."""
+
+
 def translate_comic(
-    path: Path, on_page: Callable[[int, int], None], on_save: Callable[[], None] = lambda: None
+    path: Path, on_page: Callable[[int, int], None], on_save: Callable[[], None] = lambda: None, check_language: bool = True
 ) -> tuple[Path, Report]:
     """Save the Polish version next to the comic; return its path and the report, which is also saved inside.
 
     `on_page` gets the page number and the number of pages before each page; `on_save` is called before saving.
-    An exception raised in either stops the work, and no file is created.
+    An exception raised in either stops the work, and no file is created. The same happens, with AlreadyPolish,
+    when the first pages turn out to be in Polish; `check_language=False` translates the comic all the same.
     """
     pages = iter_pages(path)
     first = next(pages)  # a wrong path is reported before anything else
     check_writable(path)
     translator = Translator()
     reader = BubbleReader()
+    language = LanguageCheck()
 
     edited: dict[str, tuple[str, bytes]] = {}
     total = 0
@@ -120,6 +126,8 @@ def translate_comic(
 
         bubbles = reader.read(page.image)
         total += len(bubbles)
+        if check_language and language.is_polish(bubble.text for bubble in bubbles):
+            raise AlreadyPolish("Dymki w tym komiksie są już po polsku, więc nie powstał nowy plik.")
         translations = iter(translator.translate([bubble.text for bubble in bubbles if bubble.text]))
         # Unread bubbles keep their place, so the numbers in the report match the page.
         texts = [(bubble, next(translations) if bubble.text else "") for bubble in bubbles]

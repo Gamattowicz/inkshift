@@ -6,7 +6,7 @@ from pathlib import Path
 
 from inkshift.bubbles import ModelError
 from inkshift.cbz import CbzError
-from inkshift.comic import KINDS, translate_comic
+from inkshift.comic import KINDS, AlreadyPolish, translate_comic
 from inkshift.library import Folders, LibraryError
 from inkshift.translate import TranslatorError
 from inkshift.web import PORT, ReaderServer
@@ -19,8 +19,8 @@ def _show_page(number: int, total: int) -> None:
         print(header, file=sys.stderr, flush=True)
 
 
-def _translate(path: Path) -> int:
-    result, report = translate_comic(path, _show_page)
+def _translate(path: Path, check_language: bool) -> int:
+    result, report = translate_comic(path, _show_page, check_language=check_language)
     print(f"\nGotowe: {result}\nLiczba dymków: {report.total}")
     for kind, title in KINDS.items():
         findings = report.of_kind(kind)
@@ -77,9 +77,13 @@ def main() -> int:
         epilog="Biblioteka komiksów w przeglądarce: inkshift gui [folder]",
     )
     parser.add_argument("plik", type=Path, help="ścieżka do komiksu w formacie CBZ, CBR albo CB7")
-    path: Path = parser.parse_args().plik
+    parser.add_argument("--mimo-to", action="store_true", help="tłumaczy także komiks rozpoznany jako polski")
+    arguments = parser.parse_args()
     try:
-        return _translate(path)
+        return _translate(arguments.plik, not arguments.mimo_to)
+    except AlreadyPolish as error:
+        print(f"{error} Jeśli to pomyłka, dodaj --mimo-to.", file=sys.stderr)
+        return 2
     except (CbzError, ModelError, TranslatorError) as error:
         print(error, file=sys.stderr)
         return 2

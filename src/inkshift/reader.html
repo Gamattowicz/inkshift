@@ -33,7 +33,8 @@
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
   /* The tools of the list stick to the top; what gets the focus stays below them. */
-  html { scrollbar-color: rgb(244 241 232 / .3) transparent; scroll-padding-top: calc(var(--tools, 4rem) + 1rem); }
+  html { scrollbar-color: rgb(244 241 232 / .3) transparent; scroll-padding-block: calc(var(--tools, 4rem) + 1rem) 1rem; }
+  html:has(#search:focus) { scroll-padding-top: 0; } /* or every typed letter moves the page, to show the search below itself */
   body { margin: 0; font: 500 1rem/1.45 "Jost", sans-serif; color: var(--cream); background: var(--navy); }
   ::selection { background: var(--red); color: #fff; }
   input { caret-color: var(--red); }
@@ -58,7 +59,7 @@
   /* As wide as the covers that fit whole; the others are a scroll away. */
   #reading .shelf { display: flex; gap: 1.25rem; margin: -.4rem; padding: .4rem; max-width: calc(round(down, 100% + 1.25rem, var(--mini) + 1.25rem) - .45rem); overflow-x: auto; scrollbar-width: thin; }
   #reading .tile { flex: none; width: var(--mini); }
-  #reading .name { display: block; font-size: var(--small); white-space: nowrap; text-overflow: ellipsis; }
+  #reading .name { font-size: var(--small); -webkit-line-clamp: 2; line-clamp: 2; } /* the number of the issue is often in the second line */
   #reading .more { top: .25rem; left: .25rem; }
   #reading .langs { bottom: .25rem; left: .25rem; }
   #top #job { flex: 0 1 26rem; }
@@ -69,10 +70,12 @@
   #now h2 { margin: 0; font: var(--title); }
   /* Clamped on the link, without padding below, so no part of a third line shows under the second. */
   #now h2 a { padding-right: .15em; margin-right: -.15em; /* the handwriting leans out of its box */ display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; overflow-wrap: break-word; text-decoration: none; }
+  @media (max-width: 60rem) { #now h2 a { -webkit-line-clamp: 3; line-clamp: 3; } } /* or the number of the issue is lost */
   #now h2 a:hover { text-decoration: underline; text-decoration-thickness: 3px; }
   #now p { margin: .6rem 0 0; color: var(--muted); font: var(--label); letter-spacing: .14em; text-transform: uppercase; }
   .go { display: inline-flex; gap: 1.75rem; margin-top: .9rem; padding: .7rem 1.1rem; border: 1px solid transparent; /* seen only in forced colours */ background: var(--red); color: #fff; font: 700 1rem/1.2 "Courier Prime", monospace; letter-spacing: .12em; text-transform: uppercase; text-decoration: none; }
   .go:hover { background: var(--cream); color: var(--navy); }
+  @media (max-width: 60rem) { .go { gap: 1rem; white-space: nowrap; } }
   h2 { font-size: 1.5rem; font-weight: 600; margin: 2.75rem 0 .25rem; overflow-wrap: anywhere; }
   #shown h2 { margin: 0; }
   #shown h2[data-count] { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 .75rem; }
@@ -84,11 +87,12 @@
   @media (max-width: 30rem) { .shelf, #shown.searching :is(#shelf, #comics) { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem 1rem; } }
   /* The list is a shelf of series, and one series opens in its place. The index of all series beside it is closed until asked for. */
   #library { padding-top: 1.25rem; }
+  #library.tall { min-height: calc(100vh - var(--tools, 4rem)); } /* also a short series starts right under the tools */
   #library:has(> #index:not([hidden])) { display: grid; grid-template-columns: 18rem minmax(0, 1fr); gap: 2.5rem; }
   #shown:not(.searching) #shelf { display: grid; gap: 2.5rem; }
   .part > header { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; }
   .part > header .action { text-decoration: none; }
-  .part > header .action::before { content: "← " / ""; }
+  .part > header .action[data-dir]::before { content: "← " / ""; }
   .part > header .action:hover { background: var(--cream); border-color: var(--cream); color: var(--navy); }
   .part > header > .more { margin-left: -.5rem; padding: .25rem; color: var(--muted); }
   .part > header > .more:hover { background: var(--raised); color: var(--cream); }
@@ -98,7 +102,7 @@
   #shown.searching #shelf { margin-bottom: 2.5rem; }
   #shown:not(.searching) .where, #reading .where { display: none; }
   .where { color: var(--muted); font-size: var(--small); line-height: 1.3; overflow-wrap: anywhere; }
-  #index { position: sticky; top: calc(var(--tools, 4rem) + 1rem); align-self: start; max-height: calc(100vh - var(--tools, 4rem) - 2rem); overflow-y: auto; scrollbar-width: thin; padding-right: 1rem; border-right: 1px solid var(--line); }
+  #index { position: sticky; top: calc(var(--tools, 4rem) + 1rem); align-self: start; /* its height: fitIndex() */ overflow-y: auto; scrollbar-width: thin; padding-right: 1rem; border-right: 1px solid var(--line); }
   #index :is(a, summary) { display: flex; align-items: baseline; gap: .5rem; padding: .3rem .6rem; line-height: 1.3; text-decoration: none; cursor: pointer; list-style: none; }
   #index summary::-webkit-details-marker { display: none; }
   #index summary .icon { flex: none; align-self: center; width: .9rem; height: .9rem; margin-left: -.2rem; }
@@ -106,7 +110,7 @@
   #index details a { padding-left: 1.8rem; }
   #index .label { flex: 1; min-width: 0; overflow-wrap: anywhere; }
   #index .number { flex: none; color: var(--muted); font: var(--label); font-variant-numeric: tabular-nums; }
-  #index :is(a, summary):hover { background: var(--raised); }
+  #index :is(a, summary):hover:not([aria-current="page"]) { background: var(--raised); }
   #index [aria-current="page"] { background: var(--cream); color: var(--navy); }
   #index [aria-current="page"] .number { color: var(--navy); }
   #index :focus-visible { outline-offset: -3px; }
@@ -114,7 +118,7 @@
   /* In a narrow window the index opens above the covers. */
   @media (max-width: 60rem) {
     #library:has(> #index:not([hidden])) { grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
-    #index { position: static; max-height: 60vh; padding: 0 0 1rem; border-right: 0; border-bottom: 1px solid var(--line); }
+    #index { position: relative; top: 0; max-height: 60vh; padding: 0 0 1rem; border-right: 0; border-bottom: 1px solid var(--line); }
   }
   .tile { position: relative; display: flex; flex-direction: column; gap: .6rem; min-width: 0; container-type: inline-size; }
   .tile > a { display: flex; flex-direction: column; gap: .45rem; color: inherit; text-decoration: none; }
@@ -143,7 +147,7 @@
   .tile > .more { position: absolute; top: .5rem; left: .5rem; padding: .25rem; background: rgb(23 26 36 / .88); color: var(--cream); transition: translate .15s ease-out; }
   .tile > .more:hover { background: var(--cream); color: var(--navy); }
   /* Only see-through, not hidden: the focus comes back to them after a question. */
-  @media (hover: hover) { .tile:not(:hover, :focus-within) > :is(.again, .more):not([aria-expanded="true"]) { opacity: 0; } }
+  @media (hover: hover) { .tile:not(:hover, :has(:focus-visible)) > :is(.again, .more):not([aria-expanded="true"]) { opacity: 0; } }
   /* These lie on the cover, which may be as light as the usual outline, so theirs is inside. */
   .tile > .action:focus-visible { outline-color: var(--navy); outline-offset: -3px; }
   .tile > :is(.again, .more, .action[aria-disabled="true"]):focus-visible { outline-color: var(--cream); outline-offset: -3px; }
@@ -157,6 +161,8 @@
   @media (max-height: 30rem), (max-width: 30rem) { #tools { position: static; } } /* also a big zoom: the covers need the room */
   /* The filters look like switches; what opens something is plain, and stands on the side where it opens. */
   #tools .plain { border-color: transparent; }
+  .either { display: flex; } /* one or the other */
+  .either .action + .action { margin-left: -1px; }
   #index-switch { display: flex; align-items: center; gap: .5rem; margin-left: -.6rem; padding-inline: .6rem; }
   #index-switch .icon { width: 1.1rem; height: 1.1rem; }
   #folders-switch { margin-left: auto; }
@@ -164,6 +170,18 @@
   #found { min-width: 5.25rem; /* its place is kept, so the search does not move while typing */ color: var(--muted); font: var(--label); letter-spacing: .1em; white-space: nowrap; }
   @media (max-width: 87.5rem) { #tools { column-gap: .5rem; } }
   @media (max-width: 60rem) { #found:empty { min-width: 0; margin-left: -.5rem; } }
+  @media (max-width: 30rem) { #tools .action { padding-inline: .5rem; letter-spacing: .04em; } #found { min-width: 0; } #tools #search { flex-basis: 10rem; } }
+  /* A low window, also a big zoom: the top is small, so the first series are on the first screen. */
+  @media (max-height: 30rem) {
+    :root { --mini: 4rem; --title: 700 1.75rem/1.1 var(--hand); }
+    #reading .name { -webkit-line-clamp: 1; line-clamp: 1; }
+    #reading :is(.langs, .count) { display: none; }
+    #list { padding-top: .5rem; }
+    h1 { font-size: 2rem; }
+    #top { margin-top: .5rem; }
+    #now img { width: 5rem; }
+    #tools { margin-top: .5rem; padding-block: .5rem; }
+  }
   #search { color-scheme: light; flex: 1 1 15rem; max-width: 26rem; min-width: 0; font: 700 1.5rem/1.2 var(--hand); color: var(--blue); padding: .3rem .85rem; border: 0; border-top: 6px solid var(--red); border-radius: 0; background: var(--cream); }
   #search::placeholder { color: var(--blue); opacity: 1; }
   #no-results { margin: 2rem 0; }
@@ -298,7 +316,7 @@
   #keys > div { columns: 2 26rem; column-gap: 3rem; } /* as tall as it needs, so a low window scrolls the dialog down, not aside */
   #keys h2 { margin: 0 0 .5rem; font-size: 1.2rem; }
   #keys h3 { margin: 1rem 0 .4rem; font-size: 1rem; font-weight: 600; break-after: avoid; }
-  #keys h3:first-child { margin-top: 0; } /* level with the top of the second column */
+  #keys section:first-child > h3:first-child { margin-top: 0; } /* level with the top of the second column */
   #keys dl { display: grid; grid-template-columns: 9.5rem 1fr; align-items: baseline; gap: .35rem 1rem; margin: 0; }
   #keys dt { font: var(--label); color: var(--blue); }
   #keys dd { margin: 0; }
@@ -325,12 +343,15 @@
   #messages { position: fixed; z-index: 4; left: 50%; bottom: calc(var(--bar, 0px) + .75rem); translate: -50%; display: flex; flex-direction: column; align-items: center; gap: .5rem; width: max-content; max-width: calc(100% - 2rem); pointer-events: none; }
   /* At the top, over the margin of the page, not over the bubbles being compared. */
   #hint { grid-area: 1 / 1; z-index: 1; place-self: start center; margin: 0; padding: .3rem .9rem; border-top: 4px solid var(--red); background: var(--cream); color: var(--navy); }
-  #mini { pointer-events: auto; max-width: 100%; padding: .55rem 1rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: var(--raised); border: 1px solid var(--edge); }
+  #mini { display: flex; align-items: center; gap: .5rem; pointer-events: auto; max-width: 100%; padding: .3rem .4rem .3rem 1rem; background: var(--raised); border: 1px solid var(--edge); }
+  #mini span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #mini button { flex: none; text-decoration: underline; text-underline-offset: .2em; }
+  #mini button:hover { background: var(--cream); color: var(--navy); }
+  #list:has(~ #messages #mini:not([hidden])) { padding-bottom: 5rem; } /* the end of the list stays above it */
   /* The way back after a jump goes away with the bar, so it does not cover the page. */
   #return { pointer-events: auto; padding: .45rem 1rem; background: var(--deep); border: 1px solid var(--edge); }
   #return:hover { background: var(--cream); color: var(--navy); }
   #reader.idle:not(:has(#bar:hover, #bar :focus-visible)) ~ #messages #return:not(:hover, :focus-visible) { opacity: 0; }
-  #mini:hover { background: var(--cream); color: var(--navy); }
   /* Both versions lie on each other and stay painted, so switching shows no flash. */
   .version { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; will-change: opacity; }
   #stage[data-lang="pl"] .en, #stage[data-lang="en"] .pl { opacity: 0; }
@@ -462,8 +483,10 @@
   <div id="tools">
     <button id="index-switch" class="action plain" aria-expanded="false" aria-controls="index" hidden><svg class="icon"><use href="#icon-index"/></svg>Spis serii</button>
     <input id="search" type="search" placeholder="Tytuł albo folder" aria-label="Szukaj komiksów" autocomplete="off" spellcheck="false" hidden>
-    <button id="only-pl" class="action filter" aria-pressed="false" hidden>Po polsku</button>
-    <button id="only-en" class="action filter" aria-pressed="false" hidden>Do przetłumaczenia</button>
+    <span class="either" role="group" aria-label="Język">
+      <button id="only-pl" class="action filter" aria-pressed="false" hidden>Po polsku</button>
+      <button id="only-en" class="action filter" aria-pressed="false" hidden>Do przetłumaczenia</button>
+    </span>
     <button id="unread" class="action filter" aria-pressed="false" hidden>Do przeczytania</button>
     <span id="found" role="status"></span>
     <button id="folders-switch" class="action plain" aria-expanded="false" aria-controls="folders">Foldery</button>
@@ -472,7 +495,6 @@
   <section id="folders" aria-labelledby="folders-title" hidden>
     <h2 id="folders-title">Foldery biblioteki</h2>
     <button id="folders-close" class="close" aria-label="Zamknij foldery" title="Esc"><svg class="icon"><use href="#icon-close"/></svg></button>
-    <p id="folders-error" role="alert" hidden></p>
     <ul id="saved"></ul>
     <p id="no-folders">Biblioteka jest pusta. Wskaż folder z plikami CBZ, CBR albo CB7.</p>
     <button id="add" class="action" aria-controls="browser">Dodaj folder</button>
@@ -486,14 +508,16 @@
       <ul id="dirs" aria-label="Podfoldery"></ul>
       <form id="paste">
         <label for="typed">Albo wklej ścieżkę:</label>
-        <input id="typed" autocomplete="off" spellcheck="false">
+        <input id="typed" aria-describedby="folders-error" autocomplete="off" spellcheck="false">
         <button class="action">Dodaj</button>
       </form>
     </div>
+    <p id="folders-error" role="alert" hidden></p>
   </section>
   <div id="library">
     <nav id="index" aria-label="Spis serii" hidden></nav>
     <div id="shown">
+      <p id="told" class="sr" role="status"></p>
       <div id="notes"></div>
       <h2 id="shelf-title" hidden>Serie</h2>
       <div id="shelf"></div>
@@ -548,7 +572,7 @@
 
 <div id="messages">
   <p id="error" role="alert" hidden></p>
-  <button id="mini" hidden></button>
+  <div id="mini" tabindex="-1" hidden><span></span><button>Przerwij</button></div>
   <button id="return" title="Backspace" hidden></button>
   <div id="toast" role="status" hidden></div>
 </div>
@@ -560,6 +584,19 @@
 <dialog id="keys" aria-labelledby="keys-title" tabindex="-1">
   <h2 id="keys-title">Pomoc</h2>
   <div>
+  <section id="keys-list">
+  <h3>Biblioteka</h3>
+  <dl>
+    <dt>/</dt><dd>szukanie; potem ↓ przechodzi do wyników, a Enter otwiera jedyny</dd>
+    <dt>← → ↑ ↓</dt><dd>od okładki do okładki, a w spisie od serii do serii; Home i End: pierwsza i ostatnia</dd>
+    <dt>Esc</dt><dd>z serii wraca tam, skąd była otwarta</dd>
+    <dt>EN, 3 EN</dt><dd>zeszyt jest tylko po angielsku; na okładce serii: ile jest takich zeszytów</dd>
+    <dt><svg class="icon" role="img" aria-label="Znak przeczytania"><use href="#icon-read"/></svg></dt><dd>zeszyt albo cała seria przeczytane do końca</dd>
+    <dt>4 uwagi</dt><dd>raport z tłumaczenia; żółty, gdy któregoś dymka nie udało się odczytać</dd>
+    <dt><svg class="icon" role="img" aria-label="Więcej"><use href="#icon-more"/></svg></dt><dd>na okładce i przy nazwie serii: oznaczanie jako przeczytane albo polskie</dd>
+  </dl>
+  </section>
+  <section id="keys-reader">
   <h3>Czytanie</h3>
   <dl>
     <dt>← →, kółko</dt><dd>poprzednia i następna strona; także kliknięcie obok strony lub przy jej brzegu</dd>
@@ -578,17 +615,17 @@
     <dt>0, dwuklik</dt><dd>zwykła wielkość; dwuklik też powiększa</dd>
     <dt>↑ ↓, PgUp, PgDn</dt><dd>przewija stronę, gdy nie mieści się w oknie</dd>
   </dl>
+  </section>
   <h3>Wszędzie</h3>
   <dl>
-    <dt>/</dt><dd>w bibliotece: szukanie</dd>
-    <dt>← → ↑ ↓</dt><dd>w bibliotece i w siatce stron: od okładki do okładki; w spisie serii: od serii do serii</dd>
-    <dt>Esc</dt><dd>zamyka to, co otwarte; z komiksu wraca do biblioteki, a z serii na półkę wszystkich serii</dd>
+    <dt>Esc</dt><dd>zamyka to, co otwarte; z komiksu wraca do biblioteki</dd>
     <dt>Ctrl + Z</dt><dd>cofa oznaczenie, dopóki na dole widać „Cofnij”</dd>
     <dt>?</dt><dd>ta pomoc</dd>
   </dl>
   <h3>Tłumaczenie</h3>
   <p>Tłumaczy Ollama na tym komputerze, więc musi być uruchomiona. Żadna strona ani tekst nie trafia do internetu.</p>
   <p>Polska wersja powstaje obok oryginału jako „tytuł-PL.cbz”. Oryginał się nie zmienia.</p>
+  <p>Język poznaje się po nazwie pliku. Gdy pierwsze dymki okażą się polskie, tłumaczenie się zatrzyma i zaproponuje „Oznacz jako polski”.</p>
   <h3>Uwagi w raporcie</h3>
   <dl>
     <dt>Nieodczytane</dt><dd>dymek został po angielsku, bo nie dało się go odczytać</dd>
@@ -1256,11 +1293,13 @@
     const lost = job.page > 1 ? `Gotowe strony (${job.page - 1} z ${job.pages}) przepadną, a polski plik nie powstanie.` : "Polski plik nie powstanie.";
     return `Przerwać tłumaczenie „${job.title}”? ${lost}`;
   }
-  const stopJob = async () => (await ask(stopQuestion(), "Przerwij")) && (await command("/api/stop", { path: job.path })) && !comic && jobName.focus({ preventScroll: true }); // the button goes away
+  const stopJob = async () => (await ask(stopQuestion(), "Przerwij")) && (await command("/api/stop", { path: job.path })) && !comic && (boxSeen ? jobName : $("mini")).focus({ preventScroll: true }); // the button goes away
   const jobStop = element("button", { className: "action", onclick: stopJob }, "Przerwij");
   const retry = () => startTranslation(job.path);
   const retryText = () => (job.state === "stopped" ? "Przetłumacz od nowa" : "Spróbuj ponownie"); // a stop is not an error
   const jobRetry = element("button", { className: "action", onclick: retry });
+  const jobMark = element("button", { className: "action primary", onclick: () => markPolish(job.path, job.title) }, "Oznacz jako polski");
+  const jobAnyway = element("button", { className: "action", onclick: () => startTranslation(job.path, true) }, "Przetłumacz mimo to");
   const jobReport = element("a");
   const jobRead = element("a", { className: "action primary" }, "Czytaj po polsku");
   const jobClose = element("button", { className: "close", ariaLabel: "Zamknij", onclick: dismissJob });
@@ -1275,7 +1314,7 @@
   ["#f4f1e8", "#ff6b7d", "#e9b44c", "#f4f1e8", "#7d97ff"].forEach((color, index) => flow.append(drawing("stop", { offset: index / 4, "stop-color": color })));
   const swell = drawing("g", {});
   waves.append(flow, swell);
-  const jobBox = element("div", { id: "job" }, waves, jobLabel, jobName, jobText, jobStop, jobRetry, jobRead, jobReport, jobClose, jobProgress);
+  const jobBox = element("div", { id: "job" }, waves, jobLabel, jobName, jobText, jobStop, jobRetry, jobMark, jobAnyway, jobRead, jobReport, jobClose, jobProgress);
   // Scrolled away from the box, a running translation keeps a line at the bottom of the window.
   let boxSeen = false;
   new IntersectionObserver(([entry]) => {
@@ -1284,12 +1323,10 @@
   }, { rootMargin: "-80px 0px 0px" }).observe(jobBox);
   function drawMini() {
     $("mini").hidden = !active() || !!comic || boxSeen || $("list").hidden;
-    $("mini").textContent = `${describeJob(true)}: ${job.title}`;
+    $("mini").firstChild.textContent = `${describeJob(true)}: ${job.title}`;
+    $("mini").lastChild.hidden = !!job.stopping || !!job.saving;
   }
-  $("mini").onclick = () => {
-    scrollTo(0, 0);
-    jobStop.focus({ preventScroll: true });
-  };
+  $("mini").lastChild.onclick = stopJob;
 
   // One line for each page, at most 32: a translated page makes waves, the one being translated is red, the others only ripple.
   function drawWaves(pages, done) {
@@ -1334,7 +1371,8 @@
   // The state of the translation goes into the title of the browser tab, on the list and while reading.
   let jobTitle = "";
   function drawTitle() {
-    const base = comic ? comic.title : "inkshift";
+    const series = library.length > 1 && shownSeries();
+    const base = comic ? comic.title : series ? `${series.name} · inkshift` : "inkshift";
     document.title = jobTitle ? `${jobTitle} · ${base}` : base;
   }
   function describeJob(was) {
@@ -1343,7 +1381,7 @@
     if (job.state === "preparing") return "Przygotowuję";
     if (job.state === "running") return `Tłumaczę ${job.page}/${job.pages}`;
     if (!was) return jobTitle; // an ended translation stays in the title until something else is opened
-    return { done: "Przetłumaczone", stopped: "Przerwane", failed: "Błąd tłumaczenia" }[job.state] || "";
+    return { done: "Przetłumaczone", stopped: "Przerwane", failed: "Błąd tłumaczenia", polish: "Już po polsku" }[job.state] || "";
   }
 
   function showError(message) {
@@ -1351,10 +1389,10 @@
     $("error").textContent = message;
   }
 
-  // A short message at the bottom of the window, wherever the page is scrolled. An error waits until it is closed.
+  // A short message at the bottom of the window, wherever the page is scrolled. An error or a question waits until it is closed.
   let toastTimer = 0;
   const hideToast = () => ($("toast").hidden = true);
-  function say(text, { failed = false, actions = [] } = {}) {
+  function say(text, { failed = false, stays = failed, actions = [] } = {}) {
     const close = element("button", { className: "close", ariaLabel: "Zamknij", onclick: hideToast }, symbol("icon-close", "icon"));
     $("toast").role = failed ? "alert" : "status";
     $("toast").classList.toggle("failed", failed);
@@ -1363,7 +1401,7 @@
     clearTimeout(toastTimer);
     // Not while it is under the mouse or has the focus.
     const expire = () => ($("toast").matches(":hover, :focus-within") ? (toastTimer = setTimeout(expire, 1000)) : hideToast());
-    if (!failed) toastTimer = setTimeout(expire, 8000);
+    if (!stays) toastTimer = setTimeout(expire, 8000);
   }
 
   // A question in the look of the page; Esc and "Anuluj" mean no.
@@ -1390,14 +1428,17 @@
     return !error;
   }
 
-  const startTranslation = (path) => (hideToast(), command("/api/translate", { path }));
+  // `anyway`: also when the bubbles are found to be in Polish.
+  const startTranslation = (path, anyway) => (hideToast(), command("/api/translate", { path, ...(anyway && { anyway }) }));
   async function translate(item) {
-    if (active() || rows.get(item.path)?.blocked) return;
+    if (active()) return say(`Trwa tłumaczenie: ${job.title}`);
+    if (rows.get(item.path)?.blocked) return;
     const question = `„${item.title}” ma już polską wersję. Powstanie kolejny plik, a dotychczasowy zostanie. Przetłumaczyć ponownie?`;
     if (item.versions.length === 1 || (await ask(question, "Przetłumacz"))) startTranslation(item.path);
   }
   async function dismissJob() {
     jobTitle = "";
+    hideToast();
     await command("/api/dismiss", {});
     ($("now").querySelector(".go") || $("search")).focus({ preventScroll: true });
   }
@@ -1414,7 +1455,7 @@
     for (const mark of $("list").querySelectorAll(".job-mark")) mark.remove();
     drawMini();
     if (job.state === "idle") return jobBox.remove();
-    jobLabel.textContent = { preparing: "Tłumaczę:", running: "Tłumaczę:", done: "Przetłumaczone:", stopped: "Przerwane:", failed: "Błąd tłumaczenia:" }[job.state];
+    jobLabel.textContent = { preparing: "Tłumaczę:", running: "Tłumaczę:", done: "Przetłumaczone:", stopped: "Przerwane:", failed: "Błąd tłumaczenia:", polish: "Już po polsku:" }[job.state];
     jobName.textContent = job.title;
     jobName.href = "#" + encodeURIComponent(job.path);
     jobText.textContent = job.saving
@@ -1427,6 +1468,7 @@
           done: job.findings ? "" : "Bez uwag.",
           stopped: "Polski plik nie powstał.",
           failed: job.error,
+          polish: "Dymki są już po polsku, więc nowy plik nie powstał.",
         }[job.state];
     jobBox.classList.toggle("failed", job.state === "failed");
     jobProgress.hidden = !active();
@@ -1440,6 +1482,7 @@
     jobStop.hidden = !active() || job.stopping || job.saving;
     jobRetry.hidden = job.state !== "failed" && job.state !== "stopped";
     jobRetry.textContent = retryText();
+    jobMark.hidden = jobAnyway.hidden = job.state !== "polish";
     jobClose.hidden = active();
     jobRead.hidden = job.state !== "done";
     jobRead.href = jobName.href;
@@ -1448,9 +1491,10 @@
     jobReport.textContent = `Raport: ${findingsText(job.findings)}`;
     if (!jobBox.isConnected) $("top").append(jobBox);
     if (active() && !frame) ripple(performance.now());
-    // Every tile of the comic, also the one being read.
+    // Every tile of the comic, also the one being read, and the tile of its series.
+    const home = library.find(({ items }) => items.some(({ path }) => path === job.path))?.dir;
     for (const tile of active() ? $("list").querySelectorAll(".tile") : []) {
-      if (tile.dataset.path !== job.path) continue;
+      if (tile.dataset.path !== job.path && tile.dataset.path !== home) continue;
       tile.querySelector(".meta").append(element("span", { className: "job-mark" }, describeJob(true)));
     }
   }
@@ -1476,6 +1520,14 @@
     const visit = (event) => (event.preventDefault(), hideToast(), openComic(job.path));
     const again = element("button", { onclick: retry }, retryText());
     if (job.state === "done") say(`Gotowe: ${job.title}, ${job.findings ? findingsText(job.findings) : "bez uwag"}`, { actions: [element("a", { href, onclick: visit }, "Czytaj po polsku")] });
+    if (job.state === "polish")
+      say(`Dymki są już po polsku: ${job.title}`, {
+        stays: true,
+        actions: [
+          element("button", { onclick: () => (hideToast(), markPolish(job.path, job.title)) }, "Oznacz jako polski"),
+          element("button", { onclick: () => startTranslation(job.path, true) }, "Przetłumacz mimo to"),
+        ],
+      });
     if (job.state === "stopped") say(`Przerwane: ${job.title}`, { actions: [again] });
     if (job.state === "failed") say(`Błąd tłumaczenia: ${job.title}. ${job.error}`, { failed: true, actions: [again] });
   }
@@ -1553,7 +1605,7 @@
   // A strip for every comic: filled as far as it is read, with a tick when read to the end; the words are in the tooltip.
   // A comic read again has both.
   const COMIC_WORDS = { full: "Przeczytany do końca", short: "Przeczytany", unit: "stron" }, SERIES_WORDS = { full: "Przeczytana w całości", short: "Przeczytana", unit: "zeszytów" };
-  function progressMark({ progress, reading }, words = COMIC_WORDS) {
+  function progressMark({ progress, reading, begun, value }, words = COMIC_WORDS) {
     const mark = element("span", { className: "mark" });
     if (progress && !reading) {
       mark.dataset.tip = words.full;
@@ -1563,11 +1615,11 @@
       full.style.setProperty("--value", 1);
       mark.append(full, symbol("icon-read", "tick"));
     } else if (progress) {
-      const text = `${progress.finished ? "Czytany ponownie, przeczytane" : "Przeczytane"} ${progress.page} z ${progress.pages} ${words.unit}`; // a bar has at least 2 pages
+      const text = `${progress.finished ? "Czytany ponownie, przeczytane" : "Przeczytane"} ${progress.page} z ${progress.pages} ${words.unit}${begun ? `, zaczęte: ${begun}` : ""}`; // a bar has at least 2 pages
       mark.dataset.tip = text;
       const bar = element("span", { className: "progress", role: "progressbar", ariaLabel: "Postęp czytania" });
-      Object.assign(bar, { ariaValueMin: "1", ariaValueMax: String(progress.pages), ariaValueNow: String(progress.page), ariaValueText: text });
-      bar.style.setProperty("--value", progress.page / progress.pages);
+      Object.assign(bar, { ariaValueMin: words === COMIC_WORDS ? "1" : "0", ariaValueMax: String(progress.pages), ariaValueNow: String(progress.page), ariaValueText: text });
+      bar.style.setProperty("--value", value ?? progress.page / progress.pages);
       bar.append(element("span"));
       mark.append(bar, element("span", { className: "count", ariaHidden: "true" }, `${progress.page}/${progress.pages}`), ...(progress.finished ? [symbol("icon-read", "tick")] : []));
     } else mark.append(element("span", { className: "progress idle", ariaHidden: "true" }));
@@ -1630,7 +1682,7 @@
     ];
     const more = menuButton(item.title, choices);
     row.append(link, more, ...(button ? [button] : []), ...(badge ? [badge] : []));
-    row.dataset.search = normalize(`${item.title} ${item.folderName} ${item.subfolder} ${file.replace(/\.\w+$/, "")}`);
+    row.dataset.search = normalize(`${item.title} ${item.subfolder || item.folderName} ${file.replace(/\.\w+$/, "")}`);
     row.dataset.path = item.path;
     if (item.versions.includes("pl")) row.dataset.pl = "";
     if (item.progress?.finished) row.dataset.finished = "";
@@ -1638,13 +1690,16 @@
     return row;
   }
 
-  // A series is a directory with comics: one cover on the shelf, that of its first issue.
+  // A series is a directory with comics: one cover on the shelf, that of its first issue with a number: a special often comes from another series.
+  const hasRead = (item) => !!item.progress?.finished;
   function drawSeries({ dir, name, items }) {
     const row = element("li", { className: "tile series" });
-    const read = items.filter((item) => item.progress?.finished).length, english = items.filter((item) => !item.versions.includes("pl")).length;
-    const cover = element("span", { className: "cover" }, element("span", { ariaHidden: "true" }, name), coverImage(items[0], row, (image) => image.remove()));
+    const begun = items.filter((item) => item.progress && !hasRead(item));
+    const read = items.filter(hasRead).length, english = items.filter((item) => !item.versions.includes("pl")).length;
+    const cover = element("span", { className: "cover" }, element("span", { ariaHidden: "true" }, name), coverImage(items.find(({ title }) => /#\s*\d|\s\d+(\.\d+)?$/.test(title)) || items[0], row, (image) => image.remove()));
     if (english) cover.append(element("span", { className: "langs", ariaHidden: "true" }, element("span", { className: "lang" }, english === items.length ? "EN" : `${english} EN`)));
-    const mark = progressMark({ progress: read && { page: read, pages: items.length }, reading: read < items.length }, SERIES_WORDS);
+    const value = begun.reduce((sum, { progress }) => sum + progress.page / progress.pages, read) / items.length;
+    const mark = progressMark({ progress: read + begun.length > 0 && { page: read, pages: items.length }, reading: read < items.length, begun: begun.length, value }, SERIES_WORDS);
     const link = element("a", { href: seriesUrl(dir) }, cover, element("span", { className: "meta" }, mark), element("span", { className: "name" }, name), element("span", { className: "meta issues" }));
     if (english) link.append(element("span", { className: "sr" }, `Do przetłumaczenia: ${english}`));
     link.dataset.dir = row.dataset.path = dir;
@@ -1680,6 +1735,24 @@
   }
   async function restoreProgress({ path, progress }) {
     if (await command("/api/unread", { path })) await (progress ? change("/api/progress", { path, ...progress }) : refreshList());
+  }
+  // A whole series, one comic after another; a file that cannot be opened does not stop the others.
+  async function markSeries(name, items, read) {
+    const inTurn = async (steps) => {
+      let failed = 0, told = Date.now();
+      for (const [index, [url, content]] of steps.entries()) {
+        if (Date.now() - told > 1500) say(`Oznaczam „${name}”: ${index} z ${steps.length}`), (told = Date.now());
+        const problem = await post(url, content).then(() => null, (problem) => problem);
+        if (problem?.gone) break;
+        if (problem) failed++;
+      }
+      await refreshList();
+      return failed;
+    };
+    const chosen = items.filter((item) => (read ? !hasRead(item) || item.reading : item.progress));
+    const failed = await inTurn(chosen.map(({ path }) => [read ? "/api/read" : "/api/unread", { path }]));
+    const back = () => inTurn(chosen.flatMap(({ path, progress }) => [["/api/unread", { path }], ...(progress ? [["/api/progress", { path, ...progress }]] : [])]));
+    say(`${read ? "Przeczytana" : "Nieprzeczytana"} seria: ${name}, ${issuesText(chosen.length - failed)}${failed ? `. Nie udało się: ${failed}` : ""}`, { stays: failed > 0, actions: [undo(back)] });
   }
   const undo = (action) => element("button", { className: "undo", ariaKeyShortcuts: "Control+Z", onclick: () => (hideToast(), action()) }, "Cofnij (Ctrl+Z)");
 
@@ -1780,6 +1853,7 @@
     $("search").value = query.get("szukaj") || "";
     for (const [id, name] of Object.entries(FILTERS)) $(id).ariaPressed = String(query.has(name));
   }
+  const pressed = () => Object.keys(FILTERS).filter((id) => $(id).ariaPressed === "true").join();
   function address() {
     const query = new URLSearchParams(dir ? { seria: dir } : {});
     if ($("search").value.trim()) query.set("szukaj", $("search").value.trim());
@@ -1812,17 +1886,23 @@
   let listed = null; // the address the list was last filtered for
   // A library with a single series needs no shelf of series: it is always open.
   const openSeries = () => (library.length === 1 ? library[0] : library.find((series) => series.dir === dir));
+  const isSearching = () => $("search").value.trim() !== "";
+  const shownSeries = () => (isSearching() ? undefined : openSeries()); // a search goes through the whole library
 
   function filterList() {
     const typed = $("search").value, words = normalize(typed).split(" ").filter(Boolean);
     const polish = $("only-pl").ariaPressed === "true", english = $("only-en").ariaPressed === "true", unread = $("unread").ariaPressed === "true";
-    const searching = words.length > 0, filtering = searching || polish || english || unread;
-    const joined = words.join(""); // "spiderman" finds "Spider-Man" too
-    const matches = (text) => words.every((word) => text.includes(word)) || text.replaceAll(" ", "").includes(joined);
-    const inside = searching ? undefined : openSeries(); // a search goes through the whole library
-    let hits = 0; // series whose own name matches the search
+    const searching = isSearching(), filtering = searching || polish || english || unread;
+    // "spiderman" finds "Spider-Man" too, and "5" is the issue 5 or 005, not 75.
+    const tests = words.map((word) => (/^\d+$/.test(word) ? new RegExp(`(?<!\\d)0*${word.replace(/^0+(?=\d)/, "")}(?!\\d)`) : word));
+    const matches = (text) => {
+      const together = text.replaceAll(" ", "");
+      return tests.every((test) => (typeof test === "string" ? together.includes(test) : test.test(text)));
+    };
+    const inside = shownSeries();
+    const hits = []; // series whose own name matches the search
     for (const series of library) {
-      const { items, name, part, tile, entry } = series;
+      const { items, name, part, tile, entry, read } = series;
       let found = 0;
       for (const { path } of items) {
         const { row } = rows.get(path);
@@ -1836,18 +1916,24 @@
       }
       series.found = found;
       part.hidden = searching ? !found : series !== inside;
-      part.querySelector("h2").dataset.count = filtering ? `${found} z ${items.length}` : issuesText(items.length);
+      part.querySelector("h2").dataset.count = filtering ? `${found} z ${items.length}` : read ? `przeczytane ${read} z ${items.length}` : issuesText(items.length);
       tile.hidden = !found || !matches(normalize(series.subfolder || name));
-      if (!tile.hidden) hits++;
+      if (!tile.hidden) hits.push(series);
+      const back = part.querySelector("header [data-dir]");
+      if (back) back.textContent = canStepBack() && history.state.results ? "Wyniki szukania" : "Wszystkie serie";
       tile.querySelector(".issues").textContent = found && found < items.length ? `${found} z ${items.length} zeszytów` : issuesText(items.length);
       entry.hidden = !found;
       entry.querySelector(".number").textContent = found;
       entry.firstElementChild.ariaCurrent = series === inside ? "page" : null;
     }
+    // A search puts the series it finds on one shelf, those that begin with the typed words first.
+    const phrase = normalize(typed), later = ({ name }) => !normalize(name).startsWith(phrase);
+    if (searching) groups[0]?.shelf.append(...hits.sort((a, b) => later(a) - later(b) || byName(a, b)).map(({ tile }) => tile));
+    else if ($("shown").classList.contains("searching")) for (const { shelf, series } of groups) shelf.append(...series.map(({ tile }) => tile));
     // Shelves without a match disappear; the others count what is left on them.
     for (const { series, part, entry } of groups) {
       const left = series.filter(({ tile }) => !tile.hidden), found = series.reduce((sum, { found }) => sum + found, 0);
-      part.hidden = !left.length;
+      part.hidden = searching ? !part.querySelector(".tile:not([hidden])") : !left.length;
       part.querySelector("h2").dataset.count = `${seriesText(left.length)} · ${issuesText(left.reduce((sum, { found }) => sum + found, 0))}`;
       if (!entry) continue;
       entry.hidden = !found;
@@ -1855,13 +1941,14 @@
     }
     const all = $("index").querySelector("a");
     all.ariaCurrent = searching || inside ? null : "page";
-    all.querySelector(".number").textContent = library.filter(({ found }) => found).length;
-    const shelf = library.length > 1 && !inside && (!searching || hits > 0);
+    all.querySelector(".number").textContent = library.reduce((sum, { found }) => sum + found, 0);
+    const shelf = library.length > 1 && !inside && (!searching || hits.length > 0);
     $("shelf").hidden = !shelf;
     $("comics").hidden = !searching && !inside;
     $("shelf-title").hidden = $("comics-title").hidden = !searching || !shelf;
-    $("shelf-title").dataset.count = hits;
+    $("shelf-title").dataset.count = hits.length;
     $("notes").hidden = filtering;
+    $("library").classList.toggle("tall", library.length > 1 && (searching || !!inside));
     $("shown").classList.toggle("filtering", filtering);
     $("shown").classList.toggle("searching", searching);
     for (const shelf of $("list").querySelectorAll(".shelf")) {
@@ -1881,66 +1968,115 @@
     $("no-results").hidden = !none;
     $("no-results").firstElementChild.textContent = !none
       ? ""
-      : (searching ? `Żaden zeszyt ani folder nie pasuje do „${typed.trim()}”` : inside && library.length > 1 ? "Żaden zeszyt tej serii nie pasuje" : "Żaden zeszyt nie pasuje") +
-        (filters.length ? ` przy filtrach: ${filters.join(", ")}.` : ".");
+      : searching
+      ? `Żaden zeszyt ani folder nie pasuje do „${typed.trim()}”${filters.length ? ` przy filtrach: ${filters.join(", ")}` : ""}.`
+      : `W ${inside && library.length > 1 ? "tej serii" : "bibliotece"} nie ma zeszytów ${filters.join(" i ")}.`;
+    $("clear").textContent = searching ? "Wyczyść" : filters.length > 1 ? "Wyłącz filtry" : "Wyłącz filtr";
+    drawTitle();
     listed = location.search;
   }
 
-  // From the shelf to a series, from one series to another and back. A series starts right under the tools;
-  // the shelf comes back where it was left.
-  let shelfAt = 0;
-  function move(change) {
+  // From the shelf to a series, from one series to another and back. A series starts right under the tools; the shelf
+  // and the results of a search come back where they were left: `y` is kept in the state of their history entry.
+  const onScreen = (tile) => {
+    const box = tile.getBoundingClientRect();
+    return tile.checkVisibility() && box.bottom > $("tools").offsetHeight && box.top < innerHeight;
+  };
+  function move(change, y) {
     const was = dir;
-    if (!$("shelf").hidden && !$("shown").classList.contains("searching")) shelfAt = scrollY;
     change();
+    checkSeries();
     unfiltered = null;
     filterList();
-    const inside = openSeries();
+    const inside = shownSeries();
     unfold();
-    scrollTo(0, inside ? listStart() : shelfAt);
+    scrollTo(0, y ?? (inside || isSearching() ? listStart() : 0));
+    showInIndex();
+    $("told").textContent = inside ? `${inside.name}, ${issuesText(inside.items.length)}` : isSearching() ? "Wyniki szukania" : "Wszystkie serie";
     if (document.activeElement.closest("#index")) return; // the next series is an arrow away
-    const tile = inside ? inside.items.map(({ path }) => rows.get(path).row).find((row) => !row.hidden) : library.find((series) => series.dir === was)?.tile;
-    if (tile?.checkVisibility()) tile.querySelector("a")?.focus({ preventScroll: true });
+    if (inside) {
+      const seen = inside.items.map(({ path }) => rows.get(path).row).filter((row) => !row.hidden);
+      const next = seen.find((row) => row.dataset.path === inside.next?.path);
+      // The issue to read now; far down the list its link beside the name of the series.
+      const goal = next && !onScreen(next) ? inside.part.querySelector(".next") : (next || seen[0])?.querySelector("a");
+      return goal?.focus({ preventScroll: true });
+    }
+    const tile = library.find((series) => series.dir === was)?.tile;
+    if (!tile?.checkVisibility()) return;
+    if (!onScreen(tile)) tile.scrollIntoView({ block: "center" }); // opened from an address, so there is no place to come back to
+    tile.querySelector("a").focus({ preventScroll: true });
   }
   function goToSeries(next) {
-    if (narrowIndex.matches) toggleIndex(false); // there it lies above the covers
+    if (narrowIndex.matches && indexed) toggleIndex(false); // there it lies above the covers
+    const { steps, results } = history.state || {}, inside = shownSeries();
+    // How many steps back the shelf or the results lie, and the filters there.
+    const state = next && { steps: inside ? steps && steps + 1 : 1, results: inside ? results : isSearching(), filters: pressed() };
+    history.replaceState({ ...history.state, y: scrollY }, "");
     move(() => {
       $("search").value = "";
       dir = next;
-      if (address() !== location.pathname + location.search) history.pushState(null, "", address());
+      if (address() !== location.pathname + location.search) history.pushState(state || null, "", address());
     });
+  }
+  // Out of a series the way it was entered; not when the filters were changed inside, as they would change back.
+  const canStepBack = () => !!history.state?.steps && history.state.filters === pressed();
+  const leaveSeries = () => (canStepBack() ? history.go(-history.state.steps) : goToSeries(""));
+  // An old address may lead to a series that is not there any more.
+  function checkSeries() {
+    if (!dir || library.some((series) => series.dir === dir)) return;
+    say(`W bibliotece nie ma teraz serii „${dir.split("/").at(-1)}”.`);
+    dir = "";
+    history.replaceState(history.state, "", address());
   }
   $("library").addEventListener("click", (event) => {
     const link = event.target.closest("a[data-dir]");
     if (!link || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return; // a new tab is the browser's
     event.preventDefault();
-    goToSeries(link.dataset.dir);
+    link.closest("header") ? leaveSeries() : goToSeries(link.dataset.dir);
   });
   // A step back or forward in the browser.
   function followAddress() {
-    if (location.search !== listed && library.length) move(loadFilters);
+    if (location.search !== listed && library.length) move(loadFilters, history.state?.y);
   }
   addEventListener("popstate", () => !comic && location.hash.length < 2 && followAddress());
 
   // The index of all series beside the list. Large folders fold in it, and stay as they were left until a reload.
   const narrowIndex = matchMedia("(max-width: 60rem)");
   const unfolded = new Set();
+  let indexFrom = 0; // in a narrow window it opens at the start of the list; closing it goes back
   function toggleIndex(open) {
     const restore = keepPlace();
+    if (open) indexFrom = scrollY;
     indexed = open;
     saveSettings();
     drawIndexState();
-    restore();
+    if (!narrowIndex.matches) return restore();
+    scrollTo(0, open ? listStart() : indexFrom);
   }
   function drawIndexState() {
     $("index-switch").hidden = library.length < 2;
     $("index-switch").ariaExpanded = String(indexed);
     $("index").hidden = !indexed || library.length < 2;
     stopInIndex();
-    const here = $("index").querySelector('[aria-current="page"]');
-    if (here?.checkVisibility()) $("index").scrollTop = here.offsetTop - $("index").clientHeight / 2;
+    showInIndex();
   }
-  $("index-switch").onclick = () => toggleIndex(!indexed);
+  // As tall as the window leaves it, also at the top of the page, where the list starts lower.
+  function fitIndex() {
+    const top = Math.max($("index").getBoundingClientRect().top, $("tools").offsetHeight + 16);
+    $("index").style.maxHeight = narrowIndex.matches ? "" : `${Math.max(innerHeight - top - 16, 160)}px`;
+  }
+  addEventListener("scroll", () => $("index").hidden || fitIndex(), { passive: true });
+  addEventListener("resize", () => $("index").hidden || fitIndex());
+  function showInIndex() {
+    const index = $("index"), here = index.querySelector('[aria-current="page"]');
+    if (!here?.checkVisibility()) return;
+    fitIndex();
+    if (here.offsetTop < index.scrollTop || here.offsetTop + here.offsetHeight > index.scrollTop + index.clientHeight) index.scrollTop = here.offsetTop - index.clientHeight / 2;
+  }
+  $("index-switch").onclick = (event) => {
+    toggleIndex(!indexed);
+    if (indexed && !event.detail) $("index").querySelector('[tabindex="0"]').focus({ preventScroll: true }); // opened with the keyboard
+  };
   // The open series is seen in the index.
   function unfold() {
     const series = openSeries(), group = groups.find((group) => group.entry && group.series.includes(series));
@@ -1982,8 +2118,8 @@
   // The next item to an arrow key: beside in the order of reading, above or below by the place on the screen.
   function moveFocus(key, from, items, what) {
     const at = items.indexOf(from);
-    if (at < 0 || !["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(key)) return false;
-    let next = items[key === "ArrowLeft" ? at - 1 : at + 1];
+    if (at < 0 || !["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End"].includes(key)) return false;
+    let next = key === "Home" ? items[0] : key === "End" ? items.at(-1) : items[key === "ArrowLeft" ? at - 1 : at + 1];
     if (key === "ArrowUp" || key === "ArrowDown") {
       const down = key === "ArrowDown", here = from.getBoundingClientRect();
       const boxes = items.map((item) => ({ item, box: item.getBoundingClientRect() })).filter(({ box }) => (down ? box.top >= here.bottom : box.bottom <= here.top));
@@ -1996,22 +2132,24 @@
 
   // A new drawing of the list leaves the same comic or series under the eyes and under the focus.
   const tileOf = (path) => rows.get(path)?.row || library.find((series) => series.dir === path)?.tile;
+  const tilesSeen = () => [...$("shown").querySelectorAll(".tile")].filter((tile) => tile.checkVisibility());
   function keepPlace() {
     const active = document.activeElement || document.body, tile = active.closest(".tile"), hero = $("now").contains(active);
     const entry = active.closest("#index li")?.dataset.path;
-    const shelved = !!tile?.closest(".reading"), at = shelved ? [...tile.parentNode.children].indexOf(tile) : -1;
-    const onScreen = (row) => row.checkVisibility() && row.getBoundingClientRect().bottom > 0;
-    const anchor = tile && !shelved ? tile : [...$("shown").querySelectorAll(".tile")].find(onScreen);
+    const shelved = !!tile?.closest(".reading"), before = tilesSeen(), at = (shelved ? [...tile.parentNode.children] : before).indexOf(tile);
+    const control = active.closest(".part > header") && (active.matches(".more") ? "header .more" : "header a");
+    const anchor = tile && !shelved ? tile : before.find((other) => other.getBoundingClientRect().bottom > 0);
     const top = anchor?.getBoundingClientRect().top;
     return () => {
       const row = tileOf(anchor?.dataset.path);
       if (scrollY > 0 && row?.checkVisibility()) scrollBy(0, row.getBoundingClientRect().top - top);
       if (hero) return $("now").querySelector(".go")?.focus({ preventScroll: true });
       if (entry !== undefined) return [...$("index").querySelectorAll("li")].find((other) => other.dataset.path === entry)?.querySelector("a, summary").focus({ preventScroll: true });
+      if (control) return shownSeries()?.part.querySelector(control)?.focus({ preventScroll: true });
       if (!tile) return;
-      const others = shelved ? [...$("reading").querySelectorAll(".tile")] : [];
-      const same = shelved ? others.find((other) => other.dataset.path === tile.dataset.path) || others[at] || others.at(-1) : tileOf(tile.dataset.path); // gone from the shelf: its neighbour
-      (same ? same.querySelector("a[href]") : $("now").querySelector(".go"))?.focus({ preventScroll: true });
+      const others = shelved ? [...$("reading").querySelectorAll(".tile")] : tilesSeen();
+      const same = others.find((other) => other.dataset.path === tile.dataset.path) || others[at] || others.at(-1); // gone from the shelf: its neighbour
+      (same ? same.querySelector("a[href]") : $("clear").checkVisibility() ? $("clear") : $("now").querySelector(".go"))?.focus({ preventScroll: true });
     };
   }
 
@@ -2069,10 +2207,17 @@
       if (!folder.comics.length) notes.push(element("p", {}, `W folderze „${folder.name}” nie ma plików CBZ, CBR ani CB7.`));
       for (const [subfolder, items] of Map.groupBy(folder.comics, (item) => item.subfolder)) {
         const base = folder.path.replace(/\/$/, "");
-        library.push({ dir: subfolder ? `${base}/${subfolder}` : folder.path, name: subfolder.split("/").at(-1) || folder.name, top: subfolder && `${base}/${subfolder.split("/")[0]}`, folder, subfolder, items });
+        const name = subfolder.split("/").at(-1) || folder.name;
+        // A few files beside directories with series are not a series; a long series may have a directory with its specials.
+        const below = new Set(folder.comics.map((item) => item.subfolder).filter((other) => other !== subfolder && other.startsWith(subfolder && `${subfolder}/`)));
+        const loose = below.size > 0 && (!subfolder || items.length <= below.size);
+        library.push({ dir: subfolder ? `${base}/${subfolder}` : folder.path, name: loose ? `${name}: luźne zeszyty` : name, top: subfolder && `${base}/${subfolder.split("/")[0]}`, folder, subfolder, items });
       }
     }
     for (const series of library) {
+      const { items } = series;
+      series.read = items.filter(hasRead).length;
+      series.next = items.filter((item) => item.reading).sort((a, b) => b.progress.opened - a.progress.opened)[0] || items.find((item) => !hasRead(item));
       series.part = drawPart(series);
       series.tile = drawSeries(series);
     }
@@ -2086,7 +2231,9 @@
     ];
     for (const group of groups) {
       group.series.sort(byName);
-      group.part = element("section", { className: "part" }, element("h2", {}, group.name), element("ul", { className: "shelf" }, ...group.series.map(({ tile }) => tile)));
+      if (group.key) for (const { tile } of group.series) tile.querySelector(".name").after(element("span", { className: "where" }, group.name));
+      group.shelf = element("ul", { className: "shelf" }, ...group.series.map(({ tile }) => tile));
+      group.part = element("section", { className: "part" }, element("h2", {}, group.name), group.shelf);
     }
     const first = listed === null;
     drawIndex();
@@ -2094,6 +2241,7 @@
     $("shelf").replaceChildren(...(library.length > 1 ? groups.map(({ part }) => part) : []));
     $("comics").replaceChildren(...library.map(({ part }) => part));
     for (const id of ["search", ...Object.keys(FILTERS)]) $(id).hidden = !folders.length;
+    checkSeries();
     filterList();
     if (first) unfold();
     drawIndexState();
@@ -2103,13 +2251,18 @@
   const byName = (a, b) => NAMES.compare(a.name, b.name);
 
   // One series: its name with what can be done with all of it, and its comics.
-  function drawPart({ name, folder, subfolder, items }) {
+  function drawPart({ name, folder, subfolder, items, next, read }) {
     const back = element("a", { className: "action", href: seriesUrl("") }, "Wszystkie serie");
     back.dataset.dir = "";
     const english = items.filter((item) => item.changeable && item.versions[0] === "en");
-    const more = english.length > 1 && menuButton(name, () => [["Oznacz cały folder jako polski", () => markFolder(folder, subfolder, english)]]);
+    const more = menuButton(name, () => [
+      ...(items.some((item) => !hasRead(item) || item.reading) ? [["Oznacz całą serię jako przeczytaną", () => markSeries(name, items, true)]] : []),
+      ...(items.some((item) => item.progress) ? [["Oznacz całą serię jako nieprzeczytaną", () => markSeries(name, items, false)]] : []),
+      ...(english.length > 1 ? [["Oznacz cały folder jako polski", () => markFolder(folder, subfolder, english)]] : []),
+    ]);
     const title = element("h2", { title: subfolder ? `${folder.path}/${subfolder}` : folder.path }, name);
-    const header = element("header", {}, ...(library.length > 1 ? [back] : []), title, ...(more ? [more] : []));
+    const goOn = next && element("a", { className: "action next", href: "#" + encodeURIComponent(next.path), title: next.title }, `${read || next.progress ? "Czytaj dalej" : "Zacznij"}: ${next.title.match(/#\s*\d+(\.\d+)?/)?.[0] || next.title}`);
+    const header = element("header", {}, ...(library.length > 1 ? [back] : []), title, more, ...(goOn && library.length > 1 ? [goOn] : []));
     return element("section", { className: "part" }, header, element("ul", { className: "shelf" }, ...items.map((item) => drawItem(item, true))));
   }
 
@@ -2117,6 +2270,7 @@
   function showFoldersError(message) {
     $("folders-error").hidden = !message;
     $("folders-error").textContent = message;
+    if (message) $("folders-error").scrollIntoView({ block: "nearest" });
   }
 
   function drawFolders(folders) {
@@ -2214,6 +2368,11 @@
     };
   $("clear").onclick = clearFilters;
   $("search").onkeydown = (event) => {
+    if (event.key === "ArrowDown" || (event.key === "Enter" && isSearching())) {
+      const tiles = tilesSeen(), link = tiles[0]?.querySelector("a[href]");
+      event.preventDefault();
+      return event.key === "Enter" && tiles.length === 1 ? link?.click() : link?.focus();
+    }
     if (event.key !== "Escape" || !$("search").value) return;
     event.preventDefault();
     event.stopPropagation(); // the folders section stays open
@@ -2361,6 +2520,7 @@
   $("next").onclick = () => turn(1);
   $("grid-switch").onclick = () => ($("grid").hidden ? openGrid() : closeGrid());
   function openKeys() {
+    comic ? $("keys-reader").after($("keys-list")) : $("keys-reader").before($("keys-list")); // first what is on the screen
     $("keys").showModal();
     $("keys").focus(); // not its button at the end, which would scroll the first rows away
     $("keys").scrollTop = 0;
@@ -2371,12 +2531,18 @@
   for (const button of $("modes").children) button.onclick = () => setMode(button.dataset.mode);
   $("translate").onclick = () => active() || startTranslation(path);
   $("job-stop").onclick = stopJob;
-  $("mark-polish").onclick = async () => {
-    if (await command("/api/language", { path, language: "pl" })) await open();
-    else return;
-    const marked = path;
-    say(`Oznaczony jako polski: ${comic.title}`, { actions: [undo(async () => (await command("/api/language", { path: marked, language: "en" })) && path === marked && open())] });
-  };
+  $("mark-polish").onclick = () => markPolish(path, comic.title);
+  // From the reader, or after a translation that stopped at Polish bubbles.
+  async function markPolish(marked, title) {
+    const set = async (language) => {
+      if (!(await command("/api/language", { path: marked, language }))) return false;
+      if (!comic) await refreshList();
+      else if (path === marked) await open();
+      return true;
+    };
+    if (job.state === "polish" && job.path === marked) await dismissJob();
+    if (await set("pl")) say(`Oznaczony jako polski: ${title}`, { actions: [undo(() => set("en"))] });
+  }
   jobClose.append(symbol("icon-close", "icon"));
   $("fullscreen").onclick = toggleFullscreen;
   $("fullscreen").hidden = !document.fullscreenEnabled;
@@ -2458,14 +2624,18 @@
     }
     if (!comic) {
       if (key === "Escape" && !$("folders").hidden) return closeFolders();
-      if (key === "Escape" && !event.repeat && library.length > 1 && !$("shown").classList.contains("searching") && openSeries()) return goToSeries("");
+      if (key === "Escape" && !event.repeat && library.length > 1 && !$("shown").classList.contains("searching") && openSeries()) return leaveSeries();
       if (event.ctrlKey || event.altKey || event.metaKey || target.matches("input, select")) return;
       const from = target.closest(".tile");
       if (from && moveFocus(key, from, [...from.closest("#reading, #shown").querySelectorAll(".tile")].filter((tile) => tile.checkVisibility()), "a[href]")) return event.preventDefault();
-      if (target.closest("#index") && (key === "ArrowUp" || key === "ArrowDown")) {
+      if (target.closest("#index") && ["ArrowUp", "ArrowDown", "Home", "End"].includes(key)) {
         const items = [...$("index").querySelectorAll("a, summary")].filter((item) => item.checkVisibility());
-        items[items.indexOf(target) + (key === "ArrowDown" ? 1 : -1)]?.focus();
+        (key === "Home" ? items[0] : key === "End" ? items.at(-1) : items[items.indexOf(target) + (key === "ArrowDown" ? 1 : -1)])?.focus();
         return event.preventDefault();
+      }
+      if (key === "ArrowDown" && target.closest(".part > header")) {
+        event.preventDefault();
+        return tilesSeen()[0]?.querySelector("a[href]")?.focus();
       }
       if (key !== "/" && key !== "?") return;
       event.preventDefault();

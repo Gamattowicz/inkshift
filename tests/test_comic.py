@@ -5,9 +5,10 @@ from typing import Any
 import pytest
 
 from inkshift.cbz import read_report
-from inkshift.comic import Finding, Report, translate_comic
+from inkshift.comic import AlreadyPolish, Finding, Report, translate_comic
+from inkshift.translate import LanguageCheck
 from test_cbz import make_cbz, png
-from test_cli import FakeReader, fake_models
+from test_cli import POLISH, FakeReader, fake_models
 
 __all__ = ["fake_models"]  # an autouse fixture: no test here needs the real models
 
@@ -27,6 +28,26 @@ def test_report_is_returned_and_saved(tmp_path: Path, monkeypatch: pytest.Monkey
     assert Finding("uncertain", 1, 3, (2, 26, 60, 36), "W0RLD -> świecie") in report.findings
     assert report.findings[-1] == Finding("damaged", 2, detail="2.png")
     assert Report.from_json(read_report(result) or b"") == report
+
+
+def test_a_comic_already_in_polish_is_not_translated(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    text = "NIE WIEM, CO TO JEST. MOZE JUZ TYLKO TAK?"  # accents lost by the reading
+    monkeypatch.setattr(FakeReader, "texts", [(text, 0.99)])
+    monkeypatch.setitem(POLISH, text, "x")
+    comic = make_cbz(tmp_path / "a.cbz", {"1.png": png(), "2.png": png()})
+
+    with pytest.raises(AlreadyPolish):
+        translate_comic(comic, lambda number, total: None)
+    assert list(tmp_path.iterdir()) == [comic]
+    assert translate_comic(comic, lambda number, total: None, check_language=False)[0].exists()
+
+
+def test_the_language_is_told_from_the_bubbles() -> None:
+    english = LanguageCheck()
+    assert not any(english.is_polish(["WHAT ARE YOU DOING WITH THAT?", "CO. OF THE X-MEN, IT IS NOT FOR YOU."]) for _ in range(20))
+    polish = LanguageCheck()
+    assert not polish.is_polish(["Nie! Tak!", ""])  # too little to be sure
+    assert polish.is_polish(["Już wiem, kto to jest.", "Czy ty mnie słyszysz? Nie może być!", "THE AVENGERS"])
 
 
 def test_stopping_saves_nothing(tmp_path: Path) -> None:

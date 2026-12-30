@@ -1,7 +1,8 @@
 import json
 import re
 import sys
-from collections.abc import Sequence
+import unicodedata
+from collections.abc import Iterable, Sequence
 from difflib import SequenceMatcher
 from http.client import HTTPException
 from typing import Any
@@ -31,6 +32,27 @@ Zwróć JSON: numer dymku -> {"en": angielski tekst tego dymku, przepisany bez z
 
 # Comic text must stay on this computer, so a system-wide proxy is never used.
 _opener = build_opener(ProxyHandler({}))
+
+
+# Common words of one language that hardly occur in the other; without accents, which the reading of a bubble may lose.
+POLISH_WORDS = frozenset("nie sie jest co jak tak mnie ci cie tym juz tylko moze czy dla jestem wiem jego ich bedzie masz byc byl tego tej kto gdzie".split())
+ENGLISH_WORDS = frozenset("the and you is are was have with that this what for your of it not they his her".split())
+
+
+class LanguageCheck:
+    """Tells from the text of the bubbles, page after page, whether the comic is in Polish already."""
+
+    def __init__(self) -> None:
+        self.polish = self.english = 0
+
+    def is_polish(self, texts: Iterable[str]) -> bool:
+        """Take in the texts of one more page; true once the comic is surely Polish."""
+        for text in texts:
+            plain = unicodedata.normalize("NFD", text.lower().replace("ł", "l")).encode("ascii", "ignore").decode()
+            for word in re.findall(r"[a-z]+", plain):
+                self.polish += word in POLISH_WORDS
+                self.english += word in ENGLISH_WORDS
+        return self.polish >= 8 and self.polish > 3 * self.english
 
 
 class TranslatorError(Exception):
