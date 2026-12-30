@@ -70,8 +70,8 @@
   .cover img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: right top; }
   .tile > a[href]:hover .cover { translate: 0 -.25rem; }
   /* The number of findings: an amber tag on the cover that leads to the report. */
-  .badge { position: absolute; top: .5rem; right: .5rem; padding: .2rem .5rem; background: var(--amber); color: var(--navy); font: var(--label); text-decoration: none; box-shadow: 0 2px 6px rgb(0 0 0 / .5); transition: translate .15s ease-out; }
-  .badge:hover { background: var(--cream); }
+  .tile > .badge { position: absolute; top: .5rem; right: .5rem; padding: .2rem .5rem; background: var(--amber); color: var(--navy); font: var(--label); text-decoration: none; box-shadow: 0 2px 6px rgb(0 0 0 / .5); transition: translate .15s ease-out; }
+  .tile > .badge:hover { background: var(--cream); }
   .tile:has(> a[href]:hover) .badge { translate: 0 -.25rem; }
   /* The versions are the first thing to see on a cover: red PL can be told from afar. */
   .langs { position: absolute; bottom: .5rem; left: .5rem; z-index: 1; display: flex; gap: .25rem; }
@@ -80,6 +80,8 @@
   /* Translating is at hand on the bottom of the cover, not a wall of buttons under it. */
   .tile > .action { position: absolute; left: .5rem; right: .5rem; top: calc(150cqw - 2.6rem); translate: 0 -100%; visibility: hidden; padding-inline: .5rem; letter-spacing: .06em; background: var(--cream); border-color: var(--cream); color: var(--navy); }
   .tile:hover > .action, .tile:focus-within > .action { visibility: visible; }
+  /* Both lie on the cover, which may be as light as the usual outline, so theirs is inside. */
+  .tile > .badge:focus-visible, .tile > .action:focus-visible { outline-color: var(--navy); outline-offset: -3px; }
   @media (hover: none) { .tile > .action { visibility: visible; } }
   .tile > .action.again { background: rgb(23 26 36 / .88); border-color: var(--line); color: var(--cream); }
   .tile:has(.notice) > .action { display: none; } /* the notice on the cover says why */
@@ -110,10 +112,6 @@
     padding: .3rem .65rem; background: var(--cream); color: var(--navy);
     font: 500 .85rem/1.3 "Jost", sans-serif; white-space: nowrap; pointer-events: none; animation: tip .15s ease-out;
   }
-  .mark[data-tip]:has(.progress:hover, .read:hover)::before, a:focus-visible .mark[data-tip]::before {
-    content: ""; position: absolute; left: 1.9rem; bottom: calc(100% + .2rem); border: .35rem solid transparent; border-bottom: 0; border-top-color: var(--cream); animation: tip .15s ease-out;
-  }
-  .mark[role="img"]::before { left: .2rem !important; } /* over the middle of the tick, not of the bar */
   @keyframes tip { from { opacity: 0; translate: 0 .25rem; } }
   .progress { display: block; height: .45rem; background: var(--line); overflow: hidden; }
   .progress.idle { background: var(--cover, var(--cream)); opacity: .55; } /* not started */
@@ -169,7 +167,8 @@
   #stage[data-mode="width"] .page { width: 100%; height: auto; }
   /* The slider: one segment for a page, red as far as the comic is read; the pages on the screen are cream and tall.
      A finding of the report is an amber dot on its own line above, so it never hides where the reader is.
-     The native range lies over them, so clicking, dragging and the keys work as usual. */
+     The native range lies over them, so clicking, dragging and the keys work as usual. Its thumb is as wide as
+     a segment: only then does the range split its width between the pages just like the segments do. */
   #seek { grid-column: 1 / -1; position: relative; width: 100%; height: 1.5rem; }
   #segments { position: absolute; inset: 0; display: flex; align-items: flex-end; gap: 2px; padding-bottom: .25rem; pointer-events: none; }
   #segments.merged { gap: 0; } /* too many pages to tell apart */
@@ -178,10 +177,10 @@
   #segments i.current { min-width: 3px; height: .7rem; background: var(--cream); }
   #segments i.finding::after { content: ""; position: absolute; bottom: .9rem; left: 50%; width: 5px; height: 5px; border-radius: 50%; background: var(--amber); translate: -50%; }
   #slider { position: relative; display: block; width: 100%; height: 100%; margin: 0; appearance: none; background: none; cursor: pointer; }
-  #slider::-webkit-slider-thumb { appearance: none; width: .3rem; height: 1rem; background: var(--cream); opacity: 0; }
-  #slider::-moz-range-thumb { width: .3rem; height: 1rem; border: 0; border-radius: 0; background: var(--cream); opacity: 0; }
-  #slider:hover::-webkit-slider-thumb, #slider:focus-visible::-webkit-slider-thumb { opacity: 1; }
-  #slider:hover::-moz-range-thumb, #slider:focus-visible::-moz-range-thumb { opacity: 1; }
+  #slider::-webkit-slider-thumb { appearance: none; width: calc(100% / var(--pages)); height: 1rem; background: var(--cream); opacity: 0; }
+  #slider::-moz-range-thumb { width: calc(100% / var(--pages)); height: 1rem; border: 0; border-radius: 0; background: var(--cream); opacity: 0; }
+  #slider:hover::-webkit-slider-thumb, #slider:focus-visible::-webkit-slider-thumb { opacity: .4; }
+  #slider:hover::-moz-range-thumb, #slider:focus-visible::-moz-range-thumb { opacity: .4; }
   #grid { grid-area: 1 / 1 / 3 / 2; z-index: 1; overflow-y: auto; background: var(--navy); }
   #grid header { position: sticky; top: 0; z-index: 1; display: flex; justify-content: space-between; align-items: center; padding: .5rem 1rem; background: var(--navy); }
   #grid h2 { margin: 0; font-size: 1.2rem; }
@@ -207,7 +206,7 @@
   #grid ol { display: grid; grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr)); gap: 1rem; margin: 0; padding: 0 1rem 5rem; list-style: none; }
   #grid ol button { display: grid; gap: .3rem; width: 100%; padding: .3rem; text-align: center; font: var(--label); }
   #grid ol button:hover, #grid ol button[aria-current="true"] { background: var(--raised); }
-  #grid ol button[aria-current="true"] span { text-decoration: underline 3px var(--red); text-underline-offset: .3em; }
+  #grid ol button[aria-current="true"] span { text-decoration: underline 3px var(--red-text); text-underline-offset: .3em; }
   #grid img, #glimpse img { width: 100%; aspect-ratio: var(--ratio, 2 / 3); object-fit: contain; background: var(--raised); }
   #glimpse { position: fixed; z-index: 2; width: 8rem; padding: .3rem; transform: translate(-50%, -100%); background: var(--deep); font: var(--label); text-align: center; pointer-events: none; }
   #stage.zoomed { overflow: hidden; cursor: grab; touch-action: none; }
@@ -260,7 +259,7 @@
   #reader #toast :focus-visible { outline-color: var(--blue); }
   #position { min-width: 7rem; text-align: center; font-variant-numeric: tabular-nums; }
   #mode, #fullscreen, #report-switch { flex: none; white-space: nowrap; }
-  #bar button[aria-pressed="true"], #bar button[aria-expanded="true"] { text-decoration: underline 3px var(--red); text-underline-offset: .4em; }
+  #bar button[aria-pressed="true"], #bar button[aria-expanded="true"] { text-decoration: underline 3px var(--red-text); text-underline-offset: .4em; }
   /* Both versions side by side: the one on the screen is red, the other is blank paper. */
   #switch { display: flex; flex: none; gap: .25rem; }
   #bar #switch button { padding: .55rem .9rem; background: var(--cream); color: var(--navy); text-decoration: none; white-space: nowrap; }
@@ -283,10 +282,13 @@
   @keyframes arrive { from { opacity: 0; translate: 0 .5rem; } }
   ::view-transition { pointer-events: none; } /* a click during the fade is not lost */
   ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .16s; }
-  @media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation: none !important; transition: none !important; } }
+  @media (prefers-reduced-motion: reduce) {
+    *, ::before, ::after { animation: none !important; transition: none !important; }
+    .cover, .badge { translate: none !important; }
+  }
 </style>
 
-<!-- Flags drawn here: Windows shows no flag emoji. -->
+<!-- The tick of a comic read to the end. -->
 <svg width="0" height="0" style="position: absolute" aria-hidden="true">
   <symbol id="icon-read" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="currentColor"/><path d="M7 12.5l3.2 3.2L17 9" fill="none" stroke="#171a24" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
 </svg>
@@ -846,7 +848,7 @@
   slider.addEventListener("pointermove", (event) => {
     const box = slider.getBoundingClientRect();
     const share = Math.min(Math.max((event.clientX - box.left) / box.width, 0), 1);
-    glimpse(Math.round(1 + share * (comic.pages - 1)), event.clientX);
+    glimpse(Math.min(Math.floor(share * comic.pages) + 1, comic.pages), event.clientX);
   });
   slider.addEventListener("pointerleave", () => ($("glimpse").hidden = true));
   slider.addEventListener("change", () => {
@@ -918,7 +920,7 @@
 
   // One line for each page, at most 32: a translated page makes waves, the one being translated is red, the others only ripple.
   function drawWaves(pages, done) {
-    const lines = Math.min(pages || 12, 32), busy = Math.round((lines * done) / (pages || 1));
+    const lines = Math.min(pages || 12, 32), busy = Math.floor((lines * done) / (pages || 1));
     while (swell.childElementCount > lines) swell.lastChild.remove();
     while (swell.childElementCount < lines) swell.append(drawing("path", {}));
     [...swell.children].forEach((path, line) => path.setAttribute("class", line < busy ? "on" : line === busy && job.state === "running" ? "now" : ""));
@@ -931,7 +933,7 @@
   function ripple(time) {
     frame = active() && jobBox.isConnected && !still.matches ? requestAnimationFrame(ripple) : 0;
     // About 30 pictures a second, and none while the list is not seen: the graphics card is busy translating.
-    if ((frame && time - painted < 32) || !waves.checkVisibility()) return;
+    if (frame && (time - painted < 32 || !waves.checkVisibility() || waves.getBoundingClientRect().bottom < 0)) return;
     painted = time;
     const t = still.matches ? 0 : time / 1000, lines = swell.childElementCount;
     flow.setAttribute("x1", (t * 70) % 1120);
@@ -1042,7 +1044,7 @@
     }
   }
 
-  // While reading: a quiet line in the bar, and a speech bubble when the translation ends.
+  // While reading: a quiet line in the bar, and a message when the translation ends.
   let toastTimer = 0;
   function drawStatus(was) {
     const status = $("job-status");
@@ -1105,7 +1107,6 @@
     return picture;
   }
 
-  // One flag per version of the comic; the words are for the tooltip and screen readers.
   // A strip for every comic: filled as far as it is read, with a tick when read to the end; the words are in the tooltip.
   function progressMark(progress) {
     const mark = element("span", { className: "mark" });
@@ -1463,41 +1464,43 @@
       error = problem.message;
     }
     if (location.hash !== hash) return; // the user has already gone elsewhere
-    drawn.clear();
-    stage.replaceChildren();
-    marked = null;
-    $("report").hidden = true;
-    $("report-switch").setAttribute("aria-pressed", false);
-    $("grid").hidden = true;
-    $("glimpse").hidden = true;
-    $("end").hidden = true;
-    $("hint").hidden = true;
-    $("toast").hidden = true;
-    $("job-status").hidden = true;
-    ended = false;
-    if ($("keys").open) $("keys").close();
-    comic = opened;
-    if (!comic) {
+    // The old view stays whole until the new one takes its place. Then everything changes in one step, so a key pressed
+    // in between never meets the new comic with the path and page of the old one.
+    const change = () => {
+      if (location.hash !== hash) return; // gone elsewhere before the transition began
+      drawn.clear();
+      stage.replaceChildren();
+      marked = null;
+      $("report").hidden = true;
+      $("report-switch").setAttribute("aria-pressed", false);
+      $("grid").hidden = true;
+      $("glimpse").hidden = true;
+      $("end").hidden = true;
+      $("hint").hidden = true;
+      $("toast").hidden = true;
+      $("job-status").hidden = true;
+      ended = false;
+      if ($("keys").open) $("keys").close();
+      comic = opened;
+      if (comic) return draw(wanted, flag, error); // the reader fades in with its pages already drawn
+      if (!$("comics").childElementCount) return;
       // The list drawn before is shown at once and brought up to date when the answer comes.
-      if ($("comics").childElementCount && $("list").hidden) {
-        await fade(() => {
-          $("reader").hidden = true;
-          $("list").hidden = false;
-        });
-      }
-      try {
-        await sending; // the list shows the page just left
-        drawList(await get("/api/comics"));
-        await watch();
-      } catch (problem) {
-        error = problem.message;
-      }
-      if (location.hash !== hash) return;
-      if (wanted) history.replaceState(null, "", location.pathname + location.search); // a reload must not repeat the error
+      $("reader").hidden = true;
+      $("list").hidden = false;
+    };
+    const swaps = opened ? $("reader").hidden : $("list").hidden && $("comics").childElementCount;
+    await (swaps ? fade(change) : change());
+    if (opened || location.hash !== hash) return;
+    try {
+      await sending; // the list shows the page just left
+      drawList(await get("/api/comics"));
+      await watch();
+    } catch (problem) {
+      error = problem.message;
     }
-    // From the list the reader fades in with its pages already drawn.
-    if (comic && $("reader").hidden) await fade(() => draw(wanted, flag, error));
-    else draw(wanted, flag, error);
+    if (location.hash !== hash) return;
+    if (wanted) history.replaceState(null, "", location.pathname + location.search); // a reload must not repeat the error
+    draw(wanted, flag, error);
   }
 
   function draw(wanted, flag, error) {
@@ -1517,6 +1520,7 @@
     $("problem").textContent = comic.problem;
     $("problem").hidden = !comic.problem;
     $("report-switch").hidden = !comic.report;
+    slider.style.setProperty("--pages", comic.pages);
     $("segments").classList.toggle("merged", comic.pages > 120);
     $("segments").replaceChildren(...Array.from({ length: comic.pages }, () => element("i")));
     if (comic.report) markFindings();

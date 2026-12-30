@@ -56,14 +56,14 @@ Cały interfejs to jeden plik, `src/inkshift/reader.html`, z tymi kolorami jako 
 - **navy** tło, **deep** pasek czytnika, **raised** miejsce na obraz i panel na granacie.
 - **cream** tekst na granacie oraz kartki: raport, ściąga, podpowiedzi, komunikaty.
 - **red** wypełnienia (przycisk główny, wybrana wersja, przeczytana część suwaka). Jako tekst albo linia na granacie tylko **red-text**, bo `red` ma za mały kontrast.
-- **blue** tusz na kremie. **muted** tekst drugorzędny. **amber** wyłącznie uwagi i ostrzeżenia.
+- **blue** tusz na kremie. **muted** tekst drugorzędny. **amber** uwagi i ostrzeżenia; poza nimi tylko w przelewających się kolorach fal, razem z jasnym niebieskim `#7d97ff`, którego nie ma nigdzie indziej.
 - Pasek pod okładką ma dominujący kolor tej okładki, rozjaśniony do kontrastu 3:1 na granacie; szara okładka daje krem.
 
 ## Typography
 
 - **Caveat (pismo odręczne)** tylko w kilku dużych miejscach: logo, tytuł czytanego komiksu, tytuł na karcie końca, pole szukania. Wszędzie indziej męczy.
 - **Jost** cała reszta.
-- **Courier Prime**, wersalikami z rozstrzelonymi literami: krótkie napisy, przyciski, liczniki.
+- **Courier Prime**, wersalikami z rozstrzelonymi literami: krótkie napisy, przyciski, liczniki. Bez wersalików: znaczek uwag („2 uwagi”) i „Tłumaczę 4/12”.
 
 ## Layout
 
@@ -76,7 +76,7 @@ Płasko. Cień mają tylko okładki i znaczki leżące na nich; reszta oddziela 
 
 ## Shapes
 
-Proste rogi. Okrągłe tylko kropki uwag na suwaku i ✓ przeczytanego komiksu.
+Proste rogi. Okrągłe tylko kropki uwag na suwaku i ✓ przeczytanego komiksu, a zaokrąglone rogi ma tylko ramka wokół dymku z raportu.
 
 ## Components
 
@@ -94,5 +94,5 @@ Proste rogi. Okrągłe tylko kropki uwag na suwaku i ✓ przeczytanego komiksu.
 
 ## Do's and Don'ts
 
-- Do: kontrast tekstu co najmniej 4,5:1; widoczny fokus klawiatury.
+- Do: kontrast tekstu co najmniej 4,5:1; widoczny fokus klawiatury, a na okładce obrys wewnątrz elementu, bo okładka bywa jasna.
 - Don't: nadtytuł nad nagłówkiem; pismo odręczne w drobnym tekście; animacja, która każe czekać.

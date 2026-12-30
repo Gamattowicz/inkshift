@@ -1,7 +1,7 @@
 ---
 change_id: reader-redesign
 title: Nowy wygląd listy i czytnika: katalog w barwach wkładki
-status: implemented
+status: impl_reviewed
 created: 2026-12-29
 updated: 2026-12-30
 archived_at: null
@@ -25,3 +25,7 @@ Po przeglądzie fazy 2 na prawdziwej kolekcji (2026-12-30), zamiast tego, co mó
 - Pasek pod okładką ma dominujący kolor tej okładki, nie kolor z pierwszego zeszytu folderu.
 - Fale płyną cały czas i mają przykuwać wzrok (wyłącza je `prefers-reduced-motion`), nie przerysowują się tylko po zmianie strony.
 - Tytuł czytanego komiksu jest mniejszy, a lista zajmuje szerokość ekranu (do 160rem), z większymi okładkami i tytułami do trzech linii.
+
+Po przeglądzie wdrożenia (2026-12-30, `reviews/impl-review.md`), zamiast tego, co mówi plan:
+
+- Na suwaku uwagi to żółte kropki w osobnym rzędzie, a wyższe i kremowe są strony widoczne na ekranie.

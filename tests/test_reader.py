@@ -222,6 +222,11 @@ def test_the_slider_has_a_segment_for_a_page_and_marks_the_findings(page: Page, 
     expect(page.locator("#position")).to_have_text("4–5 / 7")
     expect(page.locator("#segments i.read")).to_have_count(5)
     expect(page.locator("#segments i.current")).to_have_count(2)  # both pages on the screen stand out
+    page.mouse.move(track["x"] + track["width"] * 0.9 / 7, track["y"] + track["height"] / 2)  # still the first segment
+    expect(page.locator("#glimpse span")).to_have_text("1")
+    page.mouse.down()
+    page.mouse.up()
+    expect(page.locator("#position")).to_have_text("1 / 7")
 
 
 def test_motion_only_where_it_helps(page: Page, folder: Path) -> None:
@@ -261,6 +266,34 @@ def test_motion_only_where_it_helps(page: Page, folder: Path) -> None:
     page.keyboard.press("ArrowLeft")
     expect(position).to_have_text("8–9 / 11")
     assert slides() == 2
+
+
+def test_a_key_during_the_fade_keeps_the_progress_of_each_comic(page: Page, folder: Path, server: ReaderServer) -> None:
+    for name, count in (("a.cbz", 12), ("b.cbz", 5)):
+        make_cbz(folder / name, {f"{number}.png": png((200, 300)) for number in range(count)})
+    server.scan()
+    server.progress.save(str(folder / "a.cbz"), 8, 12, False)
+    # A slow transition: the old view stays for a while before the new one is put in.
+    page.add_init_script("""Document.prototype.startViewTransition = (change) => ({ ready: Promise.resolve(),
+        updateCallbackDone: new Promise((done) => setTimeout(() => done(change()), 400)) });""")
+    page.emulate_media(reduced_motion="no-preference")
+    page.goto("/")
+    page.get_by_role("link", name="Czytaj dalej").click()
+    expect(page.locator("#position")).to_have_text("8–9 / 12")
+    page.keyboard.press("Escape")
+    page.wait_for_timeout(150)
+    assert page.locator("#stage .page").count()  # the page fades out, not an empty reader
+    expect(page.locator("#list")).to_be_visible()
+
+    page.evaluate("path => { location.hash = encodeURIComponent(path); }", str(folder / "b.cbz"))
+    for _ in range(8):  # some of them land between the answer and the change
+        page.keyboard.press("ArrowRight")
+        page.wait_for_timeout(50)
+    expect(page.locator("#reader")).to_be_visible()
+    expect(page.locator("#position")).to_contain_text("/ 5")
+    page.wait_for_timeout(300)
+    saved = server.progress.get(str(folder / "a.cbz"))
+    assert saved and (saved["page"], saved["pages"]) == (8, 12)
 
 
 def test_end_of_an_issue_offers_the_next(page: Page, folder: Path) -> None:
@@ -531,6 +564,25 @@ def test_the_list_shows_the_polish_version_and_the_progress(page: Page, folder: 
     expect(button).to_be_focused()
 
 
+def test_the_findings_on_a_cover_can_be_read(page: Page, folder: Path) -> None:
+    make_cbz(folder / "a.cbz", {"1.png": png()})
+    finding = {"page": 1, "bubble": 1, "kind": "untranslated", "detail": "HEY", "box": [1, 1, 5, 5]}
+    make_cbz(folder / "a-PL.cbz", {"1.png": png(), REPORT_NAME: json.dumps({"total": 1, "findings": [finding]}).encode()})
+    page.goto("/")
+    badge = page.locator(".badge").first
+    navy = "rgb(23, 26, 36)"
+    expect(badge).to_have_css("color", navy)
+    badge.hover()
+    expect(badge).to_have_css("color", navy)
+    page.locator(".tile > a").first.focus()
+    page.keyboard.press("Tab")
+    expect(badge).to_be_focused()
+    expect(badge).to_have_css("outline-color", navy)  # cream would be lost on a light cover
+
+    page.locator(".tile > a").first.hover()
+    expect(page.locator(".cover").first).to_have_css("translate", "none")  # motion is off, so the cover stays
+
+
 def test_the_comic_read_last_is_large_at_the_top(page: Page, folder: Path, server: ReaderServer) -> None:
     for name in ("a.cbz", "b.cbz", "c.cbz"):
         make_cbz(folder / name, {f"{number}.png": png() for number in range(12)})
@@ -570,8 +622,8 @@ def test_the_translation_makes_waves_one_line_for_a_page(page: Page, folder: Pat
     page.emulate_media(reduced_motion="reduce")
     page.reload()
     expect(lines).to_have_count(4)
-    wait_until(page, lambda: lines.first.get_attribute("d") is not None)
     shape = lines.first.get_attribute("d")
+    assert shape  # drawn at once, not with the next answer
     page.wait_for_timeout(300)
     assert lines.first.get_attribute("d") == shape  # unless the system asks for no motion
     page.emulate_media(reduced_motion="no-preference")
@@ -580,6 +632,9 @@ def test_the_translation_makes_waves_one_line_for_a_page(page: Page, folder: Pat
     state.update(page=26, pages=50)
     expect(lines).to_have_count(32)
     expect(waving).to_have_count(16)
+    state.update(page=100, pages=100)
+    expect(waving).to_have_count(31)
+    expect(page.locator("#job .waves path.now")).to_have_count(1)  # the last page is not ready yet
 
     state.update(state="done", findings=0)
     expect(page.locator("#job .waves")).to_be_hidden()

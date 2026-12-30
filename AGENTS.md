@@ -22,7 +22,8 @@ inkshift is a local, single-user Python 3.13 CLI, managed with `uv`, that turns 
 
 ## Project Structure
 
-- `src/inkshift/`: application package. `cbz.py` yields pages and saves the new CBZ, `bubbles.py` finds and reads bubbles, `translate.py` translates a page of bubbles, `paint.py` replaces the text in them, `comic.py` runs these steps for a whole comic and builds the report, `library.py` keeps the library (saved folders, reading progress, covers, finding counts) and finds the comics in it, `web.py` is the local server with one background translation (`Job`) and `reader.html` its whole interface, `__init__.py` is the command and its report.
+- `src/inkshift/`: application package. `cbz.py` yields pages and saves the new CBZ, `bubbles.py` finds and reads bubbles, `translate.py` translates a page of bubbles, `paint.py` replaces the text in them, `comic.py` runs these steps for a whole comic and builds the report, `library.py` keeps the library (saved folders, reading progress, covers, finding counts) and finds the comics in it, `web.py` is the local server with one background translation (`Job`) and `reader.html` its whole interface, `fonts/` the fonts of the reader (served only when listed in `FONTS` in `web.py`), `__init__.py` is the command and its report.
+- `DESIGN.md` describes the visual system of the reader and `PRODUCT.md` the facts behind it; keep `DESIGN.md` in step with `reader.html`. Both are in Polish.
 - `context/foundation/`: long-lived docs, edited in place. Read @context/foundation/prd.md for requirements (FR-001 to FR-006) and @context/foundation/tech-stack.md for stack decisions. Both are in Polish.
 - `context/changes/<change-id>/`: plans, research and reviews for one change; never put these in `foundation/`.
 - `context/archive/`: completed changes, read-only.
