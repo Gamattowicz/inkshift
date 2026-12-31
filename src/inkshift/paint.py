@@ -15,6 +15,8 @@ from inkshift.bubbles import Box, Bubble
 FONT_PATH = Path(__file__).with_name("ComicNeue-Bold.ttf")
 MARGIN = 6  # the detector's box can cut the outer edges of letters
 MIN_DIFFERENCE = 40  # in any channel; smaller differences count as background
+FITTING_STEPS = 12
+MIN_GAIN = 1.3  # of 808 real bubbles, those with a change of color gain at least 1.58 and the others at most 1.15
 # Of the page height: the smallest size the user reads comfortably with the whole page fitted to the screen,
 # picked on a sample page on 2026-12-28 (22 px on a 3056 px page).
 MIN_FONT_SHARE = 1 / 140
@@ -39,13 +41,36 @@ def _area(image: Image.Image, box: Box) -> Box:
     )
 
 
-def _find_letters(pixels: Pixels) -> tuple[Pixels, Pixels, Color, Color]:
-    """Return two masks and two colors of one crop: what to paint over, where a letter would touch
-    the outline or artwork, the background color and the letter color.
+def _find_background(pixels: Pixels) -> Pixels:
+    """Return the crop without letters and artwork: its most common color, or a smooth change of color
+    when that explains clearly more of the crop, as in a caption that goes from white to yellow.
     """
     codes = (pixels // 16).astype(np.int32) @ np.array([256, 16, 1])
-    background = np.median(pixels[codes == np.bincount(codes.ravel()).argmax()], axis=0)
-    difference = np.abs(pixels - background).max(axis=2)
+    flat = np.median(pixels[codes == np.bincount(codes.ravel()).argmax()], axis=0)
+    height, width = pixels.shape[:2]
+    background = np.broadcast_to(flat, pixels.shape)
+    near = near_flat = np.abs(pixels - flat).max(axis=2) <= MIN_DIFFERENCE
+
+    # A quadratic surface in each channel, fitted to the pixels near it, reaches further with every step.
+    # ponytail: starts from the most common color, which is the ink when heavy letters lie on a background without
+    # any flat part; none of 808 real bubbles was like that, start from the second color too if one turns up
+    y, x = np.mgrid[-1 : 1 : height * 1j, -1 : 1 : width * 1j]
+    terms = np.stack([np.ones_like(x), x, y, x * x, x * y, y * y], axis=2)
+    for _ in range(FITTING_STEPS):
+        chosen = terms[near]
+        surface = terms @ np.linalg.lstsq(chosen.T @ chosen, chosen.T @ pixels[near].astype(float), rcond=None)[0]
+        near = np.abs(pixels - surface).max(axis=2) <= MIN_DIFFERENCE
+    if near.sum() > MIN_GAIN * near_flat.sum():
+        background = surface.clip(0, 255)
+    return background.astype(np.uint8)
+
+
+def _find_letters(pixels: Pixels) -> tuple[Pixels, Pixels, Pixels, Color]:
+    """Return two masks of one crop, its background and the color of the letters. The masks say what to paint over
+    and where a letter would touch the outline or artwork.
+    """
+    background = _find_background(pixels)
+    difference = np.abs(pixels.astype(np.int16) - background).max(axis=2)
     marks = (difference > MIN_DIFFERENCE).astype(np.uint8)
 
     # Whatever touches the edge of the crop is the bubble's outline or artwork, not a letter.
@@ -64,7 +89,7 @@ def _find_letters(pixels: Pixels) -> tuple[Pixels, Pixels, Color, Color]:
         ink = np.median(pixels[strongest], axis=0)
     else:
         ink = np.full(3, 0 if background.mean() > 127 else 255)
-    return mask, outline, tuple(map(int, background)), tuple(map(int, ink))
+    return mask, outline, background, tuple(map(int, ink))
 
 
 def _wrap(text: str, size: int, width: int) -> list[str] | None:
@@ -143,7 +168,7 @@ def paint_page(
     for bubble, _ in texts:
         area = _area(image, bubble.box)
         mask, outline, background, ink = _find_letters(np.asarray(image.crop(area)))
-        page.paste(background, area, Image.fromarray(mask))
+        page.paste(Image.fromarray(background), area, Image.fromarray(mask))
         crops.append((area, outline, ink))
 
     small: list[Bubble] = []

@@ -50,6 +50,22 @@ def test_white_letters_stay_white_on_black() -> None:
     assert colors.max() == 255
 
 
+def test_letters_go_from_a_background_that_changes_its_color() -> None:
+    page = draw_page()
+    pixels = np.asarray(page).copy()
+    inside = pixels[58:142, 58:242]  # the outline is around it
+    letters = (inside < 128).all(axis=2)
+    yellow = np.linspace(-0.5, 1, len(inside)).clip(0)[:, None, None]  # white at the top, then more and more yellow
+    paper = 255 - yellow * (5, 55, 175)
+    inside[~letters] = np.broadcast_to(paper, inside.shape)[~letters]
+
+    painted, _, touching = paint_page(Image.fromarray(pixels), [(BUBBLE, ".")])
+
+    assert touching == []
+    difference = np.abs(np.asarray(painted)[58:142, 58:242] - paper).max(axis=2)
+    assert (difference[letters] < 40).mean() > 0.95  # all but the dot
+
+
 def test_too_long_text_is_reported_and_still_inside() -> None:
     page = draw_page().resize((1600, 3000))
     bubble = Bubble((300, 800, 700, 900), "HELLO", 0.99)
