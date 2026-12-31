@@ -389,7 +389,7 @@
   .frame .right { left: -6px; } .frame .left { right: -6px; }
   p.version { display: grid; place-items: center; margin: 0; padding: 1rem; text-align: center; }
 
-  #report { grid-area: 1 / 2; overflow-y: auto; padding: 0 1.25rem calc(var(--bar, 4rem) + 1rem); scroll-padding-block: 4rem calc(var(--bar, 4rem) + 1rem); border-top: 4px solid var(--red); background: var(--raised); }
+  #report { grid-area: 1 / 2; position: relative; /* holds its .sr texts, or they make the document as long as the report */ overflow-y: auto; padding: 0 1.25rem calc(var(--bar, 4rem) + 1rem); scroll-padding-block: 4rem calc(var(--bar, 4rem) + 1rem); border-top: 4px solid var(--red); background: var(--raised); }
   #report p { margin: 0; }
   #report header { position: sticky; top: 0; z-index: 1; display: flex; justify-content: space-between; align-items: center; gap: .5rem; margin: 0 -.6rem; padding: .6rem 0 .6rem .6rem; background: var(--raised); }
   #report header h2 { margin: 0; font: 600 1.2rem/1.3 "Jost", sans-serif; }
@@ -408,7 +408,7 @@
   #report li button:focus-visible { outline-offset: -3px; }
   #report li button[aria-current="true"] { background: var(--amber); color: var(--navy); }
   #report li button[aria-current="true"]:focus-visible { outline-color: var(--navy); }
-  #report li button[aria-current="true"] small { color: var(--navy); }
+  #report li button[aria-current="true"] :is(small, .text) { color: var(--navy); }
 
   /* The bar lies over the bottom of the pages and goes away when the mouse rests, in a window and on a full screen alike. */
   #bar { grid-area: 1 / 1 / 2 / -1; z-index: 2; align-self: end; display: grid; grid-template-columns: minmax(min-content, 1fr) auto minmax(max-content, 1fr); align-items: center; gap: 0 1rem; padding: .2rem .75rem .45rem; background: var(--deep); transition: opacity .2s ease-out; }
@@ -627,7 +627,7 @@
   <details id="keys-reader">
   <summary><svg class="icon"><use href="#icon-next"/></svg><h3>Czytanie</h3></summary>
   <dl>
-    <dt>← →, kółko</dt><dd>poprzednia i następna strona; także kliknięcie obok strony lub przy jej brzegu</dd>
+    <dt>← →, PgUp, PgDn, kółko</dt><dd>poprzednia i następna strona; także kliknięcie obok strony lub przy jej brzegu</dd>
     <dt>Spacja</dt><dd>przełącza polską wersję i oryginał; przytrzymana tylko pokazuje drugą wersję</dd>
     <dt>Home, End</dt><dd>pierwsza i ostatnia strona</dd>
     <dt>Backspace</dt><dd>po skoku: z powrotem na stronę, na której czytasz</dd>
@@ -641,7 +641,7 @@
     <dt>F</dt><dd>pełny ekran</dd>
     <dt>Ctrl + kółko, + −</dt><dd>powiększa i pomniejsza stronę; przesuwa się ją myszą</dd>
     <dt>0, dwuklik</dt><dd>zwykła wielkość; dwuklik też powiększa</dd>
-    <dt>↑ ↓, PgUp, PgDn</dt><dd>przewija stronę, gdy nie mieści się w oknie</dd>
+    <dt>↑ ↓, PgUp, PgDn</dt><dd>przewija stronę, gdy nie mieści się w oknie; PgUp i PgDn na jej brzegu zmieniają stronę</dd>
   </dl>
   </details>
   <h3>Wszędzie</h3>
@@ -976,7 +976,9 @@
     const found = at >= 0 ? findings[at + step] : step > 0 ? findings.find((finding) => finding.page >= page) : findings.findLast((finding) => finding.page <= page);
     if (!found) return say(step > 0 ? "Dalej nie ma już uwag." : "Wcześniej nie ma uwag.");
     showFinding(found);
-    $("report").querySelector('[aria-current="true"]')?.scrollIntoView({ block: "nearest" });
+    const chosen = $("report").querySelector('[aria-current="true"]');
+    if ($("report").contains(document.activeElement)) chosen?.focus(); // or Space would press the finding left behind
+    chosen?.scrollIntoView({ block: "nearest" });
   }
 
   // After the last page comes a card with the next issue; it opens only on purpose, never by spinning the wheel.
@@ -1085,17 +1087,28 @@
     const scrolls = mode === "width" && stage.scrollHeight > stage.clientHeight + 1;
     if (scrolls) {
       // The page scrolls first; only a new move at its edge turns it, so a long spin does not skip the end.
-      const left = step > 0 ? stage.scrollHeight - stage.clientHeight - stage.scrollTop : stage.scrollTop;
-      if (left > 1 || rest < 250) return;
+      if (leftToScroll(step) > 1 || rest < 250) return;
     } else {
       // A steady spin turns at most four pages a second; the weak tail of a touchpad swipe turns none.
       const notch = Math.abs(event.deltaY) >= (event.deltaMode ? 1 : 50);
       if (rest < 120 && !(notch && now - lastTurn >= 250)) return;
     }
     lastTurn = now;
+    scrollOn(step);
+  }
+  const leftToScroll = (step) => (step > 0 ? stage.scrollHeight - stage.clientHeight - stage.scrollTop : stage.scrollTop);
+  function scrollOn(step) {
     const before = page;
     turn(step);
     if (step < 0 && page !== before) stage.scrollTop = stage.scrollHeight; // going back continues from the bottom
+  }
+  // Page Up and Page Down: a screen at a time, and at the edge of the page the next one; a held key stops there.
+  function byScreen(step, held) {
+    const height = step * stage.clientHeight * 0.9;
+    if (zoom.scale > 1) return moveZoom(0, -height);
+    if (mode !== "width") return turn(step);
+    if (leftToScroll(step) > 1) return stage.scrollBy(0, height);
+    if (!held) scrollOn(step);
   }
 
   // The current view can be zoomed up to 4 times around a point and moved; showing another view sets it back.
@@ -2607,7 +2620,8 @@
   $("fullscreen").hidden = !document.fullscreenEnabled;
   addEventListener("fullscreenchange", () => $("fullscreen").setAttribute("aria-pressed", !!document.fullscreenElement));
   // A button clicked with the mouse must not keep the focus, or the bar would stay on the full screen.
-  $("bar").addEventListener("click", (event) => event.detail && document.activeElement.blur());
+  // Before the button works: the grid takes the focus, and the grid and the help give it back to what had it.
+  $("bar").addEventListener("click", (event) => event.detail && document.activeElement.blur(), true);
 
   // What sticks to an edge of the window tells how much it covers.
   const covers = (id) => new ResizeObserver(() => document.documentElement.style.setProperty(`--${id}`, `${$(id).offsetHeight}px`)).observe($(id));
@@ -2658,8 +2672,8 @@
     Backspace: goBack,
     Home: () => goTo(1),
     End: () => goTo(comic.pages),
-    PageUp: () => stage.scrollBy(0, -stage.clientHeight * 0.9),
-    PageDown: () => stage.scrollBy(0, stage.clientHeight * 0.9),
+    PageUp: (event) => byScreen(-1, event.repeat),
+    PageDown: (event) => byScreen(1, event.repeat),
   };
   stage.addEventListener("wheel", wheel, { passive: false }); // Ctrl+wheel must not zoom the browser page
   let lastRight = -Infinity;
@@ -2701,20 +2715,20 @@
       event.preventDefault();
       return key === "?" ? openKeys() : goToSearch();
     }
+    if (comic && !$("grid").hidden) {
+      if (key === "Escape" || key === "g") closeGrid();
+      else if (!moveFocus(key, target.closest("#grid li"), [...$("grid").querySelectorAll("li")], "button")) return; // Tab and Enter work on the pictures
+      return event.preventDefault();
+    }
     if (comic && ended) {
       if (event.repeat || event.ctrlKey || event.altKey || event.metaKey) return; // a held arrow must not fall into the next issue
       // Pages turned quickly one after another stop at the card.
       if (key === "ArrowRight") paused && openNext();
-      else if (key === "ArrowLeft") show();
+      else if (key === "ArrowLeft" || (key === "PageUp" && !target.closest("#report"))) show();
       else if (key === "Backspace") goBack();
-      else if (key === "Escape") leave();
+      else if (key === "Escape") $("report").hidden ? leave() : closeReport();
       else if (key === "?") openKeys();
       else return; // Enter and Tab work on the buttons
-      return event.preventDefault();
-    }
-    if (comic && !$("grid").hidden) {
-      if (key === "Escape" || key === "g") closeGrid();
-      else if (!moveFocus(key, target.closest("#grid li"), [...$("grid").querySelectorAll("li")], "button")) return; // Tab and Enter work on the pictures
       return event.preventDefault();
     }
     if (key === "Escape" && !document.fullscreenElement) {

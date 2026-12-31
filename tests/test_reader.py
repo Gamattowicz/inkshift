@@ -449,6 +449,110 @@ def test_escape_closes_the_report_and_then_the_reader(page: Page, folder: Path) 
     expect(page.locator("#list")).to_be_visible()
 
 
+def test_the_report_is_walked_and_compared_with_the_keys(page: Page, folder: Path) -> None:
+    pages = {f"{number}.png": png((200, 300)) for number in range(1, 8)}
+    findings = [{"page": 1 + number // 6, "bubble": number, "kind": "small", "detail": "cześć", "box": [20, 30, 100, 80]} for number in range(42)]
+    make_cbz(folder / "a.cbz", pages)
+    make_cbz(folder / "a-PL.cbz", {**pages, REPORT_NAME: json.dumps({"total": 42, "findings": findings}).encode()})
+    open_comic(page, folder / "a.cbz")
+    page.locator("#report-switch").click()
+    buttons = page.locator("#report li button")
+    expect(buttons).to_have_count(42)
+    assert page.evaluate("document.documentElement.scrollHeight <= innerHeight")  # or the wheel would push the reader away
+
+    buttons.nth(5).click()
+    chosen = page.locator('#report [aria-current="true"]')
+    colour = "element => getComputedStyle(element).color"
+    assert chosen.locator(".text.pl").evaluate(colour) == chosen.evaluate(colour)  # cream on amber could not be read
+    page.keyboard.press("n")
+    expect(buttons.nth(6)).to_have_attribute("aria-current", "true")
+    expect(buttons.nth(6)).to_be_focused()
+    expect(page.locator("#position")).to_have_text("2–3 / 7")
+    page.keyboard.press(" ")
+    expect(page.locator("#stage")).to_have_attribute("data-lang", "en")
+    expect(page.locator("#position")).to_have_text("2–3 / 7")  # not back at the finding that was clicked
+
+
+def test_a_button_of_the_bar_clicked_does_not_take_the_keys(page: Page, folder: Path) -> None:
+    pages = {f"{number}.png": png((200, 300)) for number in range(1, 10)}
+    make_cbz(folder / "a.cbz", pages)
+    make_cbz(folder / "a-PL.cbz", pages)
+    open_comic(page, folder / "a.cbz")
+    stage, grid = page.locator("#stage"), page.locator("#grid")
+    page.locator("#grid-switch").click()
+    expect(page.get_by_role("button", name="Strona 1", exact=True)).to_be_focused()
+    page.keyboard.press("ArrowRight")
+    expect(page.get_by_role("button", name="Strona 2", exact=True)).to_be_focused()
+    page.get_by_role("button", name="Strona 5", exact=True).click()
+    page.keyboard.press("ArrowRight")
+    page.keyboard.press(" ")
+    expect(stage).to_have_attribute("data-lang", "en")
+    expect(grid).to_be_hidden()
+
+    page.locator("#keys-switch").click()
+    page.keyboard.press("Escape")
+    page.keyboard.press("ArrowRight")
+    page.keyboard.press(" ")
+    expect(stage).to_have_attribute("data-lang", "pl")
+    expect(page.locator("#keys")).to_be_hidden()
+
+
+def test_the_grid_and_the_report_over_the_end_card_have_the_keys(page: Page, folder: Path) -> None:
+    pages = {f"{number}.png": png((200, 300)) for number in range(1, 4)}
+    make_cbz(folder / "a.cbz", pages)
+    make_cbz(folder / "a-PL.cbz", {**pages, REPORT_NAME: report_of(1)})
+    make_cbz(folder / "b.cbz", pages)
+    open_comic(page, folder / "a.cbz")
+    page.keyboard.press("End")
+    page.keyboard.press("ArrowRight")
+    card, grid, report = page.locator("#end"), page.locator("#grid"), page.locator("#report")
+    expect(card).to_be_visible()
+    page.locator("#grid-switch").click()
+    page.wait_for_timeout(600)  # the card stops arrows that follow quickly
+    page.keyboard.press("ArrowRight")
+    expect(grid).to_be_visible()
+    expect(page.locator("#title")).to_have_text("a")
+    page.keyboard.press("Escape")
+    expect(grid).to_be_hidden()
+    expect(card).to_be_visible()
+    page.locator("#report-switch").click()
+    expect(report).to_be_visible()
+    page.keyboard.press("Escape")
+    expect(report).to_be_hidden()
+    expect(page.locator("#reader")).to_be_visible()
+
+
+def test_page_down_goes_through_the_comic(page: Page, folder: Path) -> None:
+    make_cbz(folder / "a.cbz", {f"{number}.png": png((200, 300)) for number in range(1, 4)})
+    make_cbz(folder / "b.cbz", {"1.png": png()})
+    open_comic(page, folder / "a.cbz")
+    position, card = page.locator("#position"), page.locator("#end")
+    page.keyboard.press("PageDown")
+    expect(position).to_have_text("2–3 / 3")
+    page.keyboard.press("PageDown")
+    expect(card).to_be_visible()
+    page.keyboard.press("PageDown")
+    expect(page.locator("#title")).to_have_text("a")  # it never opens the next issue
+    page.keyboard.press("PageUp")
+    expect(card).to_be_hidden()
+    page.keyboard.press("PageUp")
+    expect(position).to_have_text("1 / 3")
+
+    page.get_by_role("button", name="Szerokość okna").click()
+    top = lambda: page.locator("#stage").evaluate("stage => stage.scrollTop")
+    page.keyboard.press("PageDown")
+    expect(position).to_have_text("1 / 3")
+    assert top() > 0  # the page scrolls first
+    for _ in range(5):
+        if position.inner_text() == "1 / 3":
+            page.keyboard.press("PageDown")
+    expect(position).to_have_text("2 / 3")
+    assert top() == 0
+    page.keyboard.press("PageUp")
+    expect(position).to_have_text("1 / 3")
+    assert top() > 0  # going back continues from the bottom
+
+
 def test_after_the_last_issue_the_comic_being_read_is_offered(page: Page, folder: Path, server: ReaderServer) -> None:
     (folder / "inne").mkdir()
     make_cbz(folder / "Seria 1.cbz", {"1.png": png()})

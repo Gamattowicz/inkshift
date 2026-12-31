@@ -112,7 +112,7 @@ Proste rogi. Okrągłe tylko kropki uwag na suwaku i w siatce stron oraz ✓ prz
 - **Fale tłumaczenia:** linia na stronę; przetłumaczone płyną w kolorach, bieżąca czerwona, reszta lekko drga. Tylko gdy tłumaczenie trwa. W oknie do 75rem szerokości nie ma na nie miejsca obok okładek, więc zostaje sama linijka na dole i lista się nie przesuwa.
 - **Pasek postępu pod okładką:** komiks nietknięty ma tylko cienką linię; licznik stron stoi obok w tym samym rzędzie. Komiks czytany ponownie ma licznik i ✓.
 - **Kartki** (pomoc, pytania, menu, komunikaty): kremowe z czerwonym pasem u góry; błąd jest bursztynowy i czeka na zamknięcie. „Gotowe” po tłumaczeniu też czeka na liście, a znika, gdy widać pole z tym samym u góry albo gdy otworzy się zeszyt. Pole u góry nie przesuwa przewiniętej listy, gdy się pojawia i znika. Pomoc ma otwartą część o tym, co jest na ekranie, a drugą zwiniętą.
-- **Raport:** granatowy panel z czerwonym pasem u góry i przyklejonym nagłówkiem; wybrana uwaga bursztynowa. Uwagi idą według stron, tak jak kropki na suwaku i klawisze N i P; dymek z kilkoma problemami to jeden wpis. Pod rodzajem uwagi stoją osobno tekst EN (**muted**) i PL (**cream**), do dwóch linii, a w wybranej uwadze w całości.
+- **Raport:** granatowy panel z czerwonym pasem u góry i przyklejonym nagłówkiem; wybrana uwaga bursztynowa. Uwagi idą według stron, tak jak kropki na suwaku i klawisze N i P; dymek z kilkoma problemami to jeden wpis. Pod rodzajem uwagi stoją osobno tekst EN (**muted**) i PL (**cream**), do dwóch linii, a w wybranej uwadze w całości i granatowe. Fokus w raporcie idzie za wybraną uwagą.
 - **Brak serwera:** jeden bursztynowy komunikat, który znika sam po jego powrocie; strona komiksu pisze wtedy „czeka na serwer”, a nie że jest uszkodzona.
 
 ### Ruch
