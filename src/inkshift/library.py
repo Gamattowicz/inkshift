@@ -3,6 +3,7 @@ import hashlib
 import json
 import os
 import re
+import secrets
 import shutil
 import subprocess
 import time
@@ -60,6 +61,21 @@ def replace_file(file: Path, data: bytes) -> None:
 
 def write_json(file: Path, content: object) -> None:
     replace_file(file, json.dumps(content, ensure_ascii=False, indent=1).encode())
+
+
+def access_code() -> str:
+    """Return the code that lets a phone in; it is made once, so a phone let in stays so."""
+    file = config_dir() / "wifi-code.txt"
+    try:
+        saved = file.read_text(encoding="utf-8").strip()
+    except (OSError, ValueError):
+        saved = ""
+    if re.fullmatch("[a-z0-9]{8,}", saved):
+        return saved
+    # Without letters and digits that look alike: it is typed on a phone. Too many to guess: 31 ** 8.
+    code = "".join(secrets.choice("abcdefghjkmnpqrstuvwxyz23456789") for _ in range(8))
+    replace_file(file, code.encode())  # only the owner can read it
+    return code
 
 
 class Folders:

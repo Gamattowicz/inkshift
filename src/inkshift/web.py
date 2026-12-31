@@ -4,7 +4,9 @@ import time
 import traceback
 from collections.abc import Callable, Sequence
 from dataclasses import asdict
+from hmac import compare_digest
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from ipaddress import ip_address
 from mimetypes import guess_type
 from pathlib import Path
 from threading import Event, Lock, Thread
@@ -37,7 +39,28 @@ from inkshift.translate import TranslatorError
 PORT = 8765  # fixed: the browser remembers the last page per address, and the port is part of it
 MAX_BODY = 1024 * 1024  # bytes; a request may hold the path of every comic in a series
 KEPT = "private, max-age=31536000, immutable"  # for an address with the version of the file in it
+ONLY_HERE = {"/api/dirs", "/api/folders"}  # a phone reads and translates; the disk is shown and chosen only on this computer
 FONTS = ("Jost.ttf", "Caveat.ttf", "CourierPrime-Bold.ttf")  # the fonts of the reader, in fonts/
+
+CODE_PAGE = """<!doctype html>
+<html lang="pl">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>inkshift</title>
+<style>
+  body { margin: 0; padding: 15vh 1.5rem; background: #171a24; color: #f4f1e8; font: 1.1rem/1.5 system-ui, sans-serif; }
+  form { max-width: 22rem; margin: auto; }
+  input, button { box-sizing: border-box; width: 100%%; margin-top: 1rem; padding: .8rem 1rem; border: 0; border-radius: 0; font: inherit; }
+  input { background: #f4f1e8; color: #171a24; }
+  button { background: #d7263d; color: #fff; font-weight: 700; }
+  :focus-visible { outline: 3px solid #f4f1e8; outline-offset: 3px; }
+</style>
+<form action="/">
+  <label for="kod">%s</label>
+  <input id="kod" name="kod" required autofocus autocapitalize="none" autocomplete="off" autocorrect="off" spellcheck="false">
+  <button>Otwórz bibliotekę</button>
+</form>
+"""
 
 
 def stamp(path: Path) -> str:
@@ -193,10 +216,14 @@ class Job:
 
 
 class ReaderServer(ThreadingHTTPServer):
-    """The comics in the library folders, for browsers on this computer: reading them and translating one at a time."""
+    """The comics in the library folders, for browsers on this computer: reading them and translating one at a time.
 
-    def __init__(self, folders: Folders, port: int = PORT) -> None:
-        super().__init__(("127.0.0.1", port), _Handler)
+    With a `code` also for other devices in the network that know it.
+    """
+
+    def __init__(self, folders: Folders, port: int = PORT, code: str | None = None) -> None:
+        super().__init__(("0.0.0.0" if code else "127.0.0.1", port), _Handler)
+        self.code = code
         self.folders = folders
         self.progress = Progress()
         self.languages = Languages()
@@ -283,12 +310,45 @@ class _Handler(BaseHTTPRequestHandler):
         body = self.rfile.read(min(int(length), MAX_BODY + 1)) if length.isdecimal() else b""
         self._answer(lambda: self._post(body))
 
-    def _answer(self, action: Callable[[], None]) -> None:
-        # Without this check a foreign website could point its own domain at this server and read the comics.
+    def _is_local(self) -> bool:
+        # Without the name a foreign website could point its own domain at this server and read the comics.
         # The port may differ from ours: editors such as VS Code forward it from WSL under another number.
-        if self.headers.get("Host", "").split(":")[0] not in {"127.0.0.1", "localhost"}:
-            self._send_error(403, "Czytnik działa tylko pod adresem 127.0.0.1.")
-            return
+        named = self.headers.get("Host", "").split(":")[0] in {"127.0.0.1", "localhost"}
+        return named and ip_address(self.client_address[0]).is_loopback  # another device can send any name
+
+    def _let_in(self, code: str) -> bool:
+        """Tell whether another device may go on: it has the cookie with the code. Otherwise answer it."""
+        cookie = f"inkshift={code}"
+        # A foreign website pointing its domain here gets no cookie: it belongs to the address the phone was let in at.
+        if any(compare_digest(part.strip().encode(), cookie.encode()) for part in self.headers.get("Cookie", "").split(";")):
+            return True
+        url = urlsplit(self.path)
+        if self.command != "GET" or url.path != "/":
+            self._send_error(403, "To urządzenie nie ma dostępu. Otwórz na nim adres, który wypisuje inkshift gui --wifi.")
+            return False
+        given = dict(parse_qsl(url.query)).get("kod", "").strip().lower()
+        if compare_digest(given.encode(), code.encode()):
+            self.send_response(303)
+            self.send_header("Set-Cookie", f"{cookie}; Path=/; Max-Age=31536000; HttpOnly; SameSite=Lax")
+            self.send_header("Location", "/")  # the code does not stay in the address
+            self.send_header("Content-Length", "0")
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            return False
+        asked = "Ten kod się nie zgadza. Przepisz go jeszcze raz." if given else "Przepisz kod, który widać w terminalu na komputerze."
+        self._send(403, "text/html; charset=utf-8", (CODE_PAGE % asked).encode())
+        return False
+
+    def _answer(self, action: Callable[[], None]) -> None:
+        if not self._is_local():
+            if self.server.code is None:
+                self._send_error(403, "Czytnik działa tylko pod adresem 127.0.0.1.")
+                return
+            if not self._let_in(self.server.code):
+                return
+            if urlsplit(self.path).path in ONLY_HERE:
+                self._send_error(403, "Foldery zmienia się tylko na komputerze.")
+                return
         try:
             action()
         except CbzError as error:
@@ -308,7 +368,7 @@ class _Handler(BaseHTTPRequestHandler):
         elif url.path == "/icon.svg":
             self._send(200, "image/svg+xml", Path(__file__).with_name("icon.svg").read_bytes(), "private, max-age=604800")
         elif url.path == "/api/comics":
-            self._send_json(200, self.server.scan())
+            self._send_json(200, self.server.scan() | {"local": self._is_local()})
         elif url.path == "/api/comic":
             # A translation may have been added since the list was shown.
             comic = self.server.refresh(self._comic(query["path"]))
@@ -458,7 +518,7 @@ class _Handler(BaseHTTPRequestHandler):
                 self.server.folders.remove(Path(content["remove"]))
             else:
                 raise ValueError("no folder")
-            self._send_json(200, self.server.scan())
+            self._send_json(200, self.server.scan() | {"local": True})
         else:
             self._send_error(404, "Nie ma takiej strony.")
 

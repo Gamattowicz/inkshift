@@ -1,6 +1,7 @@
 import json
 from collections.abc import Iterator
 from concurrent.futures import ThreadPoolExecutor
+from http.client import HTTPConnection, HTTPResponse
 from io import BytesIO
 from pathlib import Path
 from threading import Event, Thread
@@ -17,7 +18,7 @@ import inkshift.web
 from inkshift.bubbles import Bubble
 from inkshift.cbz import CbzError
 from inkshift.translate import TranslatorError
-from inkshift.library import Folders, PickerError
+from inkshift.library import Folders, PickerError, access_code
 from inkshift.web import MAX_BODY, Job, ReaderServer, page_views
 from test_cbz import fake_7z, make_archive, make_cbz, png
 from test_cli import POLISH, FakeReader, fake_models
@@ -170,6 +171,60 @@ def test_wrong_requests(server: ReaderServer, folder: Path) -> None:
     assert get(server, "/page", **page | {"lang": "pl"})[0] == 404
     assert get(server, "/page", **page | {"number": "x"})[0] == 400
     assert get(server, "/page", path=str(folder / "a.cbz"))[0] == 400
+
+
+def test_a_phone_gets_in_with_the_code_only(server: ReaderServer, folder: Path) -> None:
+    make_cbz(folder / "a.cbz", {"1.png": png()})
+    server.code = access_code()
+    assert access_code() == server.code  # a phone let in stays so after a restart
+
+    def ask(method: str, path: str, cookie: str = "", body: str | None = None, host: str = "192.168.0.83:8765") -> tuple[HTTPResponse, bytes]:
+        connection = HTTPConnection("127.0.0.1", server.server_port)
+        connection.request(method, path, body, {"Host": host, "Cookie": cookie, "Content-Type": "application/json"})
+        answer = connection.getresponse()
+        content = answer.read()
+        connection.close()
+        return answer, content
+
+    for path in ("/api/comics", "/api/dirs", "/page", "/icon.svg", f"/api/comics?kod={server.code}"):
+        assert ask("GET", path)[0].status == 403
+    for cookie in ("inkshift=", "inkshift=zly", f"inne={server.code}", f"inkshift={server.code}x", "inkshift=ż".encode().decode("latin-1")):
+        assert ask("GET", "/api/comics", cookie)[0].status == 403
+    assert ask("POST", "/api/stop", body='{"path": "x"}')[0].status == 403
+    answer, content = ask("GET", "/")
+    assert answer.status == 403 and b'name="kod"' in content and server.code.encode() not in content
+    answer, content = ask("GET", "/?kod=<b>zly</b>")
+    assert answer.status == 403 and "Ten kod się nie zgadza" in content.decode() and b"<b>" not in content
+    assert answer.getheader("Set-Cookie") is None
+
+    answer, _ = ask("GET", f"/?kod={server.code.upper()}")  # as a phone may write it
+    assert (answer.status, answer.getheader("Location")) == (303, "/")
+    cookie = (answer.getheader("Set-Cookie") or "").split(";")[0]
+    assert ask("GET", "/", cookie)[0].status == 200
+    answer, content = ask("GET", "/api/comics", f"a=b; {cookie}")
+    assert json.loads(content)["local"] is False
+    progress = json.dumps({"path": str(folder / "a.cbz"), "page": 1, "pages": 1, "finished": True})
+    assert ask("POST", "/api/progress", cookie, progress)[0].status == 200
+    # The disk is shown and the folders are changed only on the computer.
+    assert ask("GET", "/api/dirs?path=/", cookie)[0].status == 403
+    assert ask("POST", "/api/folders", cookie, json.dumps({"remove": str(folder)}))[0].status == 403
+    assert Folders().paths() == [folder]
+
+    assert get_json(server, "/api/comics")["local"] is True  # this computer needs no code
+
+
+def test_another_device_cannot_pass_for_this_computer(server: ReaderServer, monkeypatch: pytest.MonkeyPatch) -> None:
+    server.code = access_code()
+    accept = ReaderServer.get_request
+    monkeypatch.setattr(ReaderServer, "get_request", lambda self: (accept(self)[0], ("192.168.0.20", 50000)))
+
+    assert get(server, "/api/comics", host="127.0.0.1")[0] == 403
+
+
+def test_without_the_code_only_this_computer_is_heard(server: ReaderServer) -> None:
+    assert server.server_address[0] == "127.0.0.1"
+    with ReaderServer(Folders(), 0, "abcd2345") as open_to_others:
+        assert open_to_others.server_address[0] == "0.0.0.0"
 
 
 def post_json(

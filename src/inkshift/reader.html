@@ -2229,9 +2229,10 @@
     (tile?.querySelector("a[href]") || $("now").querySelector(".go"))?.focus({ preventScroll: true });
   }
 
-  function drawList({ folders, picker: canPick }) {
+  function drawList({ folders, picker: canPick, local }) {
     const restore = keepPlace();
     picker = canPick;
+    $("folders-switch").hidden = !local; // a phone reads; the folders are chosen on the computer
     rows.clear();
     drawFolders(folders);
     for (const folder of folders)
@@ -2250,9 +2251,9 @@
         element(
           "div",
           { className: "empty" },
-          element("p", {}, "Biblioteka jest pusta. Dodaj folder z komiksami w plikach CBZ, CBR albo CB7."),
+          element("p", {}, `Biblioteka jest pusta. Dodaj${local ? "" : " na komputerze"} folder z komiksami w plikach CBZ, CBR albo CB7.`),
           element("p", {}, "Angielski zeszyt przetłumaczysz tu na polski. Nowy plik stanie obok oryginału, a oryginał się nie zmieni."),
-          element("button", { className: "go", onclick: () => openFolders(true) }, "Dodaj folder"),
+          ...(local ? [element("button", { className: "go", onclick: () => openFolders(true) }, "Dodaj folder")] : []),
         ),
       );
     library = [];

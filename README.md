@@ -32,7 +32,25 @@ uv run inkshift gui
 uv run inkshift gui "ścieżka/do/folderu"
 ```
 
-Komenda wypisuje adres czytnika. Ctrl+C kończy pracę. Czytnik jest dostępny tylko z tego komputera. Do samego czytania Ollama nie jest potrzebna.
+Komenda wypisuje adres czytnika. Ctrl+C kończy pracę. Czytnik jest dostępny tylko z tego komputera, chyba że włączysz dostęp z telefonu. Do samego czytania Ollama nie jest potrzebna.
+
+#### Na telefonie
+
+```sh
+uv run inkshift gui --wifi
+```
+
+Komenda wypisuje też adres dla telefonu w tej samej sieci, z kodem dostępu. Otwórz go na telefonie raz: telefon zostanie zapamiętany, także po restarcie czytnika. Można też wpisać sam adres bez `/?kod=…`, a kod podać na stronie. Telefon czyta, tłumaczy i ma wspólny postęp z komputerem, ale nie widzi dysku i nie zmienia folderów. Usunięcie `~/.config/inkshift/wifi-code.txt` i ponowne uruchomienie tworzy nowy kod i odcina wszystkie telefony.
+
+Połączenie nie jest szyfrowane, więc włączaj `--wifi` tylko w sieci, której ufasz.
+
+Pod WSL potrzebna jest sieć `networkingMode=mirrored` w `.wslconfig` i jedna reguła zapory, dodana raz w PowerShellu uruchomionym jako administrator:
+
+```powershell
+New-NetFirewallHyperVRule -Name inkshift -DisplayName "inkshift" -Direction Inbound -VMCreatorId "{40E0AC32-46A5-438A-A0B2-2B479E8F2E90}" -Protocol TCP -LocalPorts 8765 -Action Allow
+```
+
+Usuwa ją `Remove-NetFirewallHyperVRule -Name inkshift`.
 
 #### Biblioteka
 
@@ -47,6 +65,7 @@ Komenda wypisuje adres czytnika. Ctrl+C kończy pracę. Czytnik jest dostępny t
 Czytnik zapisuje w katalogu użytkownika (zmienne `XDG_CONFIG_HOME`, `XDG_DATA_HOME` i `XDG_CACHE_HOME` zmieniają te miejsca):
 
 - `~/.config/inkshift/folders.json`: foldery biblioteki,
+- `~/.config/inkshift/wifi-code.txt`: kod dostępu dla telefonu (powstaje przy pierwszym `--wifi`),
 - `~/.local/share/inkshift/progress.json`: postęp czytania,
 - `~/.local/share/inkshift/languages.json`: wersje językowe ustawione ręcznie,
 - `~/.cache/inkshift/covers/`: okładki; po usunięciu powstaną ponownie.

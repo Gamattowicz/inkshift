@@ -11,7 +11,7 @@ from PIL import Image
 import inkshift
 from inkshift.bubbles import Bubble
 from inkshift.cbz import REPORT_NAME, iter_pages
-from inkshift.library import Folders
+from inkshift.library import Folders, access_code
 from inkshift.translate import TranslatorError
 from test_cbz import fake_7z, make_archive, make_cbz, png
 
@@ -192,6 +192,11 @@ def test_reader_stops_on_ctrl_c(
     monkeypatch.setattr("sys.argv", ["inkshift", "gui"])  # the saved folders
     assert inkshift.main() == 0
     assert Folders().paths() == [tmp_path.resolve()]
+    assert "kod" not in capsys.readouterr().out
+
+    monkeypatch.setattr("sys.argv", ["inkshift", "gui", "--wifi"])
+    assert inkshift.main() == 0
+    assert f"/?kod={access_code()}\n" in capsys.readouterr().out
 
 
 def test_reader_refuses_a_folder_inside_a_saved_one(

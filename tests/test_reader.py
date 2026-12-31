@@ -1060,6 +1060,14 @@ def test_the_end_of_a_translation_does_not_push_the_list(page: Page, folder: Pat
     expect(page.locator("#toast")).to_be_hidden()  # it would lie on the page
 
 
+def test_a_phone_does_not_choose_the_folders(page: Page) -> None:
+    page.route("**/api/comics", lambda route: route.fulfill(json={"folders": [], "picker": False, "local": False}))
+    page.goto("/")
+    expect(page.locator("#notes")).to_contain_text("Dodaj na komputerze folder")
+    expect(page.locator("#folders-switch")).to_be_hidden()
+    expect(page.get_by_role("button", name="Dodaj folder")).to_have_count(0)
+
+
 def test_the_index_of_series_is_closed_until_asked_for(page: Page, folder: Path) -> None:
     for name in ("Ultimate/X", "Ultimate/Y", "Wolverine"):
         (folder / name).mkdir(parents=True)

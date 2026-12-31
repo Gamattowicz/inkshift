@@ -3,11 +3,12 @@ import errno
 import sys
 from collections.abc import Sequence
 from pathlib import Path
+from socket import AF_INET, SOCK_DGRAM, socket
 
 from inkshift.bubbles import ModelError
 from inkshift.cbz import CbzError
 from inkshift.comic import KINDS, AlreadyPolish, translate_comic
-from inkshift.library import Folders, LibraryError
+from inkshift.library import Folders, LibraryError, access_code
 from inkshift.translate import TranslatorError
 from inkshift.web import PORT, ReaderServer
 
@@ -30,10 +31,22 @@ def _translate(path: Path, check_language: bool) -> int:
     return 1 if report.of_kind("damaged") else 0
 
 
+def _network_address() -> str:
+    """Return the address of this computer in the local network."""
+    with socket(AF_INET, SOCK_DGRAM) as probe:
+        try:
+            probe.connect(("192.0.2.1", 9))  # an address for examples; choosing the way there sends nothing
+        except OSError:
+            return "adres-tego-komputera"
+        return str(probe.getsockname()[0])
+
+
 def _run_reader(arguments: Sequence[str]) -> int:
     parser = argparse.ArgumentParser(prog="inkshift gui", description="Uruchamia czytnik komiksów w przeglądarce.")
     parser.add_argument("folder", type=Path, nargs="?", help="folder z komiksami, dopisywany do biblioteki")
-    folder: Path | None = parser.parse_args(arguments).folder
+    parser.add_argument("--wifi", action="store_true", help="wpuszcza też telefon z tej samej sieci, po podaniu kodu")
+    options = parser.parse_args(arguments)
+    folder: Path | None = options.folder
     folders = Folders()
     if folder is not None:
         try:
@@ -41,14 +54,18 @@ def _run_reader(arguments: Sequence[str]) -> int:
         except LibraryError as error:
             print(error, file=sys.stderr)
             return 2
+    code = access_code() if options.wifi else None
     try:
-        server = ReaderServer(folders, PORT)
+        server = ReaderServer(folders, PORT, code)
     except OSError as error:
         reason = "port jest zajęty, może czytnik już działa" if error.errno == errno.EADDRINUSE else error.strerror
         print(f"Nie można uruchomić czytnika na porcie {PORT}: {reason}", file=sys.stderr)
         return 2
     with server:
-        print(f"Czytnik działa: http://127.0.0.1:{PORT}\nCtrl+C kończy pracę.", flush=True)
+        print(f"Czytnik działa: http://127.0.0.1:{PORT}")
+        if code:
+            print(f"Na telefonie w tej samej sieci: http://{_network_address()}:{PORT}/?kod={code}")
+        print("Ctrl+C kończy pracę.", flush=True)
         try:
             server.serve_forever()
         except KeyboardInterrupt:

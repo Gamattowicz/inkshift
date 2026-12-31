@@ -20,7 +20,7 @@ Całość działa lokalnie i end to end: detektor dymków, OCR i tłumaczenie (O
 
 ## Operating Context
 
-- Serwer `inkshift gui` z biblioteki standardowej Pythona, jeden plik HTML bez frameworka i bez budowania; port może się zmieniać (edytor go przekierowuje).
+- Serwer `inkshift gui` z biblioteki standardowej Pythona, jeden plik HTML bez frameworka i bez budowania; port może się zmieniać (edytor go przekierowuje). Z `--wifi` także na telefonie w tej samej sieci, po podaniu kodu; tam nie ma „Folderów”.
 - Długie sesje czytania; tłumaczenie zeszytu trwa minuty i biegnie w tle, podczas czytania innych komiksów.
 - Kolekcja liczy setki komiksów w kilku folderach z podfolderami.
 

@@ -105,6 +105,8 @@ Wejście: angielski komiks (plik CBR, CBZ lub PDF). Wyjście: ten sam komiks po 
 
 Jeden użytkownik; bez logowania i bez ról; aplikacja działa lokalnie na komputerze użytkownika, na jego plikach. Interfejs w przeglądarce jest dostępny tylko z tego komputera (`127.0.0.1`).
 
+> Rozstrzygnięcie 2026-12-31: po uruchomieniu z `--wifi` interfejs otwiera też telefon tego samego użytkownika w tej samej sieci, po jednorazowym podaniu kodu. Telefon czyta i tłumaczy, a folderów i dysku nie widzi. Bez `--wifi` nic się nie zmienia, a strony i tekst nadal nie trafiają do internetu.
+
 ## Non-Goals
 
 - Brak ręcznej korekty: v1 nie oferuje podglądu ani edycji tłumaczeń przed zapisem; wynik jest taki, jaki wyjdzie. Czytnik (FR-007, FR-008) pokazuje gotowe pliki i niczego w nich nie zmienia.

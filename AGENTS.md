@@ -15,7 +15,7 @@ inkshift is a local, single-user Python 3.13 CLI, managed with `uv`, that turns 
 
 - `uv sync`: create `.venv` and install the locked dependencies.
 - `uv run inkshift <file>.cbz`: run the CLI (entry point `inkshift:main`). It needs a running Ollama with the model from `translate.py` (`ollama pull SpeakLeash/bielik-11b-v3.2-instruct:Q8_0`). The first run downloads a 170 MB detector to `~/.cache/inkshift/`.
-- `uv run inkshift gui [folder]`: serve the reader on `127.0.0.1:8765`; a given folder is added to the saved library. Reading needs neither Ollama nor the models; translating needs both. Editors may forward it under a changing port, so never depend on the port. Requests that change something must be POST with `application/json`; that check keeps foreign websites out.
+- `uv run inkshift gui [folder]`: serve the reader on `127.0.0.1:8765`; a given folder is added to the saved library. Reading needs neither Ollama nor the models; translating needs both. Editors may forward it under a changing port, so never depend on the port. Requests that change something must be POST with `application/json`; that check keeps foreign websites out. With `--wifi` it also listens to the local network: any other device needs the code from `access_code()` in its cookie and never gets `ONLY_HERE` (the disk and the folders). Without it, keep the server on `127.0.0.1`.
 - `uv run mypy src`: type-check.
 - `uv run pytest`: run tests. They need neither the network, nor Ollama, nor the downloaded models.
 - `uv add <pkg>` or `uv add --dev <pkg>`: add dependencies; commit `pyproject.toml` and `uv.lock` together.
