@@ -27,7 +27,8 @@ Całość działa lokalnie i end to end: detektor dymków, OCR i tłumaczenie (O
 ## Capabilities and Constraints
 
 - Strony komiksu są pokazywane bez zmian i bez utraty jakości; oryginał nigdy nie jest modyfikowany.
-- Widoki: dwie strony, jedna strona, szerokość okna, przewijanie wszystkich stron, panel po panelu, a na telefonie panel po panelu, cała strona albo przewijanie; pełny ekran, powiększenie, siatka stron, karta końca zeszytu, ściąga skrótów.
+- Widoki: dwie strony, jedna strona, szerokość okna, przewijanie wszystkich stron, panel po panelu, a na telefonie panel po panelu, cała strona albo przewijanie; pełny ekran, powiększenie, siatka stron, okładki całej serii do przejścia do innego zeszytu, karta końca zeszytu, ściąga skrótów.
+- Biblioteka: rząd ostatnio dodanych, a w serii duże okładki albo zwarta lista, od pierwszego albo od najnowszego zeszytu.
 - Interfejs po polsku. Zmiany wymagają POST z `application/json`; CSP `default-src 'self' 'unsafe-inline'`, więc żadnych zasobów z zewnątrz (fonty i ikony muszą być lokalne albo systemowe).
 - Poza zakresem: ręczna edycja tłumaczeń, wiele plików naraz, inne języki.
 

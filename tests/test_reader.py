@@ -3,6 +3,7 @@
 import json
 import re
 import shutil
+import time
 from collections.abc import Callable, Iterator
 from io import BytesIO
 from pathlib import Path
@@ -319,7 +320,7 @@ def test_end_of_an_issue_offers_the_next(page: Page, folder: Path) -> None:
 
     page.keyboard.press("ArrowRight")
     expect(card).to_contain_text("To ostatni zeszyt w tym folderze.")
-    expect(card.get_by_role("button")).to_have_text(["Wróć do biblioteki"])
+    expect(card.locator("> div button")).to_have_text(["Wróć do biblioteki"])
     page.keyboard.press("Escape")
     expect(page.locator("#list")).to_be_visible()
 
@@ -794,7 +795,7 @@ def test_the_next_issue_can_be_translated_from_the_end(page: Page, folder: Path)
     page.keyboard.press("ArrowRight")
     card = page.locator("#end")
     expect(card).to_contain_text("Tylko po angielsku")
-    expect(card.get_by_role("button")).to_have_text(["Przetłumacz", "Czytaj oryginał", "Wróć do biblioteki"])
+    expect(card.locator("> div button")).to_have_text(["Przetłumacz", "Czytaj oryginał", "Wróć do biblioteki"])
     expect(card.get_by_role("button", name="Czytaj oryginał")).to_be_focused()  # Enter never starts a translation
     with page.expect_request("**/api/translate") as request:
         card.get_by_role("button", name="Przetłumacz").click()
@@ -2020,3 +2021,105 @@ def test_the_menu_stays_open_after_the_scroll_that_led_to_it(page: Page, folder:
     expect(page.locator("#menu")).to_be_visible()
     page.evaluate("scrollBy(0, 100)")
     expect(page.locator("#menu")).to_be_hidden()
+
+
+def test_the_bar_leads_to_another_issue(page: Page, folder: Path, server: ReaderServer) -> None:
+    paths = [make_cbz(folder / f"x #{number:02}.cbz", {"1.png": png(), "2.png": png(), "3.png": png()}) for number in range(1, 31)]
+    server.progress.save(str(paths[15]), 2, 3, False)
+    open_comic(page, paths[14])
+    page.get_by_role("button", name="Zeszyty", exact=True).click()
+    row = page.get_by_role("dialog", name="Zeszyty · 30").get_by_role("listitem")
+    expect(row).to_have_count(30)
+    expect(row.nth(14).locator("button")).to_be_focused()  # the open one, in sight
+    expect(row.nth(14)).to_be_in_viewport()
+    expect(row.nth(14)).to_contain_text("Czytasz")
+    expect(row.nth(15)).to_contain_text("2/3")
+    page.keyboard.press("ArrowRight")
+    page.keyboard.press("Enter")
+    expect(page.locator("#title")).to_have_text("x #16")
+    expect(page.get_by_role("dialog")).to_have_count(0)
+
+    page.keyboard.press("End")
+    page.keyboard.press("ArrowRight")
+    last = page.locator("#end .issues li")
+    expect(last.nth(15)).to_be_in_viewport()
+    last.nth(13).locator("button").click()
+    expect(page.locator("#title")).to_have_text("x #14")
+
+
+def test_a_lone_comic_has_no_row_of_issues(page: Page, folder: Path) -> None:
+    open_comic(page, make_cbz(folder / "a.cbz", {"1.png": png()}))
+    expect(page.locator("#issues-switch")).to_be_hidden()
+
+
+def test_a_page_is_seen_whole_also_after_its_panels(page: Page, folder: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr("inkshift.web.find_panels", lambda data: [(0.1, 0.05, 0.4, 0.3), (0.6, 0.05, 0.9, 0.3)])
+    open_comic(page, make_cbz(folder / "a.cbz", {f"{number}.png": png((1000, 1500)) for number in (1, 2)}))
+    choose_view(page, "Panel po panelu")
+    wait_until(page, lambda: page.evaluate("panels.get(1)?.length === 2 && panels.get(2)?.length === 2"))
+
+    def see(number: int, lit: int) -> None:
+        expect(page.locator("#position")).to_have_text(f"{number} / 2")
+        wait_until(page, lambda: page.evaluate("[...document.querySelectorAll('.current .light')].filter((light) => light.style.opacity !== '0').length") == lit)
+
+    page.get_by_role("button", name="Widok", exact=True).click()
+    page.get_by_role("switch", name="Całość na końcu").click()
+    page.keyboard.press("Escape")
+    for lit in (0, 1, 1, 0):  # whole, both panels, whole
+        see(1, lit)
+        page.keyboard.press("ArrowRight")
+    see(2, 0)
+    page.keyboard.press("ArrowLeft")
+    see(1, 0)  # back to the end of the page
+    page.set_viewport_size({"width": 900, "height": 700})
+    page.wait_for_timeout(200)
+    see(1, 0)
+    page.keyboard.press("ArrowLeft")
+    see(1, 1)
+    page.reload()
+    page.get_by_role("button", name="Widok", exact=True).click()
+    expect(page.get_by_role("switch", name="Całość na końcu")).to_be_checked()
+
+
+def test_new_comics_have_their_shelf(page: Page, folder: Path, server: ReaderServer, monkeypatch: pytest.MonkeyPatch) -> None:
+    now, day = time.time(), 86400
+    ages = {"x/x #1": 90, "x/x #2": 5, "y/y #1": 89.5, "y/y #2": 2, "y/y #3": 2, "y/y #4": 40}
+    for name in ages:
+        (folder / name).parent.mkdir(exist_ok=True)
+        make_cbz(folder / f"{name}.cbz", {"1.png": png(), "2.png": png(), "3.png": png()})
+    monkeypatch.setattr("inkshift.web.added", lambda comic: now - ages[f"{comic.subfolder}/{comic.title}"] * day)
+    page.goto("/")
+    shelf = page.locator("#new")
+    expect(shelf.locator("h2")).to_have_text("Ostatnio dodane · 3")
+    expect(shelf.locator(".name")).to_have_text(["y #2", "y #3", "x #2"])
+    page.get_by_role("button", name="Do przetłumaczenia").click()
+    expect(shelf).to_be_hidden()
+    page.get_by_role("button", name="Do przetłumaczenia").click()
+
+    page.locator("#shelf .tile").nth(1).locator("a").click()
+    expect(shelf).to_be_hidden()
+    expect(page.locator("#comics .new:visible")).to_have_count(2)
+    page.keyboard.press("Escape")
+    server.progress.save(str(folder / "y" / "y #2.cbz"), 2, 3, False)
+    page.reload()
+    expect(shelf.locator(".name")).to_have_text(["y #3", "x #2"])  # a begun one is no longer new
+
+
+def test_the_issues_of_a_series_as_a_list_from_the_last(page: Page, folder: Path) -> None:
+    for name in ("x/x #1", "x/x #2", "x/x #3", "y/y #1"):
+        (folder / name).parent.mkdir(exist_ok=True)
+        make_cbz(folder / f"{name}.cbz", {"1.png": png()})
+    page.goto("/")
+    page.locator("#shelf .tile", has_text="x").locator("a").click()
+    tiles = page.locator("#comics .tile:visible")
+    large = tiles.first.locator(".cover").bounding_box()
+    page.get_by_role("button", name="Lista", exact=True).click()
+    page.get_by_role("button", name="Od najnowszych").click()
+    small = tiles.first.locator(".cover").bounding_box()
+    assert large and small and small["width"] < large["width"] / 2
+    expect(tiles.locator(".name")).to_have_text(["x #3", "x #2", "x #1"])
+    expect(tiles.first.get_by_role("button", name="Przetłumacz: x #3")).to_be_visible()
+    page.reload()
+    expect(tiles.locator(".name")).to_have_text(["x #3", "x #2", "x #1"])
+    expect(page.get_by_role("button", name="Lista", exact=True)).to_have_attribute("aria-pressed", "true")
+    expect(page.locator("#comics .next:visible")).to_have_text("Zacznij: #1")  # the order of reading stays

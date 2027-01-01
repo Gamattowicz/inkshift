@@ -74,6 +74,14 @@ def stamp(path: Path) -> str:
     return f"{stat.st_mtime_ns}-{stat.st_size}"
 
 
+def added(comic: Comic) -> float:
+    """Tell when the file came to its directory: a copied or unpacked file often keeps its old time of modification."""
+    try:
+        return Path(comic.id).stat().st_ctime
+    except OSError:
+        return 0
+
+
 def page_views(sizes: Sequence[tuple[int, int] | None]) -> list[list[int]]:
     """Group page numbers as in an open book: the cover alone, then pairs; a wide page is already a spread."""
 
@@ -268,6 +276,7 @@ class ReaderServer(ThreadingHTTPServer):
                 "findings": counts and counts[0],
                 "unread": counts and counts[1],
                 "changeable": self.languages.changeable(comic),
+                "added": added(comic),
             }
 
         return {
@@ -392,7 +401,12 @@ class _Handler(BaseHTTPRequestHandler):
                 if reading:
                     other = self.server.comics[max(reading)[1]]
                     elsewhere = {"path": other.id, "title": other.title}
-            place = {"page": saved["page"] if saved else 1, "next": following, "elsewhere": elsewhere}
+            issues = [
+                {"path": other.id, "title": other.title, "progress": entry, "reading": entry is not None and being_read(entry)}
+                for other in here
+                for entry in [self.server.progress.get(other.id)]
+            ]
+            place = {"page": saved["page"] if saved else 1, "next": following, "elsewhere": elsewhere, "issues": issues}
             self._send_json(200, describe(comic) | place | {"changeable": self.server.languages.changeable(comic)})
         elif url.path == "/api/dirs":
             try:

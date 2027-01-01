@@ -56,13 +56,15 @@
   #now { flex: 0 1 auto; max-width: 31rem; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 0 1.75rem; }
   #now img { display: block; width: 9.25rem; aspect-ratio: 2 / 3; object-fit: cover; object-position: right top; background: var(--raised); box-shadow: 0 .4rem 1rem rgb(0 0 0 / .35); }
   #reading { flex: 0 99 auto; } /* fewer covers rather than a title cut short */
+  #new { --mini: 7rem; margin-bottom: 2rem; }
+  @media (max-width: 30rem) { #new { --mini: 6.4rem; } }
   /* As wide as the covers that fit whole; the others are a scroll away. */
-  #reading .shelf { display: flex; gap: 1.25rem; margin: -.4rem; padding: .4rem; max-width: calc(round(down, 100% + 1.25rem, var(--mini) + 1.25rem) - .45rem); overflow-x: auto; scrollbar-width: thin; }
-  #reading .tile { flex: none; width: var(--mini); }
-  #reading .name { font-size: var(--small); -webkit-line-clamp: 2; line-clamp: 2; } /* the number of the issue is often in the second line */
-  #reading .more { top: .25rem; left: .25rem; }
-  #reading .langs { bottom: .25rem; left: .25rem; }
-  #reading h2 { margin: 0 0 .6rem; color: var(--muted); font: var(--label); letter-spacing: .14em; text-transform: uppercase; }
+  :is(#reading, #new) .shelf { display: flex; gap: 1.25rem; margin: -.4rem; padding: .4rem; max-width: calc(round(down, 100% + 1.25rem, var(--mini) + 1.25rem) - .45rem); overflow-x: auto; scrollbar-width: thin; }
+  :is(#reading, #new) .tile { flex: none; width: var(--mini); }
+  :is(#reading, #new) .name { font-size: var(--small); -webkit-line-clamp: 2; line-clamp: 2; } /* the number of the issue is often in the second line */
+  :is(#reading, #new) .more { top: .25rem; left: .25rem; }
+  :is(#reading, #new) .langs { bottom: .25rem; left: .25rem; }
+  :is(#reading, #new) h2 { margin: 0 0 .6rem; color: var(--muted); font: var(--label); letter-spacing: .14em; text-transform: uppercase; }
   #top #job { flex: 0 1 26rem; }
   #top #job.active { flex: 0 0 22.5rem; } /* its caption and "Przerwij" fit in one row */
   /* No room beside the covers: a running translation has only its line at the bottom, so it does not push the list down. */
@@ -128,7 +130,7 @@
   #shown.searching :is(.part, .part > .shelf) { display: contents; }
   #shown.searching .part > :not(.shelf) { display: none; }
   #shown.searching #shelf { margin-bottom: 2.5rem; }
-  #shown:not(.searching) .where, #reading .where { display: none; }
+  #shown:not(.searching) .where, :is(#reading, #new) .where { display: none; }
   .where { color: var(--muted); font-size: var(--small); line-height: 1.3; overflow-wrap: anywhere; }
   #index { position: sticky; top: calc(var(--tools, 4rem) + 1rem); align-self: start; /* its height: fitIndex() */ overflow-y: auto; scrollbar-width: thin; padding-right: 1rem; border-right: 1px solid var(--line); }
   #index :is(a, summary) { display: flex; align-items: baseline; gap: .5rem; padding: .3rem .6rem; line-height: 1.3; text-decoration: none; cursor: pointer; list-style: none; }
@@ -173,8 +175,32 @@
   .langs { position: absolute; bottom: .5rem; left: .5rem; z-index: 1; display: flex; gap: .25rem; }
   .lang { padding: .2rem .55rem; background: var(--cream); color: var(--navy); font: 700 1rem/1.2 "Courier Prime", monospace; box-shadow: 0 2px 6px rgb(0 0 0 / .5); }
   .tile[data-pl] .lang { background: rgb(23 26 36 / .88); color: var(--cream); }
+  /* The issues of a series as a list: a small cover and beside it the title, the progress and the buttons. */
+  .titles .order { display: flex; gap: .5rem; align-self: center; /* on the baseline they move the covers when their font comes */ margin-left: auto; }
+  @media (max-width: 30rem) { .titles .order { margin-left: 0; } }
+  #shown:not(.searching) .compact {
+    .shelf { grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr)); gap: 0 2rem; }
+    .tile { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0 .5rem; padding-block: .6rem; border-bottom: 1px solid var(--line); }
+    .tile > a { display: grid; grid-template-columns: 3.5rem minmax(0, 1fr); gap: .3rem 1rem; }
+    .cover { grid-row: 1 / span 2; align-self: start; padding: 0; overflow: visible; translate: none; box-shadow: none; }
+    .cover > [aria-hidden]:first-child, .issue { display: none; } /* the title is beside it */
+    .name { align-self: end; }
+    .tile:has(.here) .name { padding-top: 1.6rem; }
+    .here { top: 0; right: auto; left: calc(100% + 1rem); }
+    .tile > a > .meta { grid-area: 2 / 2; max-width: 14rem; }
+    .langs { bottom: 0; left: 0; gap: 1px; }
+    .lang { padding: .1rem .2rem; font-size: .8rem; }
+    .favorite, .cover:has(.here) .favorite { top: 0; right: 0; padding: .1rem; }
+    .tile > :is(.more, .action) { position: static; translate: none; opacity: 1; }
+    .tile > .more { grid-area: 1 / 2; }
+    .tile > .again { display: none; } /* a second translation is rare: it is on the large covers */
+    .tile > .badge { white-space: nowrap; }
+    .tile > :is(.action, .badge) { grid-column: 1; justify-self: start; margin: .4rem 0 0 4.5rem; }
+    .tile > .action { padding-inline: .75rem; }
+  }
   /* The issue to read now in the open series. */
   .here { position: absolute; top: .5rem; right: .5rem; z-index: 1; padding: .3rem .5rem; background: var(--red); color: #fff; font: var(--label); letter-spacing: .06em; text-transform: uppercase; }
+  .here.new { background: var(--cream); color: var(--navy); }
   #shown.searching .here { display: none; }
   .favorite { position: absolute; top: .5rem; right: .5rem; z-index: 1; display: grid; padding: .25rem; background: rgb(23 26 36 / .88); color: var(--cream); }
   .favorite .icon { width: 1.1rem; height: 1.1rem; }
@@ -363,8 +389,21 @@
   #end p { margin: 0; font: var(--label); letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
   #end .finished { display: flex; align-items: center; gap: .5rem; margin-bottom: 1rem; color: var(--cream); font: inherit; letter-spacing: 0; text-transform: none; }
   #end div { display: flex; flex-wrap: wrap; justify-content: center; gap: .75rem; }
+  /* The issues of the same series, in a dialog over the bar and at the end of an issue. */
+  #issues { width: 64rem; max-width: calc(100% - 2rem); margin-bottom: calc(var(--bar, 4rem) + .75rem); overflow: hidden; }
+  .issues { position: relative; /* or the texts for a screen reader widen the page */ clear: both; display: flex; gap: 1rem; overflow-x: auto; padding: .35rem .35rem .75rem; scrollbar-width: thin; }
+  .issues li { flex: none; width: 7rem; }
+  .issues button { display: grid; gap: .45rem; width: 100%; padding: 0; text-align: left; }
+  .issues .name { font-size: var(--small); -webkit-line-clamp: 2; line-clamp: 2; }
+  .issues [aria-current="true"] .cover { outline: 3px solid var(--red); outline-offset: 2px; }
+  #issues { --muted: var(--navy); --edge: rgb(23 26 36 / .6); }
+  #issues .progress span { background: var(--navy); } /* the color of a cover is made for a dark background */
+  #end .issues { align-self: stretch; margin-top: 1rem; justify-content: safe center; }
   #end button { padding: .7rem 1.25rem; border: 1px solid var(--edge); font: var(--label); letter-spacing: .12em; text-transform: uppercase; }
   #end button:hover { background: rgb(244 241 232 / .12); }
+  #end .issues button { padding: 0; border: 0; font: inherit; letter-spacing: 0; text-transform: none; }
+  #end .issues img { width: 100%; object-fit: cover; }
+  @media (max-height: 40rem) { #end .issues { display: none; } } /* no room under the next issue; it is on the bar */
   #end button.primary:not([aria-disabled="true"]) { background: var(--red); border-color: var(--red); color: #fff; }
   dialog { color-scheme: light; max-width: 34rem; padding: 1.25rem 1.5rem; color: var(--navy); background: var(--cream); border: 0; border-top: 8px solid var(--red); }
   dialog::backdrop { background: rgb(0 0 0 / .65); }
@@ -392,21 +431,21 @@
   #keys form { position: sticky; top: 0; float: right; }
   /* The choice of the view lies just over the bar, and the page behind it stays light enough to see what changes. */
   #view { width: 42rem; max-width: calc(100% - 2rem); margin-bottom: calc(var(--bar, 4rem) + .75rem); }
-  #view::backdrop { background: rgb(0 0 0 / .35); }
-  #view form { float: right; }
-  #view h2 { margin: 0 0 .75rem; font-size: 1.2rem; }
+  :is(#view, #issues)::backdrop { background: rgb(0 0 0 / .35); }
+  :is(#view, #issues) form { float: right; }
+  :is(#view, #issues) h2 { margin: 0 0 .75rem; font-size: 1.2rem; }
   #modes { clear: both; display: grid; grid-template-columns: repeat(auto-fit, minmax(6.5rem, 1fr)); gap: .5rem; }
   #modes button { display: grid; justify-items: center; align-content: start; gap: .4rem; padding: .8rem .4rem; border: 1px solid var(--navy); font-size: var(--small); line-height: 1.25; }
   #modes .icon { width: 2rem; height: 2rem; stroke-width: 1.5; }
-  #modes button:hover, #whole-first:hover { background: rgb(23 26 36 / .08); }
+  #modes button:hover, .option:hover { background: rgb(23 26 36 / .08); }
   #modes button[aria-pressed="true"] { background: var(--navy); color: var(--cream); }
-  #whole-first { display: flex; justify-content: space-between; align-items: center; gap: 1rem; width: 100%; margin-top: .75rem; padding: .7rem .8rem; border: 1px solid var(--navy); text-align: left; }
-  #whole-first small { display: block; font-size: var(--small); line-height: 1.3; }
-  #whole-first i { flex: none; width: 2.75rem; height: 1.5rem; padding: 3px; border: 1px solid var(--navy); }
-  #whole-first i::before { content: ""; display: block; width: 1rem; height: 100%; background: var(--navy); transition: translate .15s ease-out; }
-  #whole-first[aria-checked="true"] i { background: var(--red); border-color: var(--red); }
-  #whole-first[aria-checked="true"] i::before { background: #fff; translate: 1.25rem; }
-  :is(#keys, #view) form button { padding: .4rem; border: 0; background: var(--cream); }
+  .option { display: flex; justify-content: space-between; align-items: center; gap: 1rem; width: 100%; margin-top: .75rem; padding: .7rem .8rem; border: 1px solid var(--navy); text-align: left; }
+  .option small { display: block; font-size: var(--small); line-height: 1.3; }
+  .option i { flex: none; width: 2.75rem; height: 1.5rem; padding: 3px; border: 1px solid var(--navy); }
+  .option i::before { content: ""; display: block; width: 1rem; height: 100%; background: var(--navy); transition: translate .15s ease-out; }
+  .option[aria-checked="true"] i { background: var(--red); border-color: var(--red); }
+  .option[aria-checked="true"] i::before { background: #fff; translate: 1.25rem; }
+  :is(#keys, #view, #issues) form button { padding: .4rem; border: 0; background: var(--cream); }
   #grid ol { display: grid; grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr)); gap: 1rem; margin: 0; padding: .4rem 1rem 1rem; list-style: none; }
   #grid ol button { display: grid; gap: .3rem; width: 100%; padding: .3rem; text-align: center; font: var(--label); }
   #grid ol button:hover, #grid ol button[aria-current="true"] { background: var(--raised); }
@@ -522,6 +561,7 @@
     #mark-polish { display: none; } /* also in the menu on the cover */
   }
   @media (max-width: 1000px) { #back span { display: none; } }
+  @media (max-width: 30rem) { #bar > div { gap: 0; } #position { min-width: 4rem; } }
 
   /* A phone, upright or on its side: the bar has the title and the version, and under them the rest. The same condition is in the script. */
   #touch { display: none; }
@@ -545,12 +585,12 @@
     #bar { justify-content: space-between; gap: 0; padding: .2rem .5rem .35rem; }
     #bar > div:not(#seek) { display: contents; }
     #bar::before { content: ""; flex: 0 0 100%; order: 1; } /* the second row starts here */
-    #bar :is(#position, #grid-switch, #view-switch, #report-switch, #fullscreen, #keys-switch) { order: 2; }
+    #bar :is(#position, #grid-switch, #issues-switch, #view-switch, #report-switch, #keys-switch) { order: 2; }
     #seek { flex: 0 0 100%; height: 2rem; }
     #bar button { min-width: 2.5rem; min-height: 2.75rem; padding-inline: .3rem; letter-spacing: .04em; }
     #bar .icon { vertical-align: middle; }
     #previous, #next, #only { display: none; }
-    #view { width: 100%; max-width: none; margin-bottom: 0; }
+    :is(#view, #issues) { width: 100%; max-width: none; margin-bottom: 0; }
     #stage[data-mode="scroll"] { touch-action: pan-y; }
     #title { flex: 1 1 6rem; padding-inline: .25rem .5rem; }
     #position { min-width: 3.5rem; letter-spacing: 0; }
@@ -660,6 +700,7 @@
     <div id="shown">
       <p id="told" class="sr" role="status"></p>
       <div id="notes"></div>
+      <section id="new" class="reading" hidden></section>
       <h2 id="shelf-title" hidden>Serie</h2>
       <div id="shelf"></div>
       <h2 id="comics-title" hidden>Zeszyty</h2>
@@ -690,6 +731,7 @@
       <span id="position" aria-live="polite"></span>
       <button id="next" aria-label="Następna strona" title="Strzałka w prawo"><svg class="icon"><use href="#icon-next"/></svg></button>
       <button id="grid-switch" aria-expanded="false" title="Klawisz G">Strony</button>
+      <button id="issues-switch" aria-haspopup="dialog" title="Inne zeszyty z tego folderu">Zeszyty</button>
     </div>
     <div>
       <button id="view-switch" aria-haspopup="dialog" title="Układ stron (V: następny)">Widok</button>
@@ -718,6 +760,10 @@
   <p id="question"></p>
   <form method="dialog"><button value="">Anuluj</button><button value="yes"></button></form>
 </dialog>
+<dialog id="issues" aria-labelledby="issues-title" closedby="any">
+  <form method="dialog"><button aria-label="Zamknij" title="Esc"><svg class="icon"><use href="#icon-close"/></svg></button></form>
+  <h2 id="issues-title"></h2>
+</dialog>
 <dialog id="view" aria-labelledby="view-title" closedby="any">
   <form method="dialog"><button aria-label="Zamknij" title="Esc"><svg class="icon"><use href="#icon-close"/></svg></button></form>
   <h2 id="view-title">Widok</h2>
@@ -728,7 +774,8 @@
     <button data-mode="scroll"><svg class="icon"><use href="#icon-scroll"/></svg>Przewijanie</button>
     <button data-mode="parts"><svg class="icon"><use href="#icon-parts"/></svg>Panel po panelu</button>
   </div>
-  <button id="whole-first" role="switch" aria-label="Całość na początku" aria-describedby="whole-said"><span>Całość na początku<small id="whole-said">Panel po panelu zaczyna każdą stronę od widoku całej strony</small></span><i></i></button>
+  <button id="whole-first" class="option" role="switch" aria-label="Całość na początku" aria-describedby="whole-said"><span>Całość na początku<small id="whole-said">Panel po panelu zaczyna każdą stronę od widoku całej strony</small></span><i></i></button>
+  <button id="whole-last" class="option" role="switch" aria-label="Całość na końcu" aria-describedby="last-said"><span>Całość na końcu<small id="last-said">Po ostatnim panelu jeszcze raz widać całą stronę</small></span><i></i></button>
 </dialog>
 <dialog id="keys" aria-labelledby="keys-title" tabindex="-1" closedby="any">
   <form method="dialog"><button aria-label="Zamknij" title="Esc"><svg class="icon"><use href="#icon-close"/></svg></button></form>
@@ -741,7 +788,8 @@
     <dt>Jeden palec</dt><dd>przesuwa stronę; szybkie machnięcie w bok przechodzi do następnego albo poprzedniego panelu</dd>
     <dt>Dwa palce</dt><dd>zmieniają wielkość paneli, także następnych</dd>
     <dt>Dwa stuknięcia</dt><dd>w środku: cała strona albo panel</dd>
-    <dt>Widok</dt><dd>na pasku: panel po panelu, jedna strona albo wszystkie strony jedna pod drugą; także czy panele zaczynają się od całej strony</dd>
+    <dt>Widok</dt><dd>na pasku: panel po panelu, jedna strona albo wszystkie strony jedna pod drugą; także czy panele zaczynają się i kończą całą stroną</dd>
+    <dt>Zeszyty</dt><dd>na pasku: okładki całej serii, żeby przejść do innego zeszytu</dd>
   </dl>
   </section>
   <details id="keys-list">
@@ -766,6 +814,7 @@
     <dt>Home, End</dt><dd>pierwsza i ostatnia strona</dd>
     <dt>Backspace</dt><dd>po skoku: z powrotem na stronę, na której czytasz</dd>
     <dt>G</dt><dd>siatka wszystkich stron</dd>
+    <dt>Zeszyty</dt><dd>na pasku: okładki całej serii, żeby przejść do innego zeszytu</dd>
     <dt>N, P</dt><dd>następna i poprzednia uwaga z raportu</dd>
     <dt>Enter, →</dt><dd>na końcu zeszytu: następny zeszyt</dd>
   </dl>
@@ -773,7 +822,7 @@
   <dl>
     <dt>V</dt><dd>następny widok: dwie strony, jedna strona, szerokość okna, przewijanie, panel po panelu; wybór jest pod „Widok” na pasku</dd>
     <dt>Przewijanie</dt><dd>wszystkie strony jedna pod drugą; ← → do sąsiedniej strony; nie ma w nim powiększania</dd>
-    <dt>Panel po panelu</dt><dd>← →, kółko albo kliknięcie z lewej lub z prawej: poprzedni i następny panel; dwuklik w środku: cała strona i z powrotem; „Całość na początku” pod „Widok”: czy strona ma się zaczynać od widoku całości</dd>
+    <dt>Panel po panelu</dt><dd>← →, kółko albo kliknięcie z lewej lub z prawej: poprzedni i następny panel; dwuklik w środku: cała strona i z powrotem; „Całość na początku” i „Całość na końcu” pod „Widok”: kiedy pokazać całą stronę</dd>
     <dt>F</dt><dd>pełny ekran</dd>
     <dt>Ctrl + kółko, + −</dt><dd>powiększa i pomniejsza stronę; przesuwa się ją myszą</dd>
     <dt>0, dwuklik</dt><dd>zwykła wielkość; dwuklik też powiększa</dd>
@@ -826,8 +875,10 @@
   let indexed = !!loadSettings().indexed; // the index of the series is open
   let partSize = Number(loadSettings().panel) || 1000; // the height in pixels of a page on a phone, large enough to read
   let wholeFirst = loadSettings().whole !== false; // panel by panel, a page is first seen whole
+  let wholeLast = !!loadSettings().last; // and once more after its panels
+  let compact = !!loadSettings().compact, newest = !!loadSettings().newest; // the issues of a series in a list, and from the last one
   function saveSettings() {
-    document.cookie = `inkshift-view=${encodeURIComponent(JSON.stringify({ mode: chosen, panel: partSize, whole: wholeFirst, hinted, indexed }))}; path=/; max-age=31536000; SameSite=Strict`;
+    document.cookie = `inkshift-view=${encodeURIComponent(JSON.stringify({ mode: chosen, panel: partSize, whole: wholeFirst, last: wholeLast, compact, newest, hinted, indexed }))}; path=/; max-age=31536000; SameSite=Strict`;
   }
 
   // Only turning pages moves the place in the comic. Opening it, or looking at a finding of the report, does not.
@@ -1054,6 +1105,7 @@
       button.setAttribute("aria-pressed", button.dataset.mode === mode);
     }
     $("whole-first").setAttribute("aria-checked", wholeFirst);
+    $("whole-last").setAttribute("aria-checked", wholeLast);
   }
 
   function drawFrame() {
@@ -1183,6 +1235,40 @@
 
   // After the last page comes a card with the next issue; it opens only on purpose, never by spinning the wheel.
   let ended = false;
+  // The issues of the same directory in one row: on the bar and at the end of an issue.
+  function issuesRow() {
+    const tiles = comic.issues.map((item) => {
+      const here = item.path === path, issue = issueOf(item.title);
+      const button = element("button", { onclick: () => (here ? $("issues").close() : openComic(item.path)) });
+      const cover = element("span", { className: "cover" }, element("span", { ariaHidden: "true" }, item.title), coverImage(item, button, (image) => image.remove()));
+      if (issue) cover.append(element("span", { className: "issue", ariaHidden: "true" }, `#${issue}`));
+      if (here && !done) cover.append(element("span", { className: "here" }, "Czytasz"));
+      const progress = here ? { page: place, pages: comic.pages } : item.progress; // the reader knows better than the list it came with
+      button.append(cover, element("span", { className: "meta" }, progressMark({ progress, reading: here ? !done : item.reading })), element("span", { className: issue ? "sr" : "name" }, item.title));
+      if (here) button.ariaCurrent = "true";
+      return element("li", {}, button);
+    });
+    return element("ul", { className: "issues" }, ...tiles);
+  }
+  function centreIssue(row) {
+    const here = row.querySelector('[aria-current="true"]');
+    row.scrollLeft = here.offsetLeft - (row.clientWidth - here.offsetWidth) / 2;
+    return here;
+  }
+  $("issues-switch").onclick = () => {
+    const dialog = $("issues"), row = issuesRow();
+    dialog.querySelector(".issues")?.remove();
+    dialog.append(row);
+    $("issues-title").textContent = `Zeszyty · ${comic.issues.length}`;
+    row.onwheel = (event) => {
+      if (event.deltaX || event.ctrlKey) return;
+      event.preventDefault();
+      row.scrollLeft += event.deltaY;
+    };
+    dialog.showModal();
+    centreIssue(row).focus({ preventScroll: true });
+  };
+
   function showEnd() {
     ended = true;
     resetZoom();
@@ -1211,8 +1297,10 @@
       : [element("p", {}, "To ostatni zeszyt w tym folderze."), element("div", {}, back)];
     const finished = element("p", { className: "finished" }, ...(done ? [symbol("icon-read", "tick")] : []), `${done ? "Przeczytane" : "Koniec"}: ${comic.title}`);
     if (jump) content.at(-1).append(element("button", { onclick: goBack }, `Wróć na stronę ${jump.place}`));
-    $("end").replaceChildren(finished, ...content);
+    const row = comic.issues?.length > 1 && issuesRow();
+    $("end").replaceChildren(finished, ...content, ...(row ? [row] : []));
     $("end").hidden = false;
+    if (row) centreIssue(row);
     drawReturn();
     $("position").textContent = "Koniec";
     $("marker").lastChild.textContent = "Koniec";
@@ -1403,8 +1491,10 @@
         across.map((x) => ({ scale, x, y, box: found?.length ? box : null })),
       );
     });
-    // Not twice, when the only part is hardly larger than the page.
-    return wholeFirst && (all.length > 1 || all[0].scale > 1.15) ? [{ scale: 1, x: 0, y: 0, box: null, whole: true }, ...all] : all;
+    // Not twice, when the only part is hardly larger than the page. The one at the end waits for the panels, or a quick step would skip them.
+    if (all.length === 1 && all[0].scale <= 1.15) return all;
+    const pageWhole = [{ scale: 1, x: 0, y: 0, box: null, whole: true }];
+    return [...(wholeFirst ? pageWhole : []), ...all, ...(wholeLast && found !== null ? pageWhole : [])];
   }
   function toPart(index) {
     const all = parts();
@@ -1591,7 +1681,7 @@
     if (side) turn(side);
   });
   stage.addEventListener("pointermove", (event) => stage.classList.toggle("turns", tapped(event) !== 0));
-  new ResizeObserver(() => comic && (mode === "parts" ? toPart(at && nearest()) : (resetZoom(), mode === "scroll" && !ended && drawn.size && toPage(above)))).observe(stage); // a new window size, or the report opened beside
+  new ResizeObserver(() => comic && (mode === "parts" ? toPart(at && (parts()[at]?.whole ? -1 : nearest())) : (resetZoom(), mode === "scroll" && !ended && drawn.size && toPage(above)))).observe(stage); // a new window size, or the report opened beside
   narrow.onchange = () => comic && mode === "two" && !$("report").hidden && redraw();
 
   // Small pictures of the pages, in the version being read; the browser keeps them like the pages.
@@ -2115,6 +2205,10 @@
     if (await send(favorite)) say(`${favorite ? "W ulubionych" : "Już nie w ulubionych"}: ${name}`, { actions: [undo(() => send(!favorite))] });
   }
 
+  // New is a comic that came in the last month and is not begun. Those that came with the first ones are not: in a fresh library all would be.
+  const DAY = 86400;
+  let oldest = 0;
+  const isNew = ({ progress, added }) => !progress && added > oldest + DAY && added > Date.now() / 1000 - 30 * DAY;
   function drawItem(item, withButton) {
     const row = element("li", { className: "tile" });
     const both = item.versions.length === 2;
@@ -2127,6 +2221,7 @@
     cover.append(coverImage(item, row, (image) => unreadable(image, item.path)), ...star(item.path));
     const issue = withButton && issueOf(item.title); // on the small shelf the title has one line and always its number
     if (issue) cover.append(element("span", { className: "issue", ariaHidden: "true" }, `#${issue}`));
+    if (withButton && isNew(item)) cover.append(element("span", { className: "here new" }, "Nowy"));
     const file = item.path.slice(item.path.lastIndexOf("/") + 1);
     const parts = item.title.match(/^(.+?)(\s#?\d+(?:\.\d+)?)(\s*\([^)]*\))?$/)?.slice(1) || [item.title]; // the number stays when the name is cut short
     const name = element("span", { className: "name", title: file }, ...parts.filter(Boolean).map((part) => element("span", {}, part)));
@@ -2412,6 +2507,7 @@
     all.querySelector(".number").textContent = issuesText(library.reduce((sum, { found }) => sum + found, 0));
     const shelf = library.length > 1 && !inside && (!searching || hits.length > 0);
     $("shelf").hidden = !shelf;
+    $("new").hidden = !shelf || filtering || !$("new").childElementCount;
     if (shelf) for (const group of groups) group.shelf.scrollLeft = across.get(group.key) || 0;
     $("comics").hidden = !searching && !inside;
     $("shelf-title").hidden = !searching || !shelf;
@@ -2645,12 +2741,12 @@
 
   // A new drawing of the list leaves the same comic or series under the eyes and under the focus.
   const tileOf = (path) => rows.get(path)?.row || library.find((series) => series.dir === path)?.tile;
-  const tilesSeen = () => [...$("shown").querySelectorAll(".tile")].filter((tile) => tile.checkVisibility());
+  const tilesSeen = () => [...$("shown").querySelectorAll(":not(.reading) > .shelf > .tile")].filter((tile) => tile.checkVisibility());
   function keepPlace() {
     const active = document.activeElement || document.body, tile = active.closest(".tile"), hero = $("now").contains(active);
     const entry = active.closest("#index li")?.dataset.path;
-    const shelved = !!tile?.closest(".reading"), before = tilesSeen(), at = (shelved ? [...tile.parentNode.children] : before).indexOf(tile);
-    const control = active.closest(".part > header") && (active.matches(".more") ? "header .more" : "header a");
+    const shelved = tile?.closest(".reading")?.id, before = tilesSeen(), at = (shelved ? [...tile.parentNode.children] : before).indexOf(tile);
+    const control = active.closest(".part > header") && (active.matches(".more") ? "header .more" : active.dataset.order ? `[data-order="${active.dataset.order}"]` : "header a");
     const anchor = tile && !shelved ? tile : before.find((other) => other.getBoundingClientRect().bottom > 0);
     const top = anchor?.getBoundingClientRect().top;
     return () => {
@@ -2660,7 +2756,7 @@
       if (entry !== undefined) return [...$("index").querySelectorAll("li")].find((other) => other.dataset.path === entry)?.querySelector("a, summary").focus({ preventScroll: true });
       if (control) return shownSeries()?.part.querySelector(control)?.focus({ preventScroll: true });
       if (!tile) return;
-      const others = shelved ? [...$("reading").querySelectorAll(".tile")] : tilesSeen();
+      const others = shelved ? [...$(shelved).querySelectorAll(".tile")] : tilesSeen();
       const same = others.find((other) => other.dataset.path === tile.dataset.path) || others[at] || others.at(-1); // gone from the shelf: its neighbour
       (same ? same.querySelector("a[href]") : $("clear").checkVisibility() ? $("clear") : $("now").querySelector(".go"))?.focus({ preventScroll: true });
     };
@@ -2672,7 +2768,7 @@
   function returnTo(path) {
     scrollTo(0, left?.y || 0);
     const row = rows.get(path)?.row;
-    let tile = [row, ...$("reading").querySelectorAll(".tile")].find((other) => other?.dataset.path === path && onScreen(other));
+    let tile = [row, ...document.querySelectorAll(".reading .tile")].find((other) => other?.dataset.path === path && onScreen(other));
     if (!tile && row?.checkVisibility() && (!left || left.inFolder)) {
       row.scrollIntoView({ block: "center" });
       tile = row;
@@ -2691,6 +2787,10 @@
       for (const item of folder.comics) item.folderName = folder.name;
     const comics = folders.flatMap((folder) => folder.comics);
     const notes = [];
+    oldest = Math.min(...comics.map(({ added }) => added || Infinity));
+    // The latest day first, and those of one day in their order, or a series copied at once would stand backwards.
+    const fresh = comics.filter(isNew).sort((a, b) => Math.floor(b.added / DAY) - Math.floor(a.added / DAY));
+    $("new").replaceChildren(...(fresh.length ? [element("h2", {}, `Ostatnio dodane · ${fresh.length}`), element("ul", { className: "shelf" }, ...fresh.slice(0, 24).map((item) => drawItem(item, false)))] : []));
     const reading = comics
       .filter((item) => item.reading)
       .sort((a, b) => b.progress.opened - a.progress.opened)
@@ -2763,6 +2863,7 @@
     $("shelf").classList.toggle("rows", groups.length > 1);
     $("shelf").replaceChildren(...(library.length > 1 ? groups.map(({ part }) => part) : []));
     $("comics").replaceChildren(...library.map(({ part }) => part));
+    arrange();
     for (const id of ["search", ...Object.keys(FILTERS)]) $(id).hidden = !folders.length;
     if (!favorites.size && $("favorite").ariaPressed !== "true") $("favorite").hidden = true; // nothing to show yet
     checkSeries();
@@ -2796,6 +2897,18 @@
       ...(english.length > 1 ? [["Oznacz całą serię jako polską", () => markFolder(folder, subfolder, english)]] : []),
     ];
   }
+  // How the issues of every series lie; the order of reading stays the same.
+  function arrange(changed) {
+    if (changed === "compact") compact = !compact;
+    if (changed === "newest") newest = !newest;
+    if (changed) saveSettings();
+    $("comics").classList.toggle("compact", compact);
+    for (const { part, items } of library) {
+      const tiles = items.map(({ path }) => rows.get(path).row);
+      part.querySelector(".shelf").append(...(newest ? tiles.reverse() : tiles));
+      for (const button of part.querySelectorAll("[data-order]")) button.ariaPressed = String(button.dataset.order === "compact" ? compact : newest);
+    }
+  }
   function drawPart(series) {
     const { name, folder, subfolder, items, next, read, begun } = series;
     const back = element("a", { className: "action", href: seriesUrl("") }, "Wszystkie serie");
@@ -2805,14 +2918,23 @@
     // The number is enough for an issue named like its series.
     const named = next && isNamed(next.title, withoutVolume(name)) && numberOf(next.title), verb = read || next?.progress ? "Czytaj dalej" : "Zacznij";
     const goOn = next && element("a", { className: "action next", href: "#" + encodeURIComponent(next.path), title: next.title, ariaLabel: `${verb}: ${next.title}` }, named ? `${verb}: #${named}` : verb);
-    const header = element("header", {}, element("div", { className: "titles" }, ...(library.length > 1 ? [back] : []), title, more));
+    const order = items.length < 3 ? [] : [["compact", "Lista", "Małe okładki, jeden zeszyt w wierszu"], ["newest", "Od najnowszych", "Ostatni zeszyt jako pierwszy"]].map(([id, name, title]) => {
+      const button = element("button", { className: "action filter", title, onclick: () => arrange(id) }, name);
+      button.dataset.order = id;
+      return button;
+    });
+    const header = element("header", {}, element("div", { className: "titles" }, ...(library.length > 1 ? [back] : []), title, more, element("span", { className: "order" }, ...order)));
     if (library.length > 1) {
       const face = element("div", { className: "face" });
       face.append(coverImage(faceOf(series), face, (image) => image.remove()), element("div", {}, ...(goOn ? [element("p", {}, next.title), goOn] : [])));
       header.append(face);
     }
     const tiles = items.map((item) => drawItem(item, true));
-    if (begun && next) tiles[items.indexOf(next)].querySelector(".cover").append(element("span", { className: "here" }, next.reading ? "Czytasz" : "Następny"));
+    if (begun && next) {
+      const cover = tiles[items.indexOf(next)].querySelector(".cover");
+      cover.querySelector(".here")?.remove(); // one label is enough
+      cover.append(element("span", { className: "here" }, next.reading ? "Czytasz" : "Następny"));
+    }
     return element("section", { className: "part open" }, header, element("ul", { className: "shelf" }, ...tiles));
   }
 
@@ -2959,7 +3081,7 @@
     if (hash.length > 1 && toastAbout === "end") hideToast(); // and its message would lie on the page
     const [name, flag] = hash.slice(1).split("&"); // "&raport" opens the report too
     let error = "", opened = null, wanted = "";
-    const clicked = document.activeElement.closest(".tile, #now"), slow = setTimeout(() => clicked?.classList.add("opening"), 250);
+    const clicked = document.activeElement.closest(".tile, #now, .issues button"), slow = setTimeout(() => clicked?.classList.add("opening"), 250);
     try {
       wanted = decodeURIComponent(name);
       if (wanted && $("list").hidden && $("reader").hidden) loading("Otwieram zeszyt…");
@@ -3059,6 +3181,7 @@
   function drawComic() {
     $("heading").textContent = $("title").textContent = $("title").title = comic.title; // the tooltip holds a title cut short
     $("report-switch").hidden = !comic.report;
+    $("issues-switch").hidden = !(comic.issues?.length > 1);
     slider.style.setProperty("--pages", comic.pages);
     $("segments").classList.toggle("merged", comic.pages > 120);
     $("segments").replaceChildren(...Array.from({ length: comic.pages }, () => element("i")));
@@ -3087,10 +3210,10 @@
     $("modes").querySelector('[aria-pressed="true"]').focus();
   };
   for (const button of $("modes").children) button.onclick = () => ($("view").close(), setMode(button.dataset.mode));
-  $("whole-first").onclick = () => {
-    const before = parts().length;
-    wholeFirst = !wholeFirst;
-    at = Math.max(at + parts().length - before, 0); // the same panel; from the whole page to the first one
+  for (const button of document.querySelectorAll(".option")) button.onclick = () => {
+    const before = parts().length, last = button.id === "whole-last";
+    last ? (wholeLast = !wholeLast) : (wholeFirst = !wholeFirst);
+    if (!last) at = Math.max(at + parts().length - before, 0); // the same panel; from the whole page to the first one
     if (mode === "parts" && !marked && !ended) glide(() => toPart(at));
     saveSettings();
     drawModes();
@@ -3181,6 +3304,7 @@
     const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
     const target = event.target instanceof Element ? event.target : document.body;
     if (document.querySelector("dialog[open]")) {
+      if ($("issues").open && moveFocus(key, target.closest(".issues li"), [...$("issues").querySelectorAll("li")], "button")) return event.preventDefault();
       if (key !== "?" || !$("keys").open) return; // Esc closes it by itself
       event.preventDefault();
       return $("keys").close();

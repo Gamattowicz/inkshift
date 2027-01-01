@@ -88,6 +88,7 @@ def test_both_versions_of_a_page_are_served_unchanged(server: ReaderServer, fold
     [group] = get_json(server, "/api/comics")["folders"]
     [comic] = group.pop("comics")
     assert group == {"path": str(folder), "name": "komiksy", "available": True}
+    assert comic.pop("added") > 0
     assert comic == {"path": str(folder / "ą & b.cbz"), "title": "ą & b", "versions": ["pl", "en"], "subfolder": "", "progress": None, "reading": False, "findings": None, "unread": None, "changeable": False}
     described = get_json(server, "/api/comic", path=comic["path"])
     assert described.pop("stamps").keys() == {"pl", "en"}
@@ -103,6 +104,7 @@ def test_both_versions_of_a_page_are_served_unchanged(server: ReaderServer, fold
         "page": 1,
         "next": None,
         "elsewhere": None,
+        "issues": [{"path": comic["path"], "title": "ą & b", "progress": None, "reading": False}],
         "changeable": False,
     }
     for language, pages in (("en", english), ("pl", polish)):
