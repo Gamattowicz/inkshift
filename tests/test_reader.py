@@ -371,19 +371,22 @@ def test_bar_goes_away_while_the_mouse_rests(page: Page, folder: Path) -> None:
 
 def test_the_views_are_switched_by_their_buttons_and_a_key(page: Page, folder: Path) -> None:
     open_comic(page, make_cbz(folder / "a.cbz", {f"{number}.png": png((200, 300)) for number in range(1, 4)}))
-    stage, chosen = page.locator("#stage"), page.locator('#modes [aria-pressed="true"]')
+    stage, chosen = page.locator("#stage"), page.locator('#modes [aria-pressed="true"]')  # in a closed dialog, so only its text is known
     expect(stage).to_have_attribute("data-mode", "two")
-    expect(chosen).to_have_accessible_name("Dwie strony")
+    expect(chosen).to_have_text("Dwie strony")
 
-    page.get_by_role("button", name="Jedna strona").click()
+    choose_view(page, "Jedna strona")
     expect(stage).to_have_attribute("data-mode", "one")
-    expect(chosen).to_have_accessible_name("Jedna strona")
+    expect(chosen).to_have_text("Jedna strona")
     page.keyboard.press("v")
     expect(stage).to_have_attribute("data-mode", "width")
-    expect(chosen).to_have_accessible_name("Szerokość okna")
+    expect(chosen).to_have_text("Szerokość okna")
+    page.keyboard.press("v")
+    expect(stage).to_have_attribute("data-mode", "scroll")
+    expect(chosen).to_have_text("Przewijanie")
     page.keyboard.press("v")
     expect(stage).to_have_attribute("data-mode", "parts")
-    expect(chosen).to_have_accessible_name("Panel po panelu")
+    expect(chosen).to_have_text("Panel po panelu")
     page.keyboard.press("v")
     expect(stage).to_have_attribute("data-mode", "two")
 
@@ -394,7 +397,7 @@ def test_panel_by_panel_on_a_computer(page: Page, folder: Path, monkeypatch: pyt
     open_comic(page, make_cbz(folder / "a.cbz", {f"{number}.png": png((200, 300)) for number in (1, 2)}))
     position, window = page.locator("#position"), page.viewport_size
     assert window
-    page.get_by_role("button", name="Panel po panelu").click()
+    choose_view(page, "Panel po panelu")
 
     def is_lit(index: int, text: str) -> None:
         """The panel is in the middle of the window, and it is the one that is not dimmed."""
@@ -437,25 +440,68 @@ def test_panel_by_panel_on_a_computer(page: Page, folder: Path, monkeypatch: pyt
     page.mouse.dblclick(window["width"] * 0.45, 300)
     is_lit(2, "1 / 2")
 
-    whole = page.get_by_role("button", name="Całość na początku")
-    expect(whole).to_have_attribute("aria-pressed", "true")
-    whole.click()
-    expect(whole).to_have_attribute("aria-pressed", "false")
+    def press_whole(before: bool) -> None:
+        page.get_by_role("button", name="Widok", exact=True).click()
+        whole = page.get_by_role("switch", name="Całość na początku")
+        expect(whole).to_be_checked(checked=before)
+        whole.click()
+        expect(whole).to_be_checked(checked=not before)
+        page.keyboard.press("Escape")
+        expect(whole).to_be_hidden()
+
+    press_whole(True)
     assert page.evaluate("at") == 2  # the same panel, now the third of three
-    expect(page.locator("#toast")).to_contain_text("od pierwszego panelu")
-    expect(page.locator("#toast")).to_be_hidden(timeout=4500)
     page.keyboard.press("ArrowRight")
     expect(position).to_have_text("2 / 2")
     expect(page.locator(".current .light")).to_have_count(1)  # at once the first panel
     page.reload()
-    expect(whole).to_have_attribute("aria-pressed", "false")
+    expect(page.locator(".current .light")).to_have_count(1)
     page.keyboard.press("Home")
-    whole.click()
+    press_whole(False)
     assert page.evaluate("at") == 1
-    page.get_by_role("button", name="Jedna strona").click()
-    expect(whole).to_be_hidden()
     page.keyboard.press("Escape")
     expect(page.locator("#reader")).to_be_hidden()
+
+
+def test_all_pages_scroll_one_under_another(page: Page, folder: Path, server: ReaderServer) -> None:
+    comic = make_cbz(folder / "a.cbz", {f"{number}.png": png((200, 300)) for number in range(1, 6)})
+    open_comic(page, comic)
+    position, stage = page.locator("#position"), page.locator("#stage")
+    choose_view(page, "Przewijanie")
+    expect(page.locator(".page")).to_have_count(5)
+    tops = page.locator(".view").evaluate_all("views => views.map((view) => view.offsetTop)")
+    assert tops == sorted(tops) and tops[1] > 1000
+    top = lambda: stage.evaluate("stage => stage.scrollTop")
+
+    page.mouse.move(700, 300)
+    page.mouse.wheel(0, tops[1])
+    expect(position).to_have_text("2 / 5")
+    saved = lambda: server.progress.get(str(comic)) or {"page": 0, "finished": False}
+    wait_until(page, lambda: saved()["page"] == 2)
+    page.keyboard.press("ArrowRight")
+    expect(position).to_have_text("3 / 5")
+    assert top() == tops[2]
+    page.keyboard.press("PageDown")
+    wait_until(page, lambda: top() > tops[2] + 100)
+    page.reload()  # opens on the page being read, with all the others around it
+    expect(position).to_have_text("3 / 5")
+    wait_until(page, lambda: top() == tops[2])
+
+    page.keyboard.press("End")
+    expect(position).to_have_text("5 / 5")
+    page.get_by_role("button", name="Wróć na stronę 3").click()
+    wait_until(page, lambda: top() == tops[2])
+    for number in (4, 5):
+        page.keyboard.press("ArrowRight")
+        expect(position).to_have_text(f"{number} / 5")
+    page.mouse.wheel(0, 9000)
+    page.wait_for_timeout(300)
+    expect(page.locator("#end")).to_be_hidden()  # only a new move below the last page opens it
+    page.mouse.wheel(0, 100)
+    expect(page.locator("#end")).to_be_visible()
+    wait_until(page, lambda: saved()["finished"])
+    page.keyboard.press("ArrowLeft")
+    expect(position).to_have_text("5 / 5")
 
 
 def test_switch_shows_both_versions(page: Page, folder: Path) -> None:
@@ -611,7 +657,7 @@ def test_page_down_goes_through_the_comic(page: Page, folder: Path) -> None:
     page.keyboard.press("PageUp")
     expect(position).to_have_text("1 / 3")
 
-    page.get_by_role("button", name="Szerokość okna").click()
+    choose_view(page, "Szerokość okna")
     top = lambda: page.locator("#stage").evaluate("stage => stage.scrollTop")
     page.keyboard.press("PageDown")
     expect(position).to_have_text("1 / 3")
@@ -1144,6 +1190,12 @@ def phone(browser: Browser, server: ReaderServer) -> Iterator[Page]:
     context.close()
 
 
+def choose_view(page: Page, name: str) -> None:
+    for button in (page.get_by_role("button", name="Widok", exact=True), page.get_by_role("dialog").get_by_role("button", name=name)):
+        button.tap() if page.evaluate("phone.matches") else button.click()
+    expect(page.get_by_role("dialog")).to_have_count(0)
+
+
 def fingers(phone: Page, *paths: tuple[tuple[int, int], tuple[int, int]]) -> None:
     """Move fingers over the screen, each from its first point to its second."""
     session = phone.context.new_cdp_session(phone)
@@ -1206,13 +1258,13 @@ def test_a_phone_shows_a_page_part_by_part(phone: Page, folder: Path) -> None:
     phone.wait_for_timeout(600)  # not a double tap
     phone.touchscreen.tap(190, 200)
     expect(bar).to_have_css("opacity", "1")
-    phone.get_by_role("button", name="Panel po panelu").tap()
+    choose_view(phone, "Jedna strona")
     expect(stage).to_have_attribute("data-mode", "one")
     fingers(phone, ((340, 200), (40, 210)))
     expect(position).to_have_text("3 / 3")
     phone.touchscreen.tap(190, 690)  # the swipe took the bar away
     expect(bar).to_have_css("opacity", "1")
-    phone.get_by_role("button", name="Panel po panelu").tap()
+    choose_view(phone, "Panel po panelu")
     expect(stage).to_have_attribute("data-mode", "parts")
 
 
@@ -1249,9 +1301,68 @@ def test_a_phone_goes_from_panel_to_panel(phone: Page, folder: Path, monkeypatch
 def test_the_settings_are_kept_beside_the_code_of_a_phone(phone: Page, server: ReaderServer, folder: Path) -> None:
     phone.context.add_cookies([{"name": "inkshift", "value": "kod", "url": f"http://127.0.0.1:{server.server_port}", "httpOnly": True}])
     open_comic(phone, make_cbz(folder / "a.cbz", {"1.png": png((200, 300))}))
-    phone.get_by_role("button", name="Panel po panelu").tap()
+    choose_view(phone, "Jedna strona")
     phone.reload()
     expect(phone.locator("#stage")).to_have_attribute("data-mode", "one")
+
+
+def test_a_phone_scrolls_all_pages(phone: Page, folder: Path) -> None:
+    open_comic(phone, make_cbz(folder / "a.cbz", {f"{number}.png": png((200, 300)) for number in range(1, 21)}))
+    position, bar = phone.locator("#position"), phone.locator("#bar")
+    choose_view(phone, "Przewijanie")
+    fingers(phone, ((190, 500), (190, 50)))  # above the bar
+    expect(position).not_to_have_text("1 / 20")
+    expect(bar).to_have_css("opacity", "0")
+    phone.wait_for_timeout(600)  # the scroll comes to rest
+    phone.touchscreen.tap(190, 690)
+    expect(bar).to_have_css("opacity", "1")
+    phone.touchscreen.tap(190, 200)
+    before = phone.evaluate("stage.scrollTop")
+    phone.touchscreen.tap(350, 300)  # a screen further
+    wait_until(phone, lambda: phone.evaluate("stage.scrollTop") > before + 500)
+
+
+def test_shelves_on_a_phone_are_rows(phone: Page, folder: Path) -> None:
+    for name in ("A", "B", "C", "D", "E", "Ultimate/F", "Ultimate/G"):
+        (folder / name).mkdir(parents=True)
+        for number in (1, 2):
+            make_cbz(folder / name / f"{name[-1]} {number}.cbz", {"1.png": png()})
+    phone.goto("/")
+    parts = phone.locator("#shelf .part")
+    tiles = parts.first.locator(".tile")
+    tops = lambda: {round(box["y"]) for tile in tiles.all() if (box := tile.bounding_box())}
+    expect(tiles).to_have_count(5)
+    assert len(tops()) == 1  # one row
+    assert phone.evaluate("document.documentElement.scrollWidth") == 384  # only the row moves aside
+    expect(parts.last.locator(".all-switch")).to_be_hidden()  # two series fit
+    parts.first.locator(".shelf").evaluate("shelf => (shelf.scrollLeft = 200)")
+
+    tiles.nth(2).locator("a").tap()
+    expect(phone.locator("#comics .tile:visible")).to_have_count(2)
+    phone.get_by_role("link", name="Wszystkie serie").first.tap()
+    wait_until(phone, lambda: parts.first.locator(".shelf").evaluate("shelf => shelf.scrollLeft") > 100)  # where it was left
+    phone.get_by_role("button", name="Pokaż wszystkie: Osobne serie").tap()
+    assert len(tops()) == 3
+    phone.get_by_role("button", name="Zwiń: Osobne serie").tap()
+    assert len(tops()) == 1
+
+
+def test_an_issue_has_its_number_on_the_cover(page: Page, folder: Path) -> None:
+    for series, names in {"Punisher": ("Punisher vol 2 001", "Punisher v 7#11", "Punisher Annual", "Punisher 2009"), "Zorro": ("Zorro 1",)}.items():
+        (folder / series).mkdir()
+        for name in names:
+            make_cbz(folder / series / f"{name}.cbz", {"1.png": png()})
+    page.goto("/")
+    page.locator("#shelf .tile", has_text="Punisher").locator("a").click()
+    numbers = {tile.locator(".name").inner_text(): tile.locator(".issue").all_inner_texts() for tile in page.locator("#comics .tile:visible").all()}
+    assert numbers == {"Punisher vol 2 001": ["#1"], "Punisher v 7#11": ["#11"], "Punisher Annual": [], "Punisher 2009": []}
+
+    face, tile = page.locator("#comics .face:visible"), page.locator("#comics .tile:visible").first
+    cover, issue = face.locator("img").bounding_box(), tile.bounding_box()
+    assert cover and issue and cover["x"] + cover["width"] < issue["x"]  # beside the issues
+    page.set_viewport_size({"width": 500, "height": 800})
+    cover, issue = face.locator("img").bounding_box(), tile.bounding_box()
+    assert cover and issue and cover["y"] + cover["height"] < issue["y"]  # above them
 
 
 def test_a_finding_on_a_phone_is_in_the_middle(phone: Page, folder: Path) -> None:

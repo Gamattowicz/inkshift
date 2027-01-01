@@ -92,7 +92,28 @@
   #library.tall { min-height: calc(100vh - var(--tools, 4rem)); } /* also a short series starts right under the tools */
   #library:has(> #index:not([hidden])) { display: grid; grid-template-columns: 18rem minmax(0, 1fr); gap: 2.5rem; }
   #shown:not(.searching) #shelf { display: grid; gap: 2.5rem; }
-  .part > header { display: flex; flex-wrap: wrap; align-items: baseline; gap: .5rem 1rem; }
+  .titles { display: flex; flex-wrap: wrap; align-items: baseline; gap: .5rem 1rem; }
+  #shown .titles h2 { font-size: 2rem; line-height: 1.2; }
+  /* An open series begins with its cover and the issue to read now. With room for it they stand beside the issues and stay there. */
+  .face { display: flex; align-items: flex-end; gap: 1.25rem; margin-top: 1rem; }
+  .face img { flex: none; width: 7rem; aspect-ratio: 2 / 3; object-fit: cover; object-position: right top; background: var(--raised); box-shadow: 0 .4rem 1rem rgb(0 0 0 / .35); }
+  .face > div { flex: 1; min-width: 0; max-width: 20rem; }
+  .face p { margin: 0 0 .6rem; color: var(--muted); line-height: 1.3; overflow-wrap: anywhere; }
+  .part .face .next { display: block; padding: .8rem 1rem; text-align: center; }
+  #shown { container: shown / inline-size; }
+  @container shown (min-width: 58rem) {
+    .part.open { display: grid; grid-template: auto 1fr / 13rem minmax(0, 1fr); column-gap: 2.5rem; }
+    .part.open > header { display: contents; }
+    .titles { grid-area: 1 / 2; }
+    .part.open > .shelf { grid-area: 2 / 2; align-content: start; }
+    .face { grid-area: 1 / 1 / 3; flex-direction: column; align-items: stretch; align-self: start; position: sticky; top: calc(var(--tools, 4rem) + 1rem); margin: 0; }
+    .face img { width: 100%; }
+    .face > div { flex: none; }
+  }
+  .part.open > .shelf { margin-top: 1.5rem; }
+  .titles > [data-dir] { margin-right: 100%; white-space: nowrap; } /* the way back has its own line */
+  .row-head { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; }
+  .row-head .all-switch { display: none; } /* only on a phone */
   #shown .part > header h2 { max-width: calc(100% - 3rem); } /* its menu stays beside it */
   #notes:not(:empty) { margin-bottom: 1.5rem; }
   .part > header .action { text-decoration: none; }
@@ -101,8 +122,8 @@
   .part > header .action[data-dir] { margin-left: -.9rem; border-color: transparent; }
   .part > header .action[data-dir]::before { content: "← " / ""; }
   .part > header .action:hover { background: var(--cream); border-color: var(--cream); color: var(--navy); }
-  .part > header > .more { align-self: center; margin-left: -.5rem; padding: .25rem; color: var(--muted); }
-  .part > header > .more:hover { background: var(--raised); color: var(--cream); }
+  .titles > .more { align-self: center; margin-left: -.5rem; padding: .25rem; color: var(--muted); }
+  .titles > .more:hover { background: var(--raised); color: var(--cream); }
   /* Matches of a search lie in one shelf, each with the name of its folder, not one or two in a row under every heading. */
   #shown.searching :is(.part, .part > .shelf) { display: contents; }
   #shown.searching .part > :not(.shelf) { display: none; }
@@ -146,6 +167,9 @@
   .tile > .badge:hover { color: var(--cream); }
   .tile:has(> a[href]:hover) > .more { translate: 0 -.25rem; }
   /* Most comics are only in Polish, so that is not said; a pair has a quiet label, and the bright one is for what is only in English. */
+  /* The number of the issue, as titles in one series are often written in many ways. */
+  .issue { position: absolute; bottom: .5rem; right: .5rem; z-index: 1; padding: .2rem .45rem; background: rgb(23 26 36 / .88); color: var(--cream); font: 700 1rem/1.2 "Courier Prime", monospace; }
+  .tile:has(.action:not(.again)) .issue { bottom: 2.9rem; } /* above "Przetłumacz" */
   .langs { position: absolute; bottom: .5rem; left: .5rem; z-index: 1; display: flex; gap: .25rem; }
   .lang { padding: .2rem .55rem; background: var(--cream); color: var(--navy); font: 700 1rem/1.2 "Courier Prime", monospace; box-shadow: 0 2px 6px rgb(0 0 0 / .5); }
   .tile[data-pl] .lang { background: rgb(23 26 36 / .88); color: var(--cream); }
@@ -297,7 +321,10 @@
   .view.current, #stage[data-mode="parts"] .view { display: flex; justify-content: center; align-items: center; min-height: 100%; transform-origin: 0 0; }
   /* --ratio is the width of the whole view divided by its height, so the pages fit before they load. */
   .page { position: relative; overflow: clip; flex: none; height: min(100cqh, 100cqw / var(--ratio)); background: var(--raised); }
-  #stage[data-mode="width"] { overflow: hidden auto; }
+  #stage:is([data-mode="width"], [data-mode="scroll"]) { overflow: hidden auto; }
+  #stage[data-mode="scroll"] .view { display: flex; justify-content: center; min-height: 0; margin-bottom: .5rem; }
+  #stage[data-mode="scroll"] .page { width: min(100cqw, var(--ratio) * 90rem); height: auto; } /* a usual page up to 60rem, a spread up to twice as wide */
+  #stage[data-mode="scroll"] .version { will-change: auto; } /* not a layer for every page of the issue */
   /* Panel by panel: the pages lie side by side, the ones beside almost black. On the page being read a panel is lit and the
      rest is dimmed, but not more than lets its text be read, because a panel found wrong can leave a bubble out. */
   #stage[data-mode="parts"] { background: #000; } /* the navy of the reader is lighter than a dimmed page */
@@ -363,7 +390,23 @@
   #keys dd { margin: 0; }
   #keys p { margin: 0 0 .4rem; }
   #keys form { position: sticky; top: 0; float: right; }
-  #keys form button { padding: .4rem; border: 0; background: var(--cream); }
+  /* The choice of the view lies just over the bar, and the page behind it stays light enough to see what changes. */
+  #view { width: 42rem; max-width: calc(100% - 2rem); margin-bottom: calc(var(--bar, 4rem) + .75rem); }
+  #view::backdrop { background: rgb(0 0 0 / .35); }
+  #view form { float: right; }
+  #view h2 { margin: 0 0 .75rem; font-size: 1.2rem; }
+  #modes { clear: both; display: grid; grid-template-columns: repeat(auto-fit, minmax(6.5rem, 1fr)); gap: .5rem; }
+  #modes button { display: grid; justify-items: center; align-content: start; gap: .4rem; padding: .8rem .4rem; border: 1px solid var(--navy); font-size: var(--small); line-height: 1.25; }
+  #modes .icon { width: 2rem; height: 2rem; stroke-width: 1.5; }
+  #modes button:hover, #whole-first:hover { background: rgb(23 26 36 / .08); }
+  #modes button[aria-pressed="true"] { background: var(--navy); color: var(--cream); }
+  #whole-first { display: flex; justify-content: space-between; align-items: center; gap: 1rem; width: 100%; margin-top: .75rem; padding: .7rem .8rem; border: 1px solid var(--navy); text-align: left; }
+  #whole-first small { display: block; font-size: var(--small); line-height: 1.3; }
+  #whole-first i { flex: none; width: 2.75rem; height: 1.5rem; padding: 3px; border: 1px solid var(--navy); }
+  #whole-first i::before { content: ""; display: block; width: 1rem; height: 100%; background: var(--navy); transition: translate .15s ease-out; }
+  #whole-first[aria-checked="true"] i { background: var(--red); border-color: var(--red); }
+  #whole-first[aria-checked="true"] i::before { background: #fff; translate: 1.25rem; }
+  :is(#keys, #view) form button { padding: .4rem; border: 0; background: var(--cream); }
   #grid ol { display: grid; grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr)); gap: 1rem; margin: 0; padding: .4rem 1rem 1rem; list-style: none; }
   #grid ol button { display: grid; gap: .3rem; width: 100%; padding: .3rem; text-align: center; font: var(--label); }
   #grid ol button:hover, #grid ol button[aria-current="true"] { background: var(--raised); }
@@ -450,11 +493,7 @@
   #toast .close:hover { background: rgb(23 26 36 / .12); }
   #toast :focus-visible { outline-color: var(--navy); }
   #position { min-width: 7rem; text-align: center; font-variant-numeric: tabular-nums; }
-  #modes { display: flex; }
-  #modes button { color: var(--muted); }
-  #modes span { display: none; } /* a word instead of the pictures on a phone */
-  #modes button[aria-pressed="true"] { color: var(--cream); background: linear-gradient(var(--red-text) 0 0) center bottom .2rem / 1.25rem 3px no-repeat; }
-  #fullscreen, #report-switch, #mark-polish, #translate { flex: none; white-space: nowrap; }
+  #view-switch, #fullscreen, #report-switch, #mark-polish, #translate { flex: none; white-space: nowrap; }
   #bar #translate { background: var(--red); color: #fff; }
   #bar #translate:hover { background: var(--cream); color: var(--navy); }
   #bar button[aria-pressed="true"], #bar button[aria-expanded="true"] { text-decoration: underline 3px var(--red-text); text-underline-offset: .4em; }
@@ -466,7 +505,7 @@
   /* With the bar gone, the title and the page are in the corner, as wide as the empty margin beside the pages; without a margin only the page number is left. */
   #marker { display: none; position: fixed; left: 0; bottom: 0; width: max(6.5rem, (100vw - var(--panel) - 100vh * var(--ratio)) / 2); container-type: inline-size; pointer-events: none; }
   #reader.idle:not(:has(#bar:hover, #bar :focus-visible, #grid:not([hidden]), #end:not([hidden]), #keys[open])) #marker { display: block; }
-  #stage:is([data-mode="width"], [data-mode="parts"]) + #marker { width: 6.5rem !important; }
+  #stage:is([data-mode="width"], [data-mode="scroll"], [data-mode="parts"]) + #marker { width: 6.5rem !important; }
   #marker p { margin: 0; padding: .2rem .9rem; max-width: 18rem; background: var(--deep); overflow-wrap: anywhere; }
   #marker p:last-child { font: 700 1.2rem/1.5 "Courier Prime", monospace; white-space: nowrap; }
   @container (max-width: 11rem) { #marker p:first-child { display: none; } #marker p:last-child { font-size: var(--small); padding: .2rem .4rem; width: fit-content; } }
@@ -506,13 +545,13 @@
     #bar { justify-content: space-between; gap: 0; padding: .2rem .5rem .35rem; }
     #bar > div:not(#seek) { display: contents; }
     #bar::before { content: ""; flex: 0 0 100%; order: 1; } /* the second row starts here */
-    #bar :is(#position, #grid-switch, #modes, #whole-first, #report-switch, #keys-switch) { order: 2; }
+    #bar :is(#position, #grid-switch, #view-switch, #report-switch, #fullscreen, #keys-switch) { order: 2; }
     #seek { flex: 0 0 100%; height: 2rem; }
     #bar button { min-width: 2.5rem; min-height: 2.75rem; padding-inline: .3rem; letter-spacing: .04em; }
     #bar .icon { vertical-align: middle; }
-    #previous, #next, #only, #modes [data-mode="one"], #modes .icon { display: none; } /* "Panele" alone turns the panels on and off */
-    #modes span { display: inline; }
-    #modes button[aria-pressed="true"] { background: none; }
+    #previous, #next, #only { display: none; }
+    #view { width: 100%; max-width: none; margin-bottom: 0; }
+    #stage[data-mode="scroll"] { touch-action: pan-y; }
     #title { flex: 1 1 6rem; padding-inline: .25rem .5rem; }
     #position { min-width: 3.5rem; letter-spacing: 0; }
     #touch { display: block; }
@@ -520,6 +559,14 @@
     .action, .close { min-height: 2.75rem; }
     .close { min-width: 2.75rem; }
     :root { --mini: 6.4rem; } /* three covers in a row */
+    /* A shelf of series is one row up to the edge of the screen; part of the next cover says that there is more. */
+    #shown:not(.searching) #shelf.rows { grid-template-columns: minmax(0, 1fr); }
+    #shown .titles h2 { font-size: 1.6rem; }
+    #shelf.rows .all-switch { display: block; flex: none; padding-inline: .5rem; }
+    .row-head { gap: .5rem; }
+    #shown:not(.searching) #shelf.rows .part:not(.all) .shelf { display: flex; gap: 1rem; margin: .5rem -1rem 0; padding: .25rem 1rem .5rem; overflow-x: auto; scrollbar-width: none; scroll-padding-inline: 1rem; scroll-snap-type: x proximity; }
+    #shelf.rows .part:not(.all) .tile { flex: none; width: 8.5rem; scroll-snap-align: start; }
+    #shelf.rows .part:not(.all) .name { -webkit-line-clamp: 2; line-clamp: 2; }
     .tile > .more::after { content: ""; position: absolute; inset: -.5rem -.75rem -.75rem -.5rem; } /* easier to hit, without covering more of the cover */
   }
   @media (pointer: coarse) and (max-width: 30rem) {
@@ -542,7 +589,7 @@
   }
   /* Colours chosen by the system: what is shown only by a fill gets a system colour of its own. */
   @media (forced-colors: active) {
-    .progress, #segments i, [aria-pressed="true"], [aria-current="page"], #grid [aria-current="true"], #report [aria-current="true"] { forced-color-adjust: none; }
+    .progress, #segments i, [aria-pressed="true"], [aria-checked="true"] i, [aria-current="page"], #grid [aria-current="true"], #report [aria-current="true"] { forced-color-adjust: none; }
     .progress { background: linear-gradient(CanvasText 0 0) center / 100% 1px no-repeat; }
     .meta .progress span, #segments i.read { background: Highlight; }
     #segments i { background: GrayText; }
@@ -562,6 +609,7 @@
   <symbol id="icon-more" viewBox="0 0 24 24"><path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3.5"/></symbol>
   <symbol id="icon-two" viewBox="0 0 24 24"><path d="M3 5h9v14H3zM12 5h9v14h-9z"/></symbol>
   <symbol id="icon-one" viewBox="0 0 24 24"><path d="M7 5h10v14H7z"/></symbol>
+  <symbol id="icon-scroll" viewBox="0 0 24 24"><path d="M7 2v4h10V2M7 9h10v6H7zM7 22v-4h10v4"/></symbol>
   <symbol id="icon-favorite" viewBox="0 0 24 24"><path d="M12 3l2.7 5.8 6.3.8-4.6 4.4 1.2 6.3-5.6-3.1-5.6 3.1 1.2-6.3L3 9.6l6.3-.8z" fill="currentColor"/></symbol>
   <symbol id="icon-parts" viewBox="0 0 24 24"><path d="M4 4h16v16H4zM4 11h16M13 11v9"/><path d="M4 11h9v9H4z" fill="currentColor"/></symbol>
   <symbol id="icon-full" viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></symbol>
@@ -644,13 +692,7 @@
       <button id="grid-switch" aria-expanded="false" title="Klawisz G">Strony</button>
     </div>
     <div>
-      <div id="modes" role="group" aria-label="Widok">
-        <button data-mode="two" aria-label="Dwie strony" title="Dwie strony (V: następny widok)"><svg class="icon"><use href="#icon-two"/></svg></button>
-        <button data-mode="one" aria-label="Jedna strona" title="Jedna strona (V: następny widok)"><svg class="icon"><use href="#icon-one"/></svg></button>
-        <button data-mode="width" aria-label="Szerokość okna" title="Szerokość okna (V: następny widok)"><svg class="icon"><use href="#icon-width"/></svg></button>
-        <button data-mode="parts" aria-label="Panel po panelu" title="Panel po panelu (V: następny widok)" hidden><svg class="icon"><use href="#icon-parts"/></svg><span>Panele</span></button>
-      </div>
-      <button id="whole-first" aria-label="Całość na początku strony" title="Najpierw cała strona, potem panele" hidden>Całość</button>
+      <button id="view-switch" aria-haspopup="dialog" title="Układ stron (V: następny)">Widok</button>
       <button id="report-switch" aria-pressed="false">Raport</button>
       <button id="fullscreen" aria-pressed="false" aria-label="Pełny ekran" title="Pełny ekran (F)"><svg class="icon"><use href="#icon-full"/></svg></button>
       <button id="keys-switch" aria-label="Pomoc" title="Pomoc i skróty (?)">?</button>
@@ -676,6 +718,18 @@
   <p id="question"></p>
   <form method="dialog"><button value="">Anuluj</button><button value="yes"></button></form>
 </dialog>
+<dialog id="view" aria-labelledby="view-title" closedby="any">
+  <form method="dialog"><button aria-label="Zamknij" title="Esc"><svg class="icon"><use href="#icon-close"/></svg></button></form>
+  <h2 id="view-title">Widok</h2>
+  <div id="modes" role="group" aria-labelledby="view-title">
+    <button data-mode="two"><svg class="icon"><use href="#icon-two"/></svg>Dwie strony</button>
+    <button data-mode="one"><svg class="icon"><use href="#icon-one"/></svg>Jedna strona</button>
+    <button data-mode="width"><svg class="icon"><use href="#icon-width"/></svg>Szerokość okna</button>
+    <button data-mode="scroll"><svg class="icon"><use href="#icon-scroll"/></svg>Przewijanie</button>
+    <button data-mode="parts"><svg class="icon"><use href="#icon-parts"/></svg>Panel po panelu</button>
+  </div>
+  <button id="whole-first" role="switch" aria-label="Całość na początku" aria-describedby="whole-said"><span>Całość na początku<small id="whole-said">Panel po panelu zaczyna każdą stronę od widoku całej strony</small></span><i></i></button>
+</dialog>
 <dialog id="keys" aria-labelledby="keys-title" tabindex="-1" closedby="any">
   <form method="dialog"><button aria-label="Zamknij" title="Esc"><svg class="icon"><use href="#icon-close"/></svg></button></form>
   <h2 id="keys-title">Pomoc</h2>
@@ -686,8 +740,8 @@
     <dt>Stuknięcie</dt><dd>z prawej: następny panel, z lewej: poprzedni, w środku albo na samym dole: pokazuje i chowa pasek</dd>
     <dt>Jeden palec</dt><dd>przesuwa stronę; szybkie machnięcie w bok przechodzi do następnego albo poprzedniego panelu</dd>
     <dt>Dwa palce</dt><dd>zmieniają wielkość paneli, także następnych</dd>
-    <dt>Dwa stuknięcia</dt><dd>w środku: cała strona albo panel; to samo robi „Panele” na pasku</dd>
-    <dt>Całość</dt><dd>na pasku: czy każda strona ma się zaczynać od widoku całej strony</dd>
+    <dt>Dwa stuknięcia</dt><dd>w środku: cała strona albo panel</dd>
+    <dt>Widok</dt><dd>na pasku: panel po panelu, jedna strona albo wszystkie strony jedna pod drugą; także czy panele zaczynają się od całej strony</dd>
   </dl>
   </section>
   <details id="keys-list">
@@ -717,8 +771,9 @@
   </dl>
   <h3>Widok</h3>
   <dl>
-    <dt>V</dt><dd>następny widok: dwie strony, jedna strona, szerokość okna, panel po panelu</dd>
-    <dt>Panel po panelu</dt><dd>← →, kółko albo kliknięcie z lewej lub z prawej: poprzedni i następny panel; dwuklik w środku: cała strona i z powrotem; „Całość” na pasku: czy strona ma się zaczynać od widoku całości</dd>
+    <dt>V</dt><dd>następny widok: dwie strony, jedna strona, szerokość okna, przewijanie, panel po panelu; wybór jest pod „Widok” na pasku</dd>
+    <dt>Przewijanie</dt><dd>wszystkie strony jedna pod drugą; ← → do sąsiedniej strony; nie ma w nim powiększania</dd>
+    <dt>Panel po panelu</dt><dd>← →, kółko albo kliknięcie z lewej lub z prawej: poprzedni i następny panel; dwuklik w środku: cała strona i z powrotem; „Całość na początku” pod „Widok”: czy strona ma się zaczynać od widoku całości</dd>
     <dt>F</dt><dd>pełny ekran</dd>
     <dt>Ctrl + kółko, + −</dt><dd>powiększa i pomniejsza stronę; przesuwa się ją myszą</dd>
     <dt>0, dwuklik</dt><dd>zwykła wielkość; dwuklik też powiększa</dd>
@@ -753,7 +808,8 @@
   const LANGUAGES = { pl: "Po polsku", en: "Oryginał" };
   // On a phone a whole page is too small to read, so at first it is shown panel by panel.
   const phone = matchMedia("(pointer: coarse) and (max-width: 30rem), (pointer: coarse) and (max-height: 30rem)");
-  const modes = () => (phone.matches ? ["parts", "one"] : ["two", "one", "width", "parts"]);
+  const modes = () => (phone.matches ? ["parts", "one", "scroll"] : ["two", "one", "width", "scroll", "parts"]);
+  const scrolls = () => mode === "width" || mode === "scroll"; // with the scroll of the browser
   const stage = $("stage");
 
   // The view, and whether the peek was explained, in a cookie, not localStorage: editors forward the server under a changing port, and cookies ignore ports.
@@ -802,7 +858,7 @@
     jump = marked = null;
     savePlace();
     show();
-    stage.scrollTop = 0;
+    toTop();
   }
 
   // The page is kept on the server; one request at a time, so an older page never arrives after a newer one.
@@ -900,7 +956,8 @@
         image.className = `version ${version}`;
         image.alt = `Strona ${number}, ${LANGUAGES[version].toLowerCase()}`;
         image.ariaHidden = String(version !== language); // a screen reader hears only the version on the screen
-        image.decoding = "sync";
+        image.decoding = mode === "scroll" ? "async" : "sync";
+        if (mode === "scroll") image.loading = "lazy"; // all pages are drawn at once
         image.onload = () => image.decode().catch(() => {});
         image.onerror = async () => {
           // A silent server says nothing about the page: it is drawn again when the server is back, see watch().
@@ -920,7 +977,7 @@
 
   function show(first = 0) { // first: the panel to begin with, -1 is the last one
     const all = views(), index = current();
-    const wanted = [index, index + 1, index - 1].filter((number) => all[number]);
+    const wanted = mode === "scroll" ? [...all.keys()] : [index, index + 1, index - 1].filter((number) => all[number]);
     for (const [number, view] of drawn)
       if (!wanted.includes(number)) {
         view.remove();
@@ -929,12 +986,20 @@
     for (const number of wanted) if (!drawn.has(number)) drawn.set(number, drawView(all[number]));
     for (const [number, view] of drawn) {
       view.classList.toggle("current", number === index);
-      view.inert = number !== index; // panel by panel, the pages beside are seen too
+      view.inert = number !== index && mode !== "scroll"; // panel by panel, the pages beside are seen too
     }
     mode === "parts" ? toPart((start = first)) : resetZoom();
 
     ended = false;
     $("end").hidden = true;
+    drawModes();
+    if (mode === "scroll") toPage();
+    drawPlace();
+  }
+
+  // What tells which page is on the screen.
+  function drawPlace() {
+    const all = views(), index = current();
     $("position").textContent = `${all[index].join("–")} / ${comic.pages}`;
     $("marker").firstChild.textContent = comic.title;
     $("marker").lastChild.textContent = $("position").textContent;
@@ -948,11 +1013,39 @@
     });
     $("previous").disabled = index === 0;
     $("next").disabled = false; // past the last page is the end of the issue
-    drawModes();
     drawFrame();
     drawReturn();
     preload();
   }
+
+  // All pages one under another: the page being read is the one at the upper quarter of the window, and scrolling to it
+  // is turning to it. Below the last page a new move opens the end of the issue.
+  let settled = 0; // the scroll set by the reader itself, which turns nothing
+  let above = 0; // how much of the page is above the window, as a share of its height
+  function toPage(share = 0) {
+    const view = drawn.get(current());
+    stage.scrollTop = view.offsetTop + share * view.offsetHeight;
+    settled = stage.scrollTop;
+    above = share;
+  }
+  const toTop = () => mode === "scroll" || (stage.scrollTop = 0); // show() has already gone to the page
+  stage.addEventListener("scroll", () => {
+    if (mode !== "scroll" || !comic || ended || !drawn.size || Math.abs(stage.scrollTop - settled) < 2) return;
+    settled = -Infinity;
+    if (phone.matches) rest(), ($("hint").hidden = true);
+    const line = stage.scrollTop + stage.clientHeight / 4, last = comic.pages - 1;
+    const index = leftToScroll(1) <= 1 ? last : [...drawn.keys()].find((number) => drawn.get(number).offsetTop + drawn.get(number).offsetHeight > line) ?? last;
+    const view = drawn.get(index), before = page;
+    above = (stage.scrollTop - view.offsetTop) / view.offsetHeight;
+    if (index + 1 === before) return;
+    const reading = !jump && before === place;
+    marked = null;
+    page = index + 1;
+    if (jump && ++jump.turns >= 3) jump = null;
+    if (!jump?.looking && !done) savePlace(reading && page === before + 1 && index === last);
+    for (const [number, view] of drawn) view.classList.toggle("current", number === index);
+    drawPlace();
+  });
 
   function drawModes() {
     stage.dataset.mode = mode;
@@ -960,8 +1053,7 @@
       button.hidden = !modes().includes(button.dataset.mode);
       button.setAttribute("aria-pressed", button.dataset.mode === mode);
     }
-    $("whole-first").hidden = mode !== "parts";
-    $("whole-first").setAttribute("aria-pressed", wholeFirst);
+    $("whole-first").setAttribute("aria-checked", wholeFirst);
   }
 
   function drawFrame() {
@@ -993,8 +1085,9 @@
     setLanguage(comic.versions[0]); // Polish comes first
     jumped(true);
     show();
-    stage.scrollTop = 0;
-    if (mode === "width") document.querySelector(".frame")?.scrollIntoView({ block: "center" });
+    toTop();
+    if (scrolls()) document.querySelector(".frame")?.scrollIntoView({ block: "center" });
+    settled = stage.scrollTop;
     const size = comic.sizes[page - 1];
     if (mode === "parts" && size && finding.box) {
       const [left, top, right, bottom] = finding.box;
@@ -1164,14 +1257,14 @@
       return showEnd();
     }
     const now = performance.now();
-    const slides = !held && !still.matches && zoom.scale === 1 && mode !== "parts" && now - turned >= 250;
+    const slides = !held && !still.matches && zoom.scale === 1 && mode !== "parts" && mode !== "scroll" && now - turned >= 250;
     turned = now;
     marked = null;
     page = pages[0];
     if (jump && ++jump.turns >= 3) jump = null; // reading goes on here
     if (!jump?.looking && !done) savePlace(reading && index + step === all.length - 1);
     mode === "parts" ? glide(() => show(first), 350) : show();
-    stage.scrollTop = 0;
+    toTop();
     if (slides) drawn.get(current()).animate([{ translate: `${step * 3}rem 0`, opacity: 0.4 }, { translate: "0 0", opacity: 1 }], { duration: 160, easing: "cubic-bezier(.2, .8, .2, 1)" });
   }
 
@@ -1191,8 +1284,7 @@
     const step = Math.sign(event.deltaY), now = event.timeStamp;
     const rest = now - lastWheel;
     lastWheel = now;
-    const scrolls = mode === "width" && stage.scrollHeight > stage.clientHeight + 1;
-    if (scrolls) {
+    if (scrolls() && stage.scrollHeight > stage.clientHeight + 1) {
       // The page scrolls first; only a new move at its edge turns it, so a long spin does not skip the end.
       if (leftToScroll(step) > 1 || rest < 250) return;
     } else {
@@ -1213,8 +1305,8 @@
   function byScreen(by, held) {
     const height = by * stage.clientHeight * 0.9;
     if (zoom.scale > 1 && mode !== "parts") return moveZoom(0, -height);
-    if (mode !== "width") return step(by);
-    if (leftToScroll(by) > 1) return stage.scrollBy(0, height);
+    if (!scrolls()) return step(by);
+    if (leftToScroll(by) > 1) return stage.scrollBy({ top: height, behavior: mode === "scroll" && !held && !still.matches ? "smooth" : "instant" });
     if (!held) scrollOn(by);
   }
 
@@ -1364,6 +1456,7 @@
     drawZoom();
   }
   function zoomAt(scale, clientX, clientY) {
+    if (mode === "scroll") return;
     const view = drawn.get(current());
     scale = Math.min(Math.max(scale, 1), mode === "parts" ? 8 : 4);
     if (!view || scale === 1) return resetZoom();
@@ -1398,7 +1491,7 @@
   let swipe = null, pinched = 0; // pinched: the zoom before two fingers changed it
   stage.addEventListener("pointerdown", (event) => {
     const mouse = event.pointerType === "mouse", at = { x: event.clientX, y: event.clientY };
-    if (event.button !== 0 || (mouse ? !movable() : mode === "width")) return;
+    if (event.button !== 0 || (mouse ? !movable() : mode === "width" || (mode === "scroll" && !phone.matches))) return;
     dragged = false;
     if (mouse) stage.setPointerCapture(event.pointerId);
     grips.set(event.pointerId, at);
@@ -1412,6 +1505,7 @@
     start = null;
     if (swipe && Math.hypot(at.x - swipe.x, at.y - swipe.y) > 4) dragged = true;
     if (grips.size === 1) return movable() && moveZoom(at.x - was.x, at.y - was.y);
+    if (mode === "scroll") return;
     const other = [...grips].find(([id]) => id !== event.pointerId)[1];
     const gap = (point) => Math.max(Math.hypot(point.x - other.x, point.y - other.y), 1);
     if (phone.matches) mode = "parts";
@@ -1442,7 +1536,7 @@
   function tap(event) {
     const { clientX: x, clientY: y, timeStamp: time } = event, twice = lastTap && time - lastTap.time < 300 && Math.hypot(x - lastTap.x, y - lastTap.y) < 40;
     lastTap = twice ? null : { x, y, time };
-    if (tapped(event)) return step(tapped(event));
+    if (tapped(event)) return mode === "scroll" ? byScreen(tapped(event)) : step(tapped(event));
     if ($("reader").classList.contains("idle")) wake();
     else rest();
     if (twice) doubleTap(event);
@@ -1468,7 +1562,7 @@
   const tapped = (event) => (atBottom(event) ? 0 : side(event));
   const side = ({ clientX }) => (clientX < stage.clientWidth * 0.3 ? -1 : clientX > stage.clientWidth * 0.6 ? 1 : 0);
   function doubleTap(event) {
-    if (tapped(event) || atBottom(event)) return;
+    if (tapped(event) || atBottom(event) || mode === "scroll") return;
     if (!phone.matches && zoom.scale > 1) return glide(resetZoom); // the whole page for a moment
     if (!phone.matches && !parts()[at].whole) return glide(() => toPart(at));
     if (phone.matches && mode === "parts") return setMode("one");
@@ -1497,7 +1591,7 @@
     if (side) turn(side);
   });
   stage.addEventListener("pointermove", (event) => stage.classList.toggle("turns", tapped(event) !== 0));
-  new ResizeObserver(() => comic && (mode === "parts" ? toPart(at && nearest()) : resetZoom())).observe(stage); // a new window size, or the report opened beside
+  new ResizeObserver(() => comic && (mode === "parts" ? toPart(at && nearest()) : (resetZoom(), mode === "scroll" && !ended && drawn.size && toPage(above)))).observe(stage); // a new window size, or the report opened beside
   narrow.onchange = () => comic && mode === "two" && !$("report").hidden && redraw();
 
   // Small pictures of the pages, in the version being read; the browser keeps them like the pages.
@@ -1546,7 +1640,7 @@
     jumped(current() === views().length - 1);
     if (!jump?.looking) savePlace();
     show();
-    stage.scrollTop = 0;
+    toTop();
   }
 
   // The slider shows the page under the cursor; letting it go opens that page.
@@ -1578,9 +1672,10 @@
     setMode(order[(order.indexOf(mode) + 1) % order.length]);
   }
   function setMode(next) {
+    const all = [mode, next].includes("scroll"); // it has all pages, in their order
     mode = chosen = next;
     saveSettings();
-    phone.matches ? show() : redraw();
+    phone.matches && !all ? show() : redraw();
   }
   function forgetViews() {
     for (const view of drawn.values()) view.remove();
@@ -1740,7 +1835,7 @@
   // A short message at the bottom of the window, wherever the page is scrolled. An error or a question waits until it is closed.
   let toastTimer = 0, toastAbout = "";
   const hideToast = () => ($("toast").hidden = true);
-  function say(text, { failed = false, stays = failed, actions = [], about = "", time = 8000 } = {}) {
+  function say(text, { failed = false, stays = failed, actions = [], about = "" } = {}) {
     toastAbout = about;
     const close = element("button", { className: "close", ariaLabel: "Zamknij", onclick: hideToast }, symbol("icon-close", "icon"));
     $("toast").role = failed ? "alert" : "status";
@@ -1750,7 +1845,7 @@
     clearTimeout(toastTimer);
     // Not while it is under the mouse or has the focus.
     const expire = () => ($("toast").matches(":hover, :focus-within") ? (toastTimer = setTimeout(expire, 1000)) : hideToast());
-    if (!stays) toastTimer = setTimeout(expire, time);
+    if (!stays) toastTimer = setTimeout(expire, 8000);
   }
 
   // A question in the look of the page; Esc and "Anuluj" mean no.
@@ -2030,6 +2125,8 @@
     // Said only where it tells something: a pair, or a comic only in English without "Przetłumacz" on its cover.
     if (both || (item.versions[0] === "en" && !withButton)) cover.append(element("span", { className: "langs", ariaHidden: "true" }, ...item.versions.map((version) => element("span", { className: `lang ${version}` }, version.toUpperCase()))));
     cover.append(coverImage(item, row, (image) => unreadable(image, item.path)), ...star(item.path));
+    const issue = withButton && issueOf(item.title); // on the small shelf the title has one line and always its number
+    if (issue) cover.append(element("span", { className: "issue", ariaHidden: "true" }, `#${issue}`));
     const file = item.path.slice(item.path.lastIndexOf("/") + 1);
     const parts = item.title.match(/^(.+?)(\s#?\d+(?:\.\d+)?)(\s*\([^)]*\))?$/)?.slice(1) || [item.title]; // the number stays when the name is cut short
     const name = element("span", { className: "name", title: file }, ...parts.filter(Boolean).map((part) => element("span", {}, part)));
@@ -2063,16 +2160,19 @@
   const hasRead = (item) => !!item.progress?.finished;
   // "#03", or the number at the end: "Dark Avengers 03", "Amazing Spider-Man 1006 (2027)".
   const numberOf = (title) => (title.match(/#\s*(\d+(?:\.\d+)?)/) || title.match(/\s(\d+(?:\.\d+)?)(?:\s*\([^)]*\))?$/))?.[1];
+  const issueOf = (title) => numberOf(title)?.replace(/^(?:19|20)\d\d$/, "").replace(/^0+(?=\d)/, ""); // a year alone is not an issue
   const isNamed = (title, name) => normalize(title).replaceAll(" ", "").startsWith(normalize(name).replaceAll(" ", ""));
   const withoutVolume = (name) => name.replace(/\s+v\d+$/i, "");
+  function faceOf({ name, items }) {
+    const numbered = items.filter(({ title }) => numberOf(title));
+    return numbered.find(({ title }) => isNamed(title, name)) || numbered.find(({ title }) => isNamed(title, withoutVolume(name))) || numbered[0] || items[0];
+  }
   function drawSeries(series) {
     const { dir, name, items } = series;
     const row = element("li", { className: "tile series" });
     const begun = items.filter((item) => item.progress && !hasRead(item));
     const read = items.filter(hasRead).length, english = items.filter((item) => !item.versions.includes("pl")).length;
-    const numbered = items.filter(({ title }) => numberOf(title));
-    const face = numbered.find(({ title }) => isNamed(title, name)) || numbered.find(({ title }) => isNamed(title, withoutVolume(name))) || numbered[0] || items[0];
-    const cover = element("span", { className: "cover" }, element("span", { ariaHidden: "true" }, name), coverImage(face, row, (image) => image.remove()));
+    const cover = element("span", { className: "cover" }, element("span", { ariaHidden: "true" }, name), coverImage(faceOf(series), row, (image) => image.remove()));
     if (english) cover.append(element("span", { className: "langs", ariaHidden: "true" }, element("span", { className: "lang" }, english === items.length ? "EN" : `${english} EN`)));
     cover.append(...star(dir));
     const value = begun.reduce((sum, { progress }) => sum + progress.page / progress.pages, read) / items.length;
@@ -2299,6 +2399,7 @@
     for (const { series, part } of groups) {
       const left = series.filter(({ tile }) => !tile.hidden);
       part.hidden = searching ? !part.querySelector(".tile:not([hidden])") : !left.length;
+      part.querySelector(".all-switch").hidden = left.length < 3;
       part.querySelector("h2").dataset.count = `${seriesText(left.length)} · ${issuesText(left.reduce((sum, { found }) => sum + found, 0))}`;
     }
     for (const { series, entry } of dirs.values()) {
@@ -2311,6 +2412,7 @@
     all.querySelector(".number").textContent = issuesText(library.reduce((sum, { found }) => sum + found, 0));
     const shelf = library.length > 1 && !inside && (!searching || hits.length > 0);
     $("shelf").hidden = !shelf;
+    if (shelf) for (const group of groups) group.shelf.scrollLeft = across.get(group.key) || 0;
     $("comics").hidden = !searching && !inside;
     $("shelf-title").hidden = !searching || !shelf;
     $("shelf-title").dataset.count = hits.length;
@@ -2650,11 +2752,15 @@
         if (from && from !== name) part.querySelector("h2").after(element("span", { className: "from" }, from));
       }
       group.shelf = element("ul", { className: "shelf" }, ...group.series.map(({ tile }) => tile));
-      group.part = element("section", { className: "part" }, element("h2", {}, group.name), group.shelf);
+      group.shelf.onscroll = () => across.set(group.key, group.shelf.scrollLeft);
+      const all = element("button", { className: "action all-switch", onclick: () => spreadOut(group, !spread.has(group.key)) });
+      group.part = element("section", { className: "part" }, element("div", { className: "row-head" }, element("h2", {}, group.name), all), group.shelf);
+      spreadOut(group, spread.has(group.key));
     }
     const first = listed === null;
     drawIndex();
     $("notes").replaceChildren(...notes);
+    $("shelf").classList.toggle("rows", groups.length > 1);
     $("shelf").replaceChildren(...(library.length > 1 ? groups.map(({ part }) => part) : []));
     $("comics").replaceChildren(...library.map(({ part }) => part));
     for (const id of ["search", ...Object.keys(FILTERS)]) $(id).hidden = !folders.length;
@@ -2664,6 +2770,18 @@
     if (first) unfold();
     drawIndexState();
     restore();
+  }
+  // On a phone every shelf of series is one row, moved with a finger, and a button spreads it out. Both stay as they were
+  // left until a reload, also when the list is drawn again.
+  const spread = new Set(), across = new Map();
+  function spreadOut({ key, name, part }, all) {
+    all ? spread.add(key) : spread.delete(key);
+    part.classList.toggle("all", all);
+    const button = part.querySelector(".all-switch");
+    button.textContent = all ? "Zwiń" : "Wszystkie"; // beside the count there is no place for more
+    button.ariaLabel = `${all ? "Zwiń" : "Pokaż wszystkie"}: ${name}`;
+    button.ariaExpanded = String(all);
+    if (!all && part.isConnected && part.getBoundingClientRect().top < 0) part.scrollIntoView();
   }
   const NAMES = new Intl.Collator("pl", { numeric: true });
   const byName = (a, b) => NAMES.compare(a.name, b.name);
@@ -2687,10 +2805,15 @@
     // The number is enough for an issue named like its series.
     const named = next && isNamed(next.title, withoutVolume(name)) && numberOf(next.title), verb = read || next?.progress ? "Czytaj dalej" : "Zacznij";
     const goOn = next && element("a", { className: "action next", href: "#" + encodeURIComponent(next.path), title: next.title, ariaLabel: `${verb}: ${next.title}` }, named ? `${verb}: #${named}` : verb);
-    const header = element("header", {}, ...(library.length > 1 ? [back] : []), title, more, ...(goOn && library.length > 1 ? [goOn] : []));
+    const header = element("header", {}, element("div", { className: "titles" }, ...(library.length > 1 ? [back] : []), title, more));
+    if (library.length > 1) {
+      const face = element("div", { className: "face" });
+      face.append(coverImage(faceOf(series), face, (image) => image.remove()), element("div", {}, ...(goOn ? [element("p", {}, next.title), goOn] : [])));
+      header.append(face);
+    }
     const tiles = items.map((item) => drawItem(item, true));
     if (begun && next) tiles[items.indexOf(next)].querySelector(".cover").append(element("span", { className: "here" }, next.reading ? "Czytasz" : "Następny"));
-    return element("section", { className: "part" }, header, element("ul", { className: "shelf" }, ...tiles));
+    return element("section", { className: "part open" }, header, element("ul", { className: "shelf" }, ...tiles));
   }
 
   // The section where the folders of the library are set; the files on the disk are never touched.
@@ -2923,7 +3046,7 @@
     place = page;
     done = false;
     show();
-    stage.scrollTop = 0;
+    toTop();
     wake(); // the bar is seen for a moment, then the pages have the screen
     if (phone.matches) hint("Stuknij z prawej: następny panel, z lewej: poprzedni, na dole albo w środku: pasek");
     if (comic.problem) say(comic.problem, { failed: true, actions: comic.mismatched ? [element("button", { onclick: again }, "Przetłumacz ponownie")] : [] });
@@ -2959,15 +3082,18 @@
   $("keys-switch").onclick = $("help").onclick = openKeys;
   for (const button of $("switch").children) button.onclick = () => language !== button.dataset.lang && switchLanguage();
   $("grid-close").onclick = closeGrid;
-  for (const button of $("modes").children) button.onclick = () => setMode(phone.matches && mode === "parts" ? "one" : button.dataset.mode);
+  $("view-switch").onclick = () => {
+    $("view").showModal();
+    $("modes").querySelector('[aria-pressed="true"]').focus();
+  };
+  for (const button of $("modes").children) button.onclick = () => ($("view").close(), setMode(button.dataset.mode));
   $("whole-first").onclick = () => {
     const before = parts().length;
     wholeFirst = !wholeFirst;
     at = Math.max(at + parts().length - before, 0); // the same panel; from the whole page to the first one
-    if (!marked) glide(() => toPart(at));
+    if (mode === "parts" && !marked && !ended) glide(() => toPart(at));
     saveSettings();
     drawModes();
-    say(wholeFirst ? "Każda strona zacznie się od całości" : "Każda strona zacznie się od pierwszego panelu", { time: 4000 });
   };
   $("translate").onclick = () => active() || startTranslation(path);
   $("job-stop").onclick = stopJob;
