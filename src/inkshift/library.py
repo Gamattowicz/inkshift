@@ -203,6 +203,28 @@ class Languages:
                 raise LibraryError(f"Nie udało się zapisać języka komiksu: {error}") from error
 
 
+class Favorites:
+    """The favourite comics, by their identifiers, and series, by their directories."""
+
+    def __init__(self) -> None:
+        self.file = data_dir() / "favorites.json"
+        self._lock = Lock()
+        try:
+            saved = json.loads(self.file.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            saved = []
+        self.marked = [id for id in (saved if isinstance(saved, list) else []) if isinstance(id, str)]
+
+    def set(self, id: str, favorite: bool) -> None:
+        with self._lock:
+            marked = [other for other in self.marked if other != id] + [id] * favorite
+            try:
+                write_json(self.file, marked)
+            except OSError as error:
+                raise LibraryError(f"Nie udało się zapisać ulubionych: {error}") from error
+            self.marked = marked
+
+
 def _named_language(path: Path) -> str:
     return "pl" if POLISH_EDITION.search(path.stem) else "en"
 

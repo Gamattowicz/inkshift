@@ -15,10 +15,10 @@ from PIL import Image
 
 import inkshift.comic
 import inkshift.web
-from inkshift.bubbles import Bubble
+from inkshift.bubbles import Bubble, ModelError
 from inkshift.cbz import CbzError
 from inkshift.translate import TranslatorError
-from inkshift.library import Folders, PickerError, access_code
+from inkshift.library import Favorites, Folders, PickerError, access_code
 from inkshift.web import MAX_BODY, Job, ReaderServer, page_views
 from test_cbz import fake_7z, make_archive, make_cbz, png
 from test_cli import POLISH, FakeReader, fake_models
@@ -211,6 +211,23 @@ def test_a_phone_gets_in_with_the_code_only(server: ReaderServer, folder: Path) 
     assert Folders().paths() == [folder]
 
     assert get_json(server, "/api/comics")["local"] is True  # this computer needs no code
+
+
+def test_favorites_are_kept(server: ReaderServer, folder: Path) -> None:
+    comic, series = make_cbz(folder / "a.cbz", {"1.png": png()}), folder / "seria"
+    series.mkdir()
+    make_cbz(series / "b.cbz", {"1.png": png()})
+    assert get_json(server, "/api/comics")["favorites"] == []
+
+    for path in (comic, series, comic):
+        assert post(server, "/api/favorite", {"path": str(path), "favorite": True}) == 200
+    assert get_json(server, "/api/comics")["favorites"] == [str(series), str(comic)]
+    assert post(server, "/api/favorite", {"path": str(folder.parent), "favorite": True}) == 404
+    assert post(server, "/api/favorite", {"path": str(comic), "favorite": 1}) == 400
+
+    series.rename(folder / "inna")  # a mark of what is gone can still be taken away
+    assert post(server, "/api/favorite", {"path": str(series), "favorite": False}) == 200
+    assert Favorites().marked == [str(comic)]
 
 
 def test_another_device_cannot_pass_for_this_computer(server: ReaderServer, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -678,3 +695,15 @@ def test_wrong_progress_is_refused(server: ReaderServer, folder: Path) -> None:
         assert post(server, "/api/progress", good | wrong) == 400
     assert post(server, "/api/progress", good, "application/x-www-form-urlencoded") == 415
     assert server.progress.get(str(folder / "a.cbz")) is None
+
+
+def test_panels_and_a_missing_model(server: ReaderServer, folder: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    comic = make_cbz(folder / "a.cbz", {"1.png": png()})
+    monkeypatch.setattr("inkshift.web.find_panels", lambda data: [(0, 0, 1, 0.5)])
+    assert get_json(server, "/api/panels", path=comic, number=1) == {"panels": [[0, 0, 1, 0.5]]}
+
+    def missing(data: bytes) -> list[object]:
+        raise ModelError("brak sieci")
+
+    monkeypatch.setattr("inkshift.web.find_panels", missing)
+    assert get(server, "/api/panels", path=comic, number=1)[0] == 503

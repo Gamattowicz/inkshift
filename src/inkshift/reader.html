@@ -150,6 +150,10 @@
   /* The issue to read now in the open series. */
   .here { position: absolute; top: .5rem; right: .5rem; z-index: 1; padding: .3rem .5rem; background: var(--red); color: #fff; font: var(--label); letter-spacing: .06em; text-transform: uppercase; }
   #shown.searching .here { display: none; }
+  .favorite { position: absolute; top: .5rem; right: .5rem; z-index: 1; display: grid; padding: .25rem; background: rgb(23 26 36 / .88); color: var(--cream); }
+  .favorite .icon { width: 1.1rem; height: 1.1rem; }
+  .cover:has(.here) .favorite { top: 2.6rem; } /* under the label of the issue to read now */
+  #shown.searching .cover:has(.here) .favorite { top: .5rem; }
   /* Translating lies on the bottom of the cover: always on a comic that is only in English, on others under the mouse or the focus. */
   .tile > .action { position: absolute; left: .5rem; right: .5rem; top: calc(150cqw - .5rem); translate: 0 -100%; padding-inline: .25rem; letter-spacing: .02em; background: var(--cream); border-color: var(--cream); color: var(--navy); }
   .tile > .action[aria-disabled="true"] { opacity: 1; background: var(--raised); border-color: var(--line); color: var(--muted); } /* the cover must not show through */
@@ -284,7 +288,7 @@
   #error, #folders-error { background: var(--amber); color: var(--navy); padding: .6rem .9rem; margin: 1rem 0 1.5rem; }
   #error { margin: 0; outline: 1px solid var(--navy); } /* the server is silent; it goes away by itself */
 
-  #reader { --panel: 0px; height: 100vh; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr) var(--panel); background: var(--navy); }
+  #reader { --panel: 0px; height: 100vh; height: 100dvh; /* without what the bar of a phone browser covers */ display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr) var(--panel); background: var(--navy); }
   #reader:has(#report:not([hidden])) { --panel: min(22rem, 45vw); }
   #stage { grid-area: 1 / 1; position: relative; container-type: size; overflow: hidden; }
   .view { display: none; }
@@ -466,6 +470,46 @@
   }
   @media (max-width: 1000px) { #back span { display: none; } }
 
+  /* A phone, upright or on its side: the bar has the title and the version, and under them the rest. The same condition is in the script. */
+  #touch { display: none; }
+  @media (pointer: coarse) {
+    #reader.idle:not(:has(#bar:hover, #bar :focus-visible, #grid:not([hidden]), #end:not([hidden]), #keys[open])) :is(#bar, #bar *) { pointer-events: none; } /* a tap goes to the page, not to a button nobody sees */
+    #reader.idle ~ #messages #return { pointer-events: none; }
+  }
+  @media (pointer: coarse) and (max-width: 30rem), (pointer: coarse) and (max-height: 30rem) {
+    #reader:has(#report:not([hidden])) { --panel: 0px; }
+    #report { grid-area: 1 / 1 / 2 / -1; z-index: 3; padding-bottom: 1rem; scroll-padding-block: 4rem 1rem; }
+    #stage { touch-action: none; }
+    #zoom-level, #stage[data-mode="parts"] + #marker, #reader.idle #stage[data-mode="parts"] + #marker { display: none !important; }
+    #hint { width: max-content; max-width: calc(100% - 2rem); margin-top: .75rem; text-align: center; }
+    /* The frame and what it says keep their size whatever the zoom. */
+    .frame { margin: calc(-19px / var(--zoom, 1)); padding: calc(11px / var(--zoom, 1)); border-width: calc(8px / var(--zoom, 1)); outline-width: calc(3px / var(--zoom, 1)); box-shadow: inset 0 0 0 calc(3px / var(--zoom, 1)) var(--navy); }
+    .frame p { max-width: calc(min(18rem, 80vw) / var(--zoom, 1)); padding: .4em .75em 0; border-bottom-width: .4em; font-size: calc(var(--small) / var(--zoom, 1)); }
+    #bar { justify-content: space-between; gap: 0; padding: .2rem .5rem .35rem; }
+    #bar > div:not(#seek) { display: contents; }
+    #bar::before { content: ""; flex: 0 0 100%; order: 1; } /* the second row starts here */
+    #bar :is(#position, #grid-switch, #modes, #report-switch, #fullscreen, #keys-switch) { order: 2; }
+    #seek { flex: 0 0 100%; height: 2rem; }
+    #bar button { min-width: 2.5rem; min-height: 2.75rem; padding-inline: .3rem; letter-spacing: .04em; }
+    #bar .icon { vertical-align: middle; }
+    #previous, #next, #only { display: none; }
+    #title { flex: 1 1 6rem; padding-inline: .25rem .5rem; }
+    #position { min-width: 3.5rem; letter-spacing: 0; }
+    #touch { display: block; }
+    #keys-reader, #typed { display: none; }
+    .action, .close { min-height: 2.75rem; }
+    .close { min-width: 2.75rem; }
+    :root { --mini: 6.4rem; } /* three covers in a row */
+    .tile > .more::after { content: ""; position: absolute; inset: -.5rem -.75rem -.75rem -.5rem; } /* easier to hit, without covering more of the cover */
+  }
+  @media (pointer: coarse) and (max-width: 30rem) {
+    /* The help goes up beside the name, so the filters have a row for themselves. */
+    #list { position: relative; }
+    #tools { box-shadow: none; clip-path: none; }
+    #tools .last { position: absolute; top: 1.25rem; right: 1rem; }
+  }
+  @media (pointer: coarse) and (max-height: 30rem) { #bar::before { display: none; } #bar :is(#switch, #translate) { order: 3; } }
+
   /* What opens comes in softly; the list and the reader fade into each other (see fade()). */
   #folders, #report, #grid, #end, dialog[open], #menu:popover-open, #hint, #toast, #mini, .waves { animation: arrive .18s ease-out; }
   .waves { animation-duration: .6s; }
@@ -498,6 +542,8 @@
   <symbol id="icon-more" viewBox="0 0 24 24"><path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3.5"/></symbol>
   <symbol id="icon-two" viewBox="0 0 24 24"><path d="M3 5h9v14H3zM12 5h9v14h-9z"/></symbol>
   <symbol id="icon-one" viewBox="0 0 24 24"><path d="M7 5h10v14H7z"/></symbol>
+  <symbol id="icon-favorite" viewBox="0 0 24 24"><path d="M12 3l2.7 5.8 6.3.8-4.6 4.4 1.2 6.3-5.6-3.1-5.6 3.1 1.2-6.3L3 9.6l6.3-.8z" fill="currentColor"/></symbol>
+  <symbol id="icon-parts" viewBox="0 0 24 24"><path d="M4 4h16v16H4zM4 11h16M13 11v9"/></symbol>
   <symbol id="icon-full" viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></symbol>
   <symbol id="icon-width" viewBox="0 0 24 24"><path d="M3 5v14M21 5v14M6 12h12M9 9l-3 3 3 3M15 9l3 3-3 3"/></symbol>
 </svg>
@@ -510,6 +556,7 @@
   <div id="tools">
     <button id="index-switch" class="action plain" aria-expanded="false" aria-controls="index" hidden><svg class="icon"><use href="#icon-index"/></svg>Spis serii</button>
     <input id="search" type="search" placeholder="Tytuł albo folder" aria-label="Szukaj komiksów" autocomplete="off" spellcheck="false" hidden>
+    <button id="favorite" class="action filter" aria-pressed="false" title="Ulubione serie i zeszyty" hidden>Ulubione</button>
     <button id="begun" class="action filter" aria-pressed="false" title="Serie, które czytasz, i zeszyty, które w nich zostały" hidden>Zaczęte</button>
     <button id="only-en" class="action filter" aria-pressed="false" hidden>Do przetłumaczenia</button>
     <span id="found" role="status"></span>
@@ -564,7 +611,7 @@
     <ol></ol>
   </div>
   <p id="zoom-level" hidden></p>
-  <p id="hint" role="status" hidden>Przytrzymaj spację, żeby tylko zerknąć na drugą wersję</p>
+  <p id="hint" role="status" hidden></p>
   <section id="end" aria-label="Koniec zeszytu" hidden></section>
   <div id="glimpse" aria-hidden="true" hidden><span></span></div>
   <div id="bar">
@@ -578,6 +625,7 @@
     </div>
     <div>
       <div id="modes" role="group" aria-label="Widok">
+        <button data-mode="parts" aria-label="Panel po panelu" title="Panel po panelu (V: następny widok)" hidden><svg class="icon"><use href="#icon-parts"/></svg></button>
         <button data-mode="two" aria-label="Dwie strony" title="Dwie strony (V: następny widok)"><svg class="icon"><use href="#icon-two"/></svg></button>
         <button data-mode="one" aria-label="Jedna strona" title="Jedna strona (V: następny widok)"><svg class="icon"><use href="#icon-one"/></svg></button>
         <button data-mode="width" aria-label="Szerokość okna" title="Szerokość okna (V: następny widok)"><svg class="icon"><use href="#icon-width"/></svg></button>
@@ -611,6 +659,15 @@
   <form method="dialog"><button aria-label="Zamknij" title="Esc"><svg class="icon"><use href="#icon-close"/></svg></button></form>
   <h2 id="keys-title">Pomoc</h2>
   <div>
+  <section id="touch">
+  <h3>Czytanie na telefonie</h3>
+  <dl>
+    <dt>Stuknięcie</dt><dd>z prawej: następny panel, z lewej: poprzedni, w środku: pokazuje i chowa pasek</dd>
+    <dt>Jeden palec</dt><dd>przesuwa stronę; szybkie machnięcie w bok przechodzi do następnego albo poprzedniego panelu</dd>
+    <dt>Dwa palce</dt><dd>zmieniają wielkość paneli, także następnych</dd>
+    <dt>Dwa stuknięcia</dt><dd>w środku: cała strona albo panel</dd>
+  </dl>
+  </section>
   <details id="keys-list">
   <summary><svg class="icon"><use href="#icon-next"/></svg><h3>Biblioteka</h3></summary>
   <dl>
@@ -620,8 +677,9 @@
     <dt>PL EN</dt><dd>zeszyt ma obie wersje</dd>
     <dt>EN, 3 EN</dt><dd>zeszyt jest tylko po angielsku; na okładce serii: ile jest takich zeszytów</dd>
     <dt><svg class="icon" role="img" aria-label="Znak przeczytania"><use href="#icon-read"/></svg></dt><dd>zeszyt albo cała seria przeczytane do końca</dd>
+    <dt><svg class="icon" role="img" aria-label="Gwiazdka"><use href="#icon-favorite"/></svg></dt><dd>ulubiony zeszyt albo ulubiona seria; „Ulubione” obok szukania pokazuje tylko je</dd>
     <dt>4 uwagi</dt><dd>raport z tłumaczenia; żółty, gdy któregoś dymka nie udało się odczytać</dd>
-    <dt><svg class="icon" role="img" aria-label="Więcej"><use href="#icon-more"/></svg></dt><dd>na okładce i przy nazwie serii: oznaczanie jako przeczytane albo polskie</dd>
+    <dt><svg class="icon" role="img" aria-label="Więcej"><use href="#icon-more"/></svg></dt><dd>na okładce i przy nazwie serii: ulubione, oznaczanie jako przeczytane albo polskie</dd>
   </dl>
   </details>
   <details id="keys-reader">
@@ -644,14 +702,16 @@
     <dt>↑ ↓, PgUp, PgDn</dt><dd>przewija stronę, gdy nie mieści się w oknie; PgUp i PgDn na jej brzegu zmieniają stronę</dd>
   </dl>
   </details>
+  <section id="typed">
   <h3>Wszędzie</h3>
   <dl>
     <dt>Esc</dt><dd>zamyka to, co otwarte; z komiksu wraca do biblioteki</dd>
     <dt>Ctrl + Z</dt><dd>cofa oznaczenie, dopóki na dole widać „Cofnij”</dd>
     <dt>?</dt><dd>ta pomoc</dd>
   </dl>
+  </section>
   <h3>Tłumaczenie</h3>
-  <p>Tłumaczy Ollama na tym komputerze, więc musi być uruchomiona. Żadna strona ani tekst nie trafia do internetu.</p>
+  <p>Tłumaczy Ollama na komputerze, na którym działa inkshift, więc musi być uruchomiona. Żadna strona ani tekst nie trafia do internetu.</p>
   <p>Polska wersja powstaje obok oryginału jako „tytuł-PL.cbz”. Oryginał się nie zmienia.</p>
   <p>Język poznaje się po nazwie pliku. Gdy pierwsze dymki okażą się polskie, tłumaczenie się zatrzyma i zaproponuje „Oznacz jako polski”.</p>
   <h3>Uwagi w raporcie</h3>
@@ -668,13 +728,16 @@
   "use strict";
   const $ = (id) => document.getElementById(id);
   const LANGUAGES = { pl: "Po polsku", en: "Oryginał" };
-  const MODES = { two: "Dwie strony", one: "Jedna strona", width: "Szerokość okna" };
+  // On a phone a whole page is too small to read, so it is shown panel by panel.
+  const phone = matchMedia("(pointer: coarse) and (max-width: 30rem), (pointer: coarse) and (max-height: 30rem)");
+  const modes = () => (phone.matches ? ["parts", "one"] : ["two", "one", "width"]);
   const stage = $("stage");
 
   // The view, and whether the peek was explained, in a cookie, not localStorage: editors forward the server under a changing port, and cookies ignore ports.
+  // Not under the name "inkshift": that one holds the code of a phone (see web.py), and a script cannot write over it.
   function loadSettings() {
     try {
-      return JSON.parse(decodeURIComponent(document.cookie.match(/(?:^|; )inkshift=([^;]*)/)[1])) || {};
+      return JSON.parse(decodeURIComponent(document.cookie.match(/(?:^|; )inkshift-view=([^;]*)/)[1])) || {};
     } catch {
       return {};
     }
@@ -682,8 +745,9 @@
   let hinted = !!loadSettings().hinted;
   let chosen = loadSettings().mode; // the view, once chosen
   let indexed = !!loadSettings().indexed; // the index of the series is open
+  let partSize = Number(loadSettings().panel) || 1000; // the height in pixels of a page on a phone, large enough to read
   function saveSettings() {
-    document.cookie = `inkshift=${encodeURIComponent(JSON.stringify({ mode: chosen, hinted, indexed }))}; path=/; max-age=31536000; SameSite=Strict`;
+    document.cookie = `inkshift-view=${encodeURIComponent(JSON.stringify({ mode: chosen, panel: partSize, hinted, indexed }))}; path=/; max-age=31536000; SameSite=Strict`;
   }
 
   // Only turning pages moves the place in the comic. Opening it, or looking at a finding of the report, does not.
@@ -775,6 +839,7 @@
   // so turning forward does not wait and a translation running at the same time is not slowed down.
   let ahead = [], fetching = null;
   function preload() {
+    for (const number of [page, page + 1, page - 1]) findPanels(number);
     const all = views(), index = current();
     const pages = [index + 2, index - 1, index + 3].flatMap((number) => all[number] || []);
     const order = [language, ...comic.versions.filter((version) => version !== language)];
@@ -839,11 +904,10 @@
       }
     for (const number of wanted) if (!drawn.has(number)) drawn.set(number, drawView(all[number]));
     for (const [number, view] of drawn) view.classList.toggle("current", number === index);
-    resetZoom();
+    mode === "parts" ? toPart((start = 0)) : resetZoom();
 
     ended = false;
     $("end").hidden = true;
-    stage.dataset.mode = mode;
     $("position").textContent = `${all[index].join("–")} / ${comic.pages}`;
     $("marker").firstChild.textContent = comic.title;
     $("marker").lastChild.textContent = $("position").textContent;
@@ -857,10 +921,18 @@
     });
     $("previous").disabled = index === 0;
     $("next").disabled = false; // past the last page is the end of the issue
-    for (const button of $("modes").children) button.setAttribute("aria-pressed", button.dataset.mode === mode);
+    drawModes();
     drawFrame();
     drawReturn();
     preload();
+  }
+
+  function drawModes() {
+    stage.dataset.mode = mode;
+    for (const button of $("modes").children) {
+      button.hidden = !modes().includes(button.dataset.mode);
+      button.setAttribute("aria-pressed", button.dataset.mode === mode);
+    }
   }
 
   function drawFrame() {
@@ -886,6 +958,7 @@
 
   function showFinding(finding) {
     if (finding.page < 1 || finding.page > comic.pages) return; // the report came from another file
+    if (phone.matches && !$("report").hidden) closeReport(); // it covers the page there
     marked = finding;
     page = finding.page;
     setLanguage(comic.versions[0]); // Polish comes first
@@ -893,8 +966,12 @@
     show();
     stage.scrollTop = 0;
     if (mode === "width") document.querySelector(".frame")?.scrollIntoView({ block: "center" });
-    rested = pointer; // the bar goes away, or it could cover the bubble
-    $("reader").classList.add("idle");
+    const size = comic.sizes[page - 1];
+    if (mode === "parts" && size && finding.box) {
+      const [left, top, right, bottom] = finding.box;
+      centreOn({ x: (left + right) / 2 / size[0], y: (top + bottom) / 2 / size[1] });
+    }
+    rest(); // the bar could cover the bubble
   }
 
   let reportFrom = null; // the button that opened the report, when it was pressed with the keyboard
@@ -966,6 +1043,7 @@
     paired() === wide ? drawFrame() : redraw();
     reportFrom = from;
     heading.focus();
+    $("report").querySelector('[aria-current="true"]')?.scrollIntoView({ block: "center" }); // back from the bubble on a phone
   }
 
   async function nextFinding(step) {
@@ -1057,7 +1135,7 @@
       return showEnd();
     }
     const now = performance.now();
-    const slides = !held && !still.matches && zoom.scale === 1 && now - turned >= 250;
+    const slides = !held && !still.matches && (zoom.scale === 1 || mode === "parts") && now - turned >= 250;
     turned = now;
     marked = null;
     page = pages[0];
@@ -1116,6 +1194,7 @@
   function drawZoom() {
     const view = drawn.get(current());
     for (const other of drawn.values()) if (other !== view) other.style.transform = "";
+    view?.style.setProperty("--zoom", zoom.scale);
     if (view) view.style.transform = zoom.scale > 1 ? `translate(${zoom.x}px, ${zoom.y}px) scale(${zoom.scale})` : "";
     stage.classList.toggle("zoomed", zoom.scale > 1);
     $("zoom-level").hidden = zoom.scale === 1;
@@ -1125,18 +1204,100 @@
     zoom = { scale: 1, x: 0, y: 0 };
     drawZoom();
   }
+
+  // Panel by panel: a step goes to the next panel of the page in reading order. A panel too large to read at once is
+  // shown part by part, from left to right and down, and so is a page with no panels found.
+  const panels = new Map(); // of the comic being read: page -> boxes as shares of the page, null when not known
+  let at = 0; // the part on the screen
+  let start = 0; // the part a page opened with, until the reader moves: its panels may come a moment later
+  let seen = { x: 0, y: 0 }; // the point of the page in the middle of the window, as shares of its size
+  function findPanels(number) {
+    if (!phone.matches || panels.has(number) || !comic.sizes[number - 1]) return;
+    const opened = comic;
+    panels.set(number, null);
+    get("/api/panels?" + new URLSearchParams({ path, number })).then(
+      (answer) => {
+        if (comic !== opened) return;
+        panels.set(number, answer.panels);
+        if (page !== number || mode !== "parts" || ended) return;
+        start === null ? (at = nearest()) : toPart(start);
+      },
+      () => {}, // without them the page is one large panel
+    );
+  }
+  function sheet() {
+    const width = stage.clientWidth, height = stage.clientHeight, ratio = Number(drawn.get(current()).style.getPropertyValue("--ratio"));
+    const tall = Math.min(height, width / ratio), wide = tall * ratio; // before the zoom
+    return { width, height, tall, wide, left: (width - wide) / 2, top: (height - tall) / 2 };
+  }
+  const readable = ({ tall }) => Math.min(Math.max(partSize / tall, 1), 8);
+  function parts() {
+    const { width, height, tall, wide, left, top } = sheet(), enough = readable({ tall }), found = panels.get(page);
+    const along = (size, visible, start) => {
+      if (size <= visible + 1) return [(visible - size) / 2 - start];
+      const count = Math.max(Math.ceil((size / visible - 0.15) / 0.85), 2); // the parts overlap, so a bubble cut in one is whole in the other
+      return Array.from({ length: count }, (_, index) => (index * (visible - size)) / (count - 1) - start);
+    };
+    return (found?.length ? found : [[0, 0, 1, 1]]).flatMap((box) => {
+      const [x, y, right, bottom] = box.map((side, index) => Math.min(Math.max(side + (index < 2 ? -0.01 : 0.01), 0), 1)); // with its frame
+      const whole = Math.min(width / (right - x) / wide, height / (bottom - y) / tall);
+      const scale = whole < enough * 0.85 ? enough : Math.min(whole, enough * 1.6); // a small panel is not blown up to the whole window
+      const across = along((right - x) * wide * scale, width, (left + x * wide) * scale);
+      return along((bottom - y) * tall * scale, height, (top + y * tall) * scale).flatMap((y) =>
+        across.map((x) => ({ scale, x: fit(x, left * scale, wide * scale, width), y: fit(y, top * scale, tall * scale, height) })),
+      );
+    });
+  }
+  function toPart(index) {
+    const all = parts();
+    at = index < 0 ? all.length - 1 : Math.min(index, all.length - 1);
+    zoom = { ...all[at] };
+    fitZoom();
+  }
+  function nearest() {
+    const { width, height, tall, wide, left, top } = sheet();
+    const far = parts().map(({ scale, x, y }) => Math.hypot(width / 2 - x - (left + seen.x * wide) * scale, height / 2 - y - (top + seen.y * tall) * scale) / scale);
+    return far.indexOf(Math.min(...far));
+  }
+  function centreOn({ x, y }) {
+    const { width, height, tall, wide, left, top } = sheet(), scale = readable({ tall });
+    zoom = { scale, x: width / 2 - (left + x * wide) * scale, y: height / 2 - (top + y * tall) * scale };
+    fitZoom();
+    start = null;
+    at = nearest();
+  }
+  function step(by) {
+    if (phone.matches) rest(), ($("hint").hidden = true); // they would cover the next panel
+    if (mode !== "parts" || ended) return turn(by);
+    const before = page;
+    if (!parts()[at + by]) {
+      turn(by);
+      if (by < 0 && page !== before) toPart((start = -1)); // going back continues from the end
+      return;
+    }
+    const view = drawn.get(current()), from = view.style.transform;
+    start = null;
+    toPart(at + by);
+    if (!still.matches) view.animate([{ transform: from }, { transform: view.style.transform }], { duration: 250, easing: "cubic-bezier(.2, .8, .2, 1)" });
+  }
+
   // Keep the zoomed view over the whole stage: no empty margin beside it.
+  const fit = (value, start, size, visible) => (size <= visible ? (visible - size) / 2 - start : Math.min(Math.max(value, visible - size - start), -start));
   function fitZoom() {
     const view = drawn.get(current());
-    const fit = (value, start, size, visible) =>
-      size <= visible ? (visible - size) / 2 - start : Math.min(Math.max(value, visible - size - start), -start);
     zoom.x = fit(zoom.x, view.offsetLeft - stage.scrollLeft, view.offsetWidth * zoom.scale, stage.clientWidth);
     zoom.y = fit(zoom.y, view.offsetTop - stage.scrollTop, view.offsetHeight * zoom.scale, stage.clientHeight);
+    if (mode === "parts") {
+      const { width, height, tall, wide, left, top } = sheet(), { scale } = zoom;
+      zoom.x = fit(zoom.x, left * scale, wide * scale, width);
+      zoom.y = fit(zoom.y, top * scale, tall * scale, height);
+      seen = { x: (width / 2 - zoom.x - left * scale) / (wide * scale), y: (height / 2 - zoom.y - top * scale) / (tall * scale) };
+    }
     drawZoom();
   }
   function zoomAt(scale, clientX, clientY) {
     const view = drawn.get(current());
-    scale = Math.min(Math.max(scale, 1), 4);
+    scale = Math.min(Math.max(scale, 1), mode === "parts" ? 8 : 4);
     if (!view || scale === 1) return resetZoom();
     const box = stage.getBoundingClientRect();
     // The point under the cursor stays where it is.
@@ -1162,26 +1323,69 @@
     if (zoom.x === before) turn(step);
   }
 
-  let dragged = null;
+  // The mouse or a finger moves a zoomed page. A quick swipe goes on, and so does a slow one with nothing more to the side; two fingers zoom.
+  const grips = new Map();
+  let swipe = null, pinched = 0; // pinched: the zoom before two fingers changed it
   stage.addEventListener("pointerdown", (event) => {
-    if (zoom.scale === 1 || event.button !== 0) return;
-    dragged = { x: event.clientX, y: event.clientY };
-    stage.setPointerCapture(event.pointerId);
-    stage.classList.add("dragging");
+    const mouse = event.pointerType === "mouse", at = { x: event.clientX, y: event.clientY };
+    if (event.button !== 0 || (mouse ? zoom.scale === 1 : mode === "width")) return;
+    if (mouse) stage.setPointerCapture(event.pointerId);
+    grips.set(event.pointerId, at);
+    swipe = mouse || grips.size > 1 ? null : { ...at, from: zoom.x, time: event.timeStamp };
+    if (zoom.scale > 1) stage.classList.add("dragging");
   });
   stage.addEventListener("pointermove", (event) => {
-    if (!dragged) return;
-    moveZoom(event.clientX - dragged.x, event.clientY - dragged.y);
-    dragged = { x: event.clientX, y: event.clientY };
+    const was = grips.get(event.pointerId), at = { x: event.clientX, y: event.clientY };
+    if (!was) return;
+    grips.set(event.pointerId, at);
+    start = null;
+    if (grips.size === 1) return zoom.scale > 1 && moveZoom(at.x - was.x, at.y - was.y);
+    const other = [...grips].find(([id]) => id !== event.pointerId)[1];
+    const gap = (point) => Math.max(Math.hypot(point.x - other.x, point.y - other.y), 1);
+    if (phone.matches) mode = "parts";
+    pinched ||= zoom.scale;
+    zoomAt((zoom.scale * gap(at)) / gap(was), (at.x + other.x) / 2, (at.y + other.y) / 2);
+    if (zoom.scale > 1) moveZoom((at.x - was.x) / 2, (at.y - was.y) / 2);
   });
-  const endDrag = () => {
-    dragged = null;
+  const endDrag = (event) => {
+    if (!grips.delete(event.pointerId) || grips.size) return;
     stage.classList.remove("dragging");
+    if (pinched && phone.matches) keepSize();
+    else if (!pinched && swipe && event.type === "pointerup") {
+      const x = event.clientX - swipe.x, y = event.clientY - swipe.y;
+      if (Math.abs(x) > 50 && Math.abs(x) > 1.5 * Math.abs(y) && (event.timeStamp - swipe.time < 300 || Math.abs(zoom.x - swipe.from) < 2)) step(x < 0 ? 1 : -1);
+    }
+    pinched = 0;
   };
   stage.addEventListener("pointerup", endDrag);
   stage.addEventListener("pointercancel", endDrag);
+  // The size set with two fingers stays for the next pages; pinched to a whole page, it is the view of one page.
+  function keepSize() {
+    if (zoom.scale < 1.15) {
+      mode = "one";
+      resetZoom();
+    } else {
+      // Not the size on the screen, as each panel has its own, but how much it was changed.
+      partSize = Math.round(Math.min(Math.max(pinched === 1 ? sheet().tall * zoom.scale : (partSize * zoom.scale) / pinched, 500), 3000));
+      at = nearest();
+    }
+    chosen = mode;
+    saveSettings();
+    drawModes();
+  }
+  // On a phone a tap on the left goes back, on the right goes on, and in the middle shows or hides the bar.
+  const tapped = ({ clientX }) => (clientX < innerWidth * 0.3 ? -1 : clientX > innerWidth * 0.6 ? 1 : 0);
+  function doubleTap(event) {
+    if (tapped(event)) return;
+    if (mode === "parts") return setMode("one");
+    const { left, top, wide, tall } = sheet();
+    setMode("parts");
+    centreOn({ x: (event.clientX - left) / wide, y: (event.clientY - top) / tall });
+    toPart(at);
+  }
+
   stage.addEventListener("dragstart", (event) => event.preventDefault()); // the pictures would be dragged out
-  stage.addEventListener("dblclick", (event) => (zoom.scale > 1 ? resetZoom() : edgeAt(event) || zoomAt(2.5, event.clientX, event.clientY)));
+  stage.addEventListener("dblclick", (event) => (phone.matches ? doubleTap(event) : zoom.scale > 1 ? resetZoom() : edgeAt(event) || zoomAt(2.5, event.clientX, event.clientY)));
   // A click beside the pages or at their outer edges turns them: -1, 1, or 0 in the middle, where a double click zooms.
   function edgeAt({ clientX: x, target }) {
     const pages = [...stage.querySelectorAll(".view.current .page")].map((page) => page.getBoundingClientRect());
@@ -1191,10 +1395,11 @@
     return x < left + edge ? -1 : x > right - edge ? 1 : 0;
   }
   stage.addEventListener("click", (event) => {
-    const step = zoom.scale > 1 ? 0 : edgeAt(event);
-    if (step) turn(step);
+    if (phone.matches) return tapped(event) ? step(tapped(event)) : $("reader").classList.contains("idle") ? wake() : rest();
+    const side = zoom.scale > 1 ? 0 : edgeAt(event);
+    if (side) turn(side);
   });
-  new ResizeObserver(() => comic && resetZoom()).observe(stage); // a new window size, or the report opened beside
+  new ResizeObserver(() => comic && (mode === "parts" ? toPart(nearest()) : resetZoom())).observe(stage); // a new window size, or the report opened beside
   narrow.onchange = () => comic && mode === "two" && !$("report").hidden && redraw();
 
   // Small pictures of the pages, in the version being read; the browser keeps them like the pages.
@@ -1271,13 +1476,13 @@
   });
 
   function nextMode() {
-    const order = Object.keys(MODES);
+    const order = modes();
     setMode(order[(order.indexOf(mode) + 1) % order.length]);
   }
   function setMode(next) {
     mode = chosen = next;
     saveSettings();
-    redraw();
+    phone.matches ? show() : redraw();
   }
   function forgetViews() {
     for (const view of drawn.values()) view.remove();
@@ -1311,12 +1516,16 @@
     const other = comic.versions.find((version) => version !== language);
     if (!other) return;
     setLanguage(other);
+    if (!phone.matches) hint("Przytrzymaj spację, żeby tylko zerknąć na drugą wersję");
+  }
+  function hint(text) {
     if (hinted) return;
     hinted = true;
     saveSettings();
+    $("hint").textContent = text;
     $("hint").hidden = false;
     clearTimeout(hintTimer);
-    hintTimer = setTimeout(() => ($("hint").hidden = true), 4000);
+    hintTimer = setTimeout(() => ($("hint").hidden = true), phone.matches ? 7000 : 4000);
   }
 
   function toggleFullscreen() {
@@ -1704,6 +1913,15 @@
     return image;
   }
 
+  let favorites = new Set(); // the paths of comics and of the directories of series
+  const star = (path) => (favorites.has(path) ? [element("span", { className: "favorite", ariaHidden: "true" }, symbol("icon-favorite", "icon"))] : []);
+  const favoriteText = (path) => (favorites.has(path) ? [element("span", { className: "sr" }, "W ulubionych")] : []);
+  const favoriteChoice = (path, name) => [favorites.has(path) ? "Usuń z ulubionych" : "Dodaj do ulubionych", () => markFavorite(path, name)];
+  async function markFavorite(path, name) {
+    const favorite = !favorites.has(path), send = (favorite) => change("/api/favorite", { path, favorite });
+    if (await send(favorite)) say(`${favorite ? "W ulubionych" : "Już nie w ulubionych"}: ${name}`, { actions: [undo(() => send(!favorite))] });
+  }
+
   function drawItem(item, withButton) {
     const row = element("li", { className: "tile" });
     const both = item.versions.length === 2;
@@ -1713,11 +1931,11 @@
     const cover = element("span", { className: "cover" }, element("span", { ariaHidden: "true" }, item.title));
     // Said only where it tells something: a pair, or a comic only in English without "Przetłumacz" on its cover.
     if (both || (item.versions[0] === "en" && !withButton)) cover.append(element("span", { className: "langs", ariaHidden: "true" }, ...item.versions.map((version) => element("span", { className: `lang ${version}` }, version.toUpperCase()))));
-    cover.append(coverImage(item, row, (image) => unreadable(image, item.path)));
+    cover.append(coverImage(item, row, (image) => unreadable(image, item.path)), ...star(item.path));
     const file = item.path.slice(item.path.lastIndexOf("/") + 1);
     const parts = item.title.match(/^(.+?)(\s#?\d+(?:\.\d+)?)(\s*\([^)]*\))?$/)?.slice(1) || [item.title]; // the number stays when the name is cut short
     const name = element("span", { className: "name", title: file }, ...parts.filter(Boolean).map((part) => element("span", {}, part)));
-    const link = element("a", { href: "#" + encodeURIComponent(item.path) }, cover, meta, name, element("span", { className: "where" }, item.subfolder || item.folderName), element("span", { className: "sr" }, state));
+    const link = element("a", { href: "#" + encodeURIComponent(item.path) }, cover, meta, name, element("span", { className: "where" }, item.subfolder || item.folderName), element("span", { className: "sr" }, state), ...favoriteText(item.path));
     const button =
       withButton &&
       item.versions.includes("en") &&
@@ -1728,6 +1946,7 @@
     const badge = withButton && item.findings > 0 && element("a", { className: item.unread ? "badge unread" : "badge", href: `#${encodeURIComponent(item.path)}&raport`, ariaLabel: `Raport: ${said}, ${item.title}` }, said);
     const language = item.versions[0] === "en" ? "pl" : "en";
     const choices = () => [
+      favoriteChoice(item.path, item.title),
       ...(!item.progress || item.reading ? [["Oznacz jako przeczytany", () => markRead(item)]] : []),
       ...(item.progress ? [["Oznacz jako nieprzeczytany", () => markUnread(item)]] : []),
       ...(item.changeable && !(active() && job.path === item.path) ? [[`Oznacz jako ${LANGUAGE_NAMES[language]}`, () => markLanguage(item, language)]] : []),
@@ -1748,7 +1967,8 @@
   const numberOf = (title) => (title.match(/#\s*(\d+(?:\.\d+)?)/) || title.match(/\s(\d+(?:\.\d+)?)(?:\s*\([^)]*\))?$/))?.[1];
   const isNamed = (title, name) => normalize(title).replaceAll(" ", "").startsWith(normalize(name).replaceAll(" ", ""));
   const withoutVolume = (name) => name.replace(/\s+v\d+$/i, "");
-  function drawSeries({ dir, name, items }) {
+  function drawSeries(series) {
+    const { dir, name, items } = series;
     const row = element("li", { className: "tile series" });
     const begun = items.filter((item) => item.progress && !hasRead(item));
     const read = items.filter(hasRead).length, english = items.filter((item) => !item.versions.includes("pl")).length;
@@ -1756,12 +1976,14 @@
     const face = numbered.find(({ title }) => isNamed(title, name)) || numbered.find(({ title }) => isNamed(title, withoutVolume(name))) || numbered[0] || items[0];
     const cover = element("span", { className: "cover" }, element("span", { ariaHidden: "true" }, name), coverImage(face, row, (image) => image.remove()));
     if (english) cover.append(element("span", { className: "langs", ariaHidden: "true" }, element("span", { className: "lang" }, english === items.length ? "EN" : `${english} EN`)));
+    cover.append(...star(dir));
     const value = begun.reduce((sum, { progress }) => sum + progress.page / progress.pages, read) / items.length;
     const mark = progressMark({ progress: read + begun.length > 0 && { page: read, pages: items.length }, reading: read < items.length, begun: begun.length, value }, SERIES_WORDS);
     const link = element("a", { href: seriesUrl(dir) }, cover, element("span", { className: "meta" }, mark), element("span", { className: "name" }, name), element("span", { className: "meta issues" }));
     if (english) link.append(element("span", { className: "sr" }, `Do przetłumaczenia: ${english}`));
+    link.append(...favoriteText(dir));
     link.dataset.dir = row.dataset.path = dir;
-    row.append(link);
+    row.append(link, menuButton(name, () => seriesChoices(series)));
     return row;
   }
 
@@ -1796,7 +2018,7 @@
     if (!read && !(await ask(`Oznaczyć serię „${name}” jako nieprzeczytaną? Przepadnie postęp czytania: ${issuesText(chosen.length)}.`, "Oznacz"))) return;
     await mark(chosen, read, `${read ? "Przeczytana" : "Nieprzeczytana"} seria: ${name}, ${issuesText(chosen.length)}`);
   }
-  const undo = (action) => element("button", { className: "undo", ariaKeyShortcuts: "Control+Z", onclick: () => (hideToast(), action()) }, "Cofnij (Ctrl+Z)");
+  const undo = (action) => element("button", { className: "undo", ariaKeyShortcuts: "Control+Z", onclick: () => (hideToast(), action()) }, phone.matches ? "Cofnij" : "Cofnij (Ctrl+Z)");
 
   const menuButton = (name, choices) => {
     const button = element("button", { className: "more", ariaLabel: `Więcej: ${name}`, ariaHasPopup: "true", ariaExpanded: "false", onclick: () => openMenu(button, choices()) }, symbol("icon-more", "icon"));
@@ -1888,7 +2110,7 @@
   // The open series, the search and the filters are in the address, so they outlive a reload.
   let dir = ""; // the directory of the open series; "" on the shelf of all series
   const seriesUrl = (dir) => (dir ? "?" + new URLSearchParams({ seria: dir }) : "/");
-  const FILTERS = { begun: "zaczete", "only-en": "do-przetlumaczenia" };
+  const FILTERS = { favorite: "ulubione", begun: "zaczete", "only-en": "do-przetlumaczenia" };
   function loadFilters() {
     const query = new URLSearchParams(location.search);
     dir = query.get("seria") || "";
@@ -1938,8 +2160,8 @@
 
   function filterList() {
     const typed = $("search").value, words = normalize(typed).split(" ").filter(Boolean);
-    const english = $("only-en").ariaPressed === "true", begun = $("begun").ariaPressed === "true";
-    const searching = isSearching(), filtering = searching || english || begun;
+    const english = $("only-en").ariaPressed === "true", begun = $("begun").ariaPressed === "true", favorite = $("favorite").ariaPressed === "true";
+    const searching = isSearching(), filtering = searching || english || begun || favorite;
     // "spiderman" finds "Spider-Man" too, and "5" is the issue 5 or 005, not 75.
     const tests = words.map((word) => (/^\d+$/.test(word) ? new RegExp(`(?<!\\d)0*${word.replace(/^0+(?=\d)/, "")}(?!\\d)`) : word));
     const matches = (text) => {
@@ -1950,12 +2172,12 @@
     const hits = []; // series whose own name matches the search
     let without = 0; // comics that would match with no filter
     for (const series of library) {
-      const { items, name, part, tile, entry, read } = series;
+      const { items, name, part, tile, entry, read, dir } = series;
       let found = 0;
       for (const item of items) {
         const { row } = rows.get(item.path), matching = matches(row.dataset.search);
         // Begun is a series, and what is left to read in it is shown.
-        row.hidden = !(matching && (!english || !("pl" in row.dataset)) && (!begun || (series.begun && (!hasRead(item) || item.reading))));
+        row.hidden = !(matching && (!english || !("pl" in row.dataset)) && (!begun || (series.begun && (!hasRead(item) || item.reading))) && (!favorite || favorites.has(dir) || favorites.has(item.path)));
         if (matching) without++;
         if (!row.hidden) found++;
       }
@@ -2017,6 +2239,12 @@
       ? ""
       : searching
       ? `Żaden zeszyt ani folder nie pasuje do „${typed.trim()}”${filters.length ? ` z włączonym ${filters.join(" i ")}` : ""}.`
+      : favorite
+      ? filters.length > 1
+        ? "Żaden ulubiony zeszyt nie pasuje do pozostałych filtrów."
+        : inside && library.length > 1
+        ? "W tej serii nie ma ulubionych zeszytów."
+        : "Nie ma jeszcze ulubionych. Dodasz je w menu „…” na okładce."
       : inside && library.length > 1
       ? begun && !inside.begun
         ? "Ta seria nie jest zaczęta albo jest już przeczytana."
@@ -2229,8 +2457,9 @@
     (tile?.querySelector("a[href]") || $("now").querySelector(".go"))?.focus({ preventScroll: true });
   }
 
-  function drawList({ folders, picker: canPick, local }) {
+  function drawList({ folders, favorites: marked = [], picker: canPick, local }) {
     const restore = keepPlace();
+    favorites = new Set(marked);
     picker = canPick;
     $("folders-switch").hidden = !local; // a phone reads; the folders are chosen on the computer
     rows.clear();
@@ -2308,6 +2537,7 @@
     $("shelf").replaceChildren(...(library.length > 1 ? groups.map(({ part }) => part) : []));
     $("comics").replaceChildren(...library.map(({ part }) => part));
     for (const id of ["search", ...Object.keys(FILTERS)]) $(id).hidden = !folders.length;
+    if (!favorites.size && $("favorite").ariaPressed !== "true") $("favorite").hidden = true; // nothing to show yet
     checkSeries();
     filterList();
     if (first) unfold();
@@ -2317,16 +2547,21 @@
   const NAMES = new Intl.Collator("pl", { numeric: true });
   const byName = (a, b) => NAMES.compare(a.name, b.name);
 
-  // One series: its name with what can be done with all of it, and its comics.
-  function drawPart({ name, folder, subfolder, items, next, read, begun }) {
-    const back = element("a", { className: "action", href: seriesUrl("") }, "Wszystkie serie");
-    back.dataset.dir = "";
+  // What can be done with a whole series, on its cover and beside its name.
+  function seriesChoices({ dir, name, folder, subfolder, items }) {
     const english = items.filter((item) => item.changeable && item.versions[0] === "en");
-    const more = menuButton(name, () => [
+    return [
+      favoriteChoice(dir, name),
       ...(items.some((item) => !hasRead(item) || item.reading) ? [["Oznacz całą serię jako przeczytaną", () => markSeries(name, items, true)]] : []),
       ...(items.some((item) => item.progress) ? [["Oznacz całą serię jako nieprzeczytaną", () => markSeries(name, items, false)]] : []),
       ...(english.length > 1 ? [["Oznacz całą serię jako polską", () => markFolder(folder, subfolder, english)]] : []),
-    ]);
+    ];
+  }
+  function drawPart(series) {
+    const { name, folder, subfolder, items, next, read, begun } = series;
+    const back = element("a", { className: "action", href: seriesUrl("") }, "Wszystkie serie");
+    back.dataset.dir = "";
+    const more = menuButton(name, () => seriesChoices(series));
     const title = element("h2", { title: subfolder ? `${folder.path}/${subfolder}` : folder.path }, name);
     // The number is enough for an issue named like its series.
     const named = next && isNamed(next.title, withoutVolume(name)) && numberOf(next.title), verb = read || next?.progress ? "Czytaj dalej" : "Zacznij";
@@ -2554,11 +2789,12 @@
     drawMini();
     if (!comic) return;
     ahead = [];
+    panels.clear();
     watch(); // the title shows a translation that runs while reading
 
     path = wanted;
     page = Math.min(Math.max(Math.trunc(comic.page) || 1, 1), comic.pages);
-    mode = Object.hasOwn(MODES, chosen) ? chosen : innerWidth < innerHeight ? "one" : "two"; // two pages would be tiny in a tall window
+    mode = modes().includes(chosen) ? chosen : phone.matches ? "parts" : innerWidth < innerHeight ? "one" : "two"; // two pages would be tiny in a tall window
     drawComic();
     setLanguage(comic.versions[0]); // Polish comes first
     // Left on the last view: read to the end, so it opens from the start. "finished" stays for good, so it cannot tell.
@@ -2568,6 +2804,7 @@
     show();
     stage.scrollTop = 0;
     wake(); // the bar is seen for a moment, then the pages have the screen
+    if (phone.matches) hint("Stuknij z prawej: następny panel, z lewej: poprzedni, w środku: pasek");
     if (comic.problem) say(comic.problem, { failed: true, actions: comic.mismatched ? [element("button", { onclick: again }, "Przetłumacz ponownie")] : [] });
     if (flag === "raport" && comic.report) openReport();
   }
@@ -2642,13 +2879,15 @@
     rested = null;
     $("reader").classList.remove("idle");
     clearTimeout(idleTimer);
-    idleTimer = setTimeout(() => {
-      rested = pointer;
-      $("reader").classList.add("idle");
-    }, 2000);
+    idleTimer = setTimeout(rest, phone.matches ? 5000 : 2000);
   }
-  $("reader").addEventListener("pointermove", wake);
-  $("reader").addEventListener("pointerdown", (event) => event.pointerType !== "mouse" && wake());
+  function rest() {
+    clearTimeout(idleTimer);
+    rested = pointer;
+    $("reader").classList.add("idle");
+  }
+  $("reader").addEventListener("pointermove", (event) => phone.matches || wake(event));
+  $("reader").addEventListener("pointerdown", (event) => event.pointerType !== "mouse" && !(phone.matches && stage.contains(event.target)) && wake());
 
   const KEYS = {
     " ": (event) => {

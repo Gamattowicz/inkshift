@@ -15,6 +15,12 @@ def user_folders(tmp_path_factory: pytest.TempPathFactory, monkeypatch: pytest.M
 
 
 @pytest.fixture(autouse=True)
+def no_panels(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Tests never load or download the detector of panels."""
+    monkeypatch.setattr("inkshift.web.find_panels", lambda data: [])
+
+
+@pytest.fixture(autouse=True)
 def no_seven_zip(monkeypatch: pytest.MonkeyPatch) -> None:
     """Tests never run the real 7-Zip, unless one asks for it, and start with nothing unpacked."""
     monkeypatch.setattr("inkshift.cbz._seven_zip", lambda: None)

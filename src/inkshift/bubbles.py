@@ -53,23 +53,27 @@ def _sha256(path: Path) -> str:
 
 
 def ensure_model() -> Path:
+    return fetch_model("detector.onnx", MODEL_URL, MODEL_SHA256, "dymków (ok. 170 MB, tylko raz)")
+
+
+def fetch_model(name: str, url: str, sha256: str, finds: str) -> Path:
     """Return the verified detector, downloading it when it is missing or altered."""
     cache = Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "inkshift"
-    target = cache / "detector.onnx"
+    target = cache / name
     try:
-        if target.is_file() and _sha256(target) == MODEL_SHA256:
+        if target.is_file() and _sha256(target) == sha256:
             return target
-        print("Pobieram model do wykrywania dymków (ok. 170 MB, tylko raz)...", file=sys.stderr, flush=True)
+        print(f"Pobieram model do wykrywania {finds}...", file=sys.stderr, flush=True)
         cache.mkdir(parents=True, exist_ok=True)
         with TemporaryDirectory(dir=cache) as folder:
             partial = Path(folder) / target.name
-            with urlopen(MODEL_URL, timeout=60) as response, partial.open("wb") as file:
+            with urlopen(url, timeout=60) as response, partial.open("wb") as file:
                 shutil.copyfileobj(response, file)
-            if _sha256(partial) != MODEL_SHA256:
+            if _sha256(partial) != sha256:
                 raise ModelError("Pobrany model jest niekompletny lub zmieniony. Spróbuj ponownie.")
             os.replace(partial, target)
     except (OSError, HTTPException) as error:
-        raise ModelError(f"Nie udało się przygotować modelu do wykrywania dymków: {error}") from error
+        raise ModelError(f"Nie udało się pobrać modelu do wykrywania {finds.split(' (')[0]}: {error}") from error
     return target
 
 

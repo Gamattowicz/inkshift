@@ -82,6 +82,8 @@ MVP flow:
   > Rozstrzygnięcie 2026-12-30: przy ponad 900 zeszytach jedna długa lista była nie do przejrzenia. Lista zaczyna się od półki serii (seria to podfolder z komiksami), a spis serii z boku jest domyślnie zamknięty. Zastępuje to osobne grupy folderów i skok do folderu.
   > Rozstrzygnięcie 2026-12-30: z 55 zeszytów uznanych po nazwie za angielskie 33 były po polsku. Polską wersję rozpoznaje się też po nazwie grupy (911Comics, MStranslations), a przed tłumaczeniem po języku pierwszych dymków: gdy są po polsku, tłumaczenie staje, plik nie powstaje, a użytkownik oznacza zeszyt jako polski albo tłumaczy mimo to.
   > Rozstrzygnięcie 2026-12-30: całą serię można oznaczyć jako przeczytaną albo nieprzeczytaną.
+  > Rozstrzygnięcie 2026-12-31: serię i zeszyt można oznaczyć jako ulubione, a filtr „Ulubione” pokazuje tylko je.
+  > Rozstrzygnięcie 2027-01-01: na telefonie cała strona ma za małe litery, więc domyślny jest tam widok panel po panelu; stuknięcie prowadzi do następnego panelu, a wielkość ustawiona palcami zostaje. Równe kawałki strony odrzucono, bo panele rzadko leżą równo. Panele znajduje lokalny model.
   > Rozstrzygnięcie 2026-12-30: 96% zeszytów jest po polsku, więc filtr „Po polsku” znika, a „Zaczęte” zastępuje „Do przeczytania”. W serii czytanej od środka następny jest pierwszy nieprzeczytany po ostatnio przeczytanym.
 - FR-008: Użytkownik może w czytniku jednym przyciskiem lub klawiszem przełączyć widoczną stronę lub obie widoczne strony między polską wersją a angielskim oryginałem. Priority: nice-to-have
   > Rozstrzygnięcie 2026-12-28: przełączane są całe strony, nie pojedynczy dymek.

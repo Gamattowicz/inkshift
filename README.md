@@ -42,6 +42,15 @@ uv run inkshift gui --wifi
 
 Komenda wypisuje też adres dla telefonu w tej samej sieci, z kodem dostępu. Otwórz go na telefonie raz: telefon zostanie zapamiętany, także po restarcie czytnika. Można też wpisać sam adres bez `/?kod=…`, a kod podać na stronie. Telefon czyta, tłumaczy i ma wspólny postęp z komputerem, ale nie widzi dysku i nie zmienia folderów. Usunięcie `~/.config/inkshift/wifi-code.txt` i ponowne uruchomienie tworzy nowy kod i odcina wszystkie telefony.
 
+Cała strona na ekranie telefonu ma za małe litery, więc telefon pokazuje ją panel po panelu:
+
+- Stuknięcie z prawej prowadzi do następnego panelu, a z ostatniego na następną stronę; z lewej wraca. Stuknięcie w środku pokazuje i chowa pasek.
+- Panel za duży, żeby go czytać w całości, jest pokazywany w częściach, od lewej do prawej i w dół. Tak samo strona, na której panele nie zostały znalezione.
+- Palec przesuwa stronę, a szybkie machnięcie w bok przechodzi do następnego albo poprzedniego panelu.
+- Dwa palce zmieniają wielkość paneli, także następnych i po ponownym otwarciu.
+- Dwa szybkie stuknięcia w środku albo przycisk na pasku pokazują całą stronę i znów panel.
+- Raport zajmuje cały ekran, a wybrana uwaga otwiera stronę z dymkiem na środku.
+
 Połączenie nie jest szyfrowane, więc włączaj `--wifi` tylko w sieci, której ufasz.
 
 Pod WSL potrzebna jest sieć `networkingMode=mirrored` w `.wslconfig` i jedna reguła zapory, dodana raz w PowerShellu uruchomionym jako administrator:
@@ -58,6 +67,7 @@ Usuwa ją `Remove-NetFirewallHyperVRule -Name inkshift`.
 - Lista zaczyna się od półki serii: jedna okładka na podfolder z komiksami. Kliknięcie otwiera serię, a „Wszystkie serie” albo Esc wraca. Zeszyty stoją według numerów, bez względu na to, czy w nazwie pliku jest „v5”, czy „vol 5”. „Spis serii” otwiera z boku listę wszystkich serii. Zeszyty są z plików pliki `.cbz`, `.cbr` i `.cb7`, z tytułami bez znaczników wydania; pełna nazwa pliku jest w podpowiedzi. Folder na odłączonym dysku ma przycisk „Sprawdź ponownie”. Pierwsze otwarcie komiksu RAR albo 7z trwa ok. sekundy, bo 7-Zip go rozpakowuje; dwa ostatnio otwarte zostają rozpakowane w pamięci czytnika. Plik, którego nie da się otworzyć (np. PDF, albo RAR bez zainstalowanego 7-Zip), ma komunikat na okładce.
 - Przy każdym komiksie jest okładka, postęp czytania (np. „6/12”, a ✓ przy przeczytanym; czytany ponownie ma jedno i drugie). Komiks w obu wersjach ma na okładce „PL EN”, a pod okładką jest pasek w dominującym kolorze tej okładki, wypełniony tak daleko, jak przeczytano (szara okładka daje pasek kremowy). Komiks tylko po angielsku ma na okładce przycisk „Przetłumacz”, a mający obie wersje „Przetłumacz ponownie”, widoczny pod kursorem albo z fokusem klawiatury (na ekranie dotykowym zawsze). Pod tytułem jest liczba uwag z raportu, np. „3 uwagi”: kliknięcie otwiera komiks z raportem, a żółta oznacza, że czegoś nie dało się odczytać. Ostatnio czytany komiks jest na górze z okładką i przyciskiem „Czytaj dalej”, a obok półka pozostałych (do 8). Samo otwarcie komiksu tu nie wystarcza, trzeba przewrócić stronę.
 - Plik ma wersję polską, gdy w nazwie jest osobne „PL” albo „polish” albo znak polskiej grupy (911Comics, MStranslations). Gdy nazwa tego nie mówi, w menu „⋯” na okładce można wybrać „Oznacz jako polski”. Tłumaczenie samo też sprawdza język pierwszych dymków: gdy są po polsku, zatrzymuje się, nie tworzy pliku i proponuje to oznaczenie (w terminalu `--mimo-to` tłumaczy taki plik mimo wszystko). To samo menu oznacza komiks jako przeczytany albo nieprzeczytany, a „⋯” przy nazwie otwartej serii oznacza tak całą serię, także jako polską. Każde oznaczenie cofa „Cofnij” w komunikacie na dole albo **Ctrl+Z**, dopóki komunikat widać.
+- „Dodaj do ulubionych” w menu „⋯” na okładce zeszytu albo serii (także przy nazwie otwartej serii) daje jej gwiazdkę. Obok szukania pojawia się wtedy przełącznik „Ulubione”, który pokazuje tylko ulubione serie w całości i ulubione zeszyty z pozostałych.
 - Pole szukania filtruje listę po tytule i nazwie folderu, bez względu na wielkość liter i polskie znaki: „zolw” znajduje „Żółw”, a „wolverine 5” zeszyt 5, nie 75. ↓ przechodzi do wyników, Enter otwiera wynik, gdy jest tylko jeden, a Esc wraca z wyniku do pola i je czyści. Przełączniki „Zaczęte” (zaczęte serie i to, co w nich zostało) i „Do przetłumaczenia” obok zawężają listę razem z szukaniem, a liczba trafień („1 z 3”) stoi obok nich i przy nagłówkach. Szukanie i filtry są zapisane w adresie, więc przetrwają odświeżenie. **/** przenosi do pola szukania, a **?** pokazuje skróty.
 - Komiks otwiera się na ostatnio czytanej stronie. Powrót do biblioteki zostawia ją w tym samym miejscu. Postęp jest zapisany na serwerze, więc przetrwa restart i otwarcie w innej przeglądarce.
 - Przewracana strona lekko się wsuwa, a lista i czytnik przenikają się. Przy wyłączonych animacjach w systemie nic się nie rusza.
@@ -67,6 +77,7 @@ Czytnik zapisuje w katalogu użytkownika (zmienne `XDG_CONFIG_HOME`, `XDG_DATA_H
 - `~/.config/inkshift/folders.json`: foldery biblioteki,
 - `~/.config/inkshift/wifi-code.txt`: kod dostępu dla telefonu (powstaje przy pierwszym `--wifi`),
 - `~/.local/share/inkshift/progress.json`: postęp czytania,
+- `~/.local/share/inkshift/favorites.json`: ulubione zeszyty i serie,
 - `~/.local/share/inkshift/languages.json`: wersje językowe ustawione ręcznie,
 - `~/.cache/inkshift/covers/`: okładki; po usunięciu powstaną ponownie.
 
@@ -110,11 +121,12 @@ Raport jest zapisany w polskim pliku (`inkshift-report.json`), a komenda także 
 
 Kody wyjścia: 0 = plik powstał, 1 = plik powstał, ale są uszkodzone strony, 2 = plik nie powstał.
 
-Pierwsze uruchomienie pobiera model do wykrywania dymków (ok. 170 MB) do `~/.cache/inkshift/`. Potem internet nie jest potrzebny.
+Pierwsze uruchomienie pobiera model do wykrywania dymków (ok. 170 MB) do `~/.cache/inkshift/`, a pierwsze czytanie na telefonie model do wykrywania paneli (ok. 12 MB). Potem internet nie jest potrzebny.
 
 ## Modele i font
 
 - Wykrywanie dymków: [ogkalu/comic-text-and-bubble-detector](https://huggingface.co/ogkalu/comic-text-and-bubble-detector), licencja Apache 2.0.
+- Wykrywanie paneli na telefonie: [cedarrapidsboy/inkwell-panel-models](https://huggingface.co/cedarrapidsboy/inkwell-panel-models), licencja AGPL 3.0; model jest pobierany, nie ma go w repozytorium.
 - Odczyt tekstu: [RapidOCR](https://github.com/RapidAI/RapidOCR), modele są w paczce.
 - Tłumaczenie: [Bielik 11B v3.2](https://huggingface.co/speakleash/Bielik-11B-v3.2-Instruct), licencja Apache 2.0.
 - Font w dymkach: [Comic Neue Bold](https://github.com/google/fonts/tree/main/ofl/comicneue), licencja SIL OFL 1.1 (`src/inkshift/ComicNeue-OFL.txt`).

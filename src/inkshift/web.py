@@ -18,6 +18,7 @@ from inkshift.cbz import ArchiveError, CbzError, page_sizes, read_page, read_rep
 from inkshift.comic import KINDS, AlreadyPolish, Report, translate_comic
 from inkshift.library import (
     Comic,
+    Favorites,
     Folders,
     Languages,
     LibraryError,
@@ -34,6 +35,7 @@ from inkshift.library import (
     list_dirs,
     pick_folder,
 )
+from inkshift.panels import find_panels
 from inkshift.translate import TranslatorError
 
 PORT = 8765  # fixed: the browser remembers the last page per address, and the port is part of it
@@ -227,6 +229,7 @@ class ReaderServer(ThreadingHTTPServer):
         self.folders = folders
         self.progress = Progress()
         self.languages = Languages()
+        self.favorites = Favorites()
         self.picker = can_pick()  # once: under WSL the search goes through slow Windows folders
         self.comics: dict[str, Comic] = {}
         self.job: Job | None = None
@@ -277,6 +280,7 @@ class ReaderServer(ThreadingHTTPServer):
                 }
                 for folder in folders
             ],
+            "favorites": self.favorites.marked,
             "picker": self.picker,
         }
 
@@ -427,6 +431,13 @@ class _Handler(BaseHTTPRequestHandler):
             if data is None:
                 raise CbzError(f"Strony {number} nie da się pokazać.")
             self._send(200, "image/webp", data, KEPT if query.get("v") else "no-store")
+        elif url.path == "/api/panels":
+            comic, number = self._comic(query["path"]), int(query["number"])
+            data = read_page(next(iter(comic.versions.values())), number)[1]  # both versions have the same panels
+            try:
+                self._send_json(200, {"panels": find_panels(data)})
+            except (ModelError, OSError) as error:  # no model, or a damaged page: the reader goes on without panels
+                self._send_error(503, f"Nie udało się znaleźć paneli: {error}")
         elif url.path == "/page":
             comic, language, number = self._comic(query["path"]), query["lang"], int(query["number"])
             if language not in comic.versions:
@@ -490,6 +501,14 @@ class _Handler(BaseHTTPRequestHandler):
                 raise LibraryError("Języka tego komiksu nie można zmienić.")
             self.server.languages.set(comic.id, content["language"])
             self.server.refresh(comic)
+            self._send_json(200, {})
+        elif self.path == "/api/favorite":
+            path, favorite = (content.get("path"), content.get("favorite")) if isinstance(content, dict) else (None, None)
+            if not isinstance(path, str) or type(favorite) is not bool:
+                raise ValueError("no path or mark")
+            if favorite and path not in {str(comic.folder / comic.subfolder) for comic in list(self.server.comics.values())}:
+                path = self._comic(path).id  # a comic, not a series
+            self.server.favorites.set(path, favorite)
             self._send_json(200, {})
         elif self.path == "/api/progress":
             if not isinstance(content, dict) or not isinstance(content.get("path"), str):

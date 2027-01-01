@@ -997,6 +997,7 @@ def test_slash_and_escape_go_back_to_the_search(page: Page, folder: Path) -> Non
         make_cbz(folder / name, {"1.png": png()})
     page.goto("/")
     names, search = page.locator("#comics .tile:visible .name"), page.locator("#search")
+    expect(search).to_be_visible()
     page.keyboard.press("/")
     page.keyboard.type("spider")
     page.keyboard.press("ArrowDown")
@@ -1058,6 +1059,150 @@ def test_the_end_of_a_translation_does_not_push_the_list(page: Page, folder: Pat
     page.locator("#comics .tile:visible > a").nth(20).click()
     expect(page.locator("#reader")).to_be_visible()
     expect(page.locator("#toast")).to_be_hidden()  # it would lie on the page
+
+
+@pytest.fixture
+def phone(browser: Browser, server: ReaderServer) -> Iterator[Page]:
+    context = browser.new_context(
+        base_url=f"http://127.0.0.1:{server.server_port}", reduced_motion="reduce",
+        viewport={"width": 384, "height": 700}, is_mobile=True, has_touch=True,
+    )
+    yield context.new_page()
+    context.close()
+
+
+def fingers(phone: Page, *paths: tuple[tuple[int, int], tuple[int, int]]) -> None:
+    """Move fingers over the screen, each from its first point to its second."""
+    session = phone.context.new_cdp_session(phone)
+    for step in range(6):
+        points = [{"x": a[0] + (b[0] - a[0]) * step / 5, "y": a[1] + (b[1] - a[1]) * step / 5, "id": id} for id, (a, b) in enumerate(paths)]
+        session.send("Input.dispatchTouchEvent", {"type": "touchMove" if step else "touchStart", "touchPoints": points})
+    session.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
+    session.detach()
+
+
+def test_a_phone_shows_a_page_part_by_part(phone: Page, folder: Path) -> None:
+    comic = make_cbz(folder / "a.cbz", {f"{number}.png": png((200, 300)) for number in (1, 2, 3)})
+    open_comic(phone, comic)
+    position, bar, stage = phone.locator("#position"), phone.locator("#bar"), phone.locator("#stage")
+
+    def corner() -> tuple[int, int]:
+        box = phone.locator(".view.current .page").bounding_box()
+        assert box and abs(box["height"] - size) < 2
+        return round(box["x"]), round(box["y"])
+
+    size, seen = 1000, []
+    phone.touchscreen.tap(190, 300)  # hides the bar shown after the opening
+    for _ in range(4):
+        seen.append(corner())
+        expect(position).to_have_text("1 / 3")
+        phone.touchscreen.tap(350, 690)  # also where the hidden bar lies
+    right, bottom = 384 - round(size * 2 / 3), 700 - size
+    assert seen == [(0, 0), (right, 0), (0, bottom), (right, bottom)]
+    expect(position).to_have_text("2 / 3")
+    phone.touchscreen.tap(20, 300)  # back to the last part
+    expect(position).to_have_text("1 / 3")
+    assert corner() == (right, bottom)
+
+    fingers(phone, ((60, 400), (340, 410)))  # moves the page
+    assert corner()[0] > right
+    fingers(phone, ((340, 400), (40, 410)))
+    fingers(phone, ((340, 400), (40, 410)))  # nothing more on this side: goes on
+    expect(position).to_have_text("2 / 3")
+
+    fingers(phone, ((150, 300), (110, 300)), ((230, 300), (270, 300)))  # the new size stays for the next pages, also after a reload
+    size = phone.evaluate("partSize")
+    assert size > 1500
+    phone.reload()
+    expect(position).to_have_text("2 / 3")
+    corner()
+    expect(stage).to_have_attribute("data-mode", "parts")
+
+    phone.touchscreen.tap(190, 200)  # the bar was seen after the opening
+    expect(bar).to_have_css("opacity", "0")
+    phone.touchscreen.tap(190, 200)
+    expect(bar).to_have_css("opacity", "1")
+    phone.locator('#modes [data-mode="one"]').tap()
+    fingers(phone, ((340, 200), (40, 210)))
+    expect(position).to_have_text("3 / 3")
+
+
+def test_a_phone_goes_from_panel_to_panel(phone: Page, folder: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    boxes = [(0.0, 0.0, 1.0, 0.3), (0.0, 0.3, 0.4, 1.0), (0.4, 0.3, 1.0, 0.6), (0.4, 0.6, 1.0, 1.0)]
+    monkeypatch.setattr("inkshift.web.find_panels", lambda data: boxes)
+    open_comic(phone, make_cbz(folder / "a.cbz", {f"{number}.png": png((200, 300)) for number in (1, 2)}))
+    position = phone.locator("#position")
+    phone.touchscreen.tap(190, 300)  # hides the bar shown after the opening
+    phone.wait_for_function("panels.get(1)?.length === 4 && panels.get(2)?.length === 4")
+
+    seen = set()
+    for _ in range(20):
+        if position.text_content() != "1 / 2":
+            break
+        page = phone.locator(".view.current .page").bounding_box()
+        assert page
+        for index, (left, top, right, bottom) in enumerate(boxes):
+            x, y = page["x"] + (left + right) / 2 * page["width"], page["y"] + (top + bottom) / 2 * page["height"]
+            if 0 <= x <= 384 and 0 <= y <= 700:
+                seen.add(index)
+        phone.touchscreen.tap(350, 400)
+    assert seen == {0, 1, 2, 3}
+    expect(position).to_have_text("2 / 2")
+    phone.touchscreen.tap(20, 400)  # back to the last panel
+    expect(position).to_have_text("1 / 2")
+    assert phone.evaluate("at === parts().length - 1")
+
+
+def test_the_settings_are_kept_beside_the_code_of_a_phone(phone: Page, server: ReaderServer, folder: Path) -> None:
+    phone.context.add_cookies([{"name": "inkshift", "value": "kod", "url": f"http://127.0.0.1:{server.server_port}", "httpOnly": True}])
+    open_comic(phone, make_cbz(folder / "a.cbz", {"1.png": png((200, 300))}))
+    phone.locator('#modes [data-mode="one"]').tap()
+    phone.reload()
+    expect(phone.locator("#stage")).to_have_attribute("data-mode", "one")
+
+
+def test_a_finding_on_a_phone_is_in_the_middle(phone: Page, folder: Path) -> None:
+    finding = {"kind": "small", "title": "Bardzo mały tekst", "page": 2, "bubble": 1, "box": [150, 220, 180, 240], "detail": "Tak"}
+    report = json.dumps({"total": 1, "findings": [finding]}).encode()
+    open_comic(phone, make_cbz(folder / "a-PL.cbz", {"1.png": png((200, 300)), "2.png": png((200, 300)), REPORT_NAME: report}))
+    phone.locator("#report-switch").tap()
+    phone.locator("#report li button").first.tap()
+    expect(phone.locator("#report")).to_be_hidden()
+    box = phone.locator(".frame").bounding_box()
+    assert box and box["x"] > -20 and box["x"] + box["width"] < 404 and 0 < box["y"] and box["y"] + box["height"] < 700
+
+
+def test_favorites(page: Page, folder: Path) -> None:
+    for name in ("x", "y"):
+        (folder / name).mkdir()
+        for number in (1, 2):
+            make_cbz(folder / name / f"{name} {number}.cbz", {"1.png": png()})
+    page.goto("/")
+    shelf, only = page.locator("#shelf .tile:visible .name"), page.locator("#favorite")
+    expect(shelf).to_have_text(["x", "y"])
+    expect(only).to_be_hidden()  # there are none yet
+
+    page.locator("#shelf .tile", has_text="x").hover()
+    page.get_by_role("button", name="Więcej: x").click()
+    page.get_by_role("menuitem", name="Dodaj do ulubionych").click()
+    expect(page.locator("#shelf .favorite")).to_have_count(1)
+    page.locator('#shelf a[data-dir$="/y"]').click()
+    page.locator("#comics .tile:visible", has_text="y 2").hover()
+    page.get_by_role("button", name="Więcej: y 2").click()
+    page.get_by_role("menuitem", name="Dodaj do ulubionych").click()
+    expect(only).to_be_visible()
+    only.click()
+    expect(page.locator("#comics .tile:visible .name")).to_have_text(["y 2"])
+    page.get_by_role("link", name="Wszystkie serie").first.click()
+    expect(shelf).to_have_text(["x", "y"])
+    expect(page.locator("#found")).to_have_text("3 z 4")  # the whole series and one issue
+
+    page.locator("#shelf .tile", has_text="x").hover()
+    page.get_by_role("button", name="Więcej: x").click()
+    page.get_by_role("menuitem", name="Usuń z ulubionych").click()
+    expect(shelf).to_have_text(["y"])
+    page.keyboard.press("Control+z")
+    expect(shelf).to_have_text(["x", "y"])
 
 
 def test_a_phone_does_not_choose_the_folders(page: Page) -> None:
