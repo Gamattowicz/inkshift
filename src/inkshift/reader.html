@@ -114,7 +114,9 @@
   #index summary::-webkit-details-marker { display: none; }
   #index summary .icon { flex: none; align-self: center; width: .9rem; height: .9rem; margin-left: -.2rem; }
   #index [open] > summary .icon { rotate: 90deg; }
-  #index details a { padding-left: 2.75rem; }
+  /* A folder in a folder starts where the name of the one above does; --depth is how deep it lies. */
+  #index summary { padding-left: calc(.6rem + var(--depth, 0) * .95rem); }
+  #index details a { padding-left: calc(1.8rem + var(--depth, 0) * .95rem); }
   #index .label { flex: 1; min-width: 0; overflow-wrap: anywhere; }
   #index .number { flex: none; color: var(--muted); font: var(--label); font-variant-numeric: tabular-nums; }
   #index :is(a, summary):hover:not([aria-current="page"]) { background: var(--raised); }
@@ -292,10 +294,19 @@
   #reader:has(#report:not([hidden])) { --panel: min(22rem, 45vw); }
   #stage { grid-area: 1 / 1; position: relative; container-type: size; overflow: hidden; }
   .view { display: none; }
-  .view.current { display: flex; justify-content: center; align-items: center; min-height: 100%; transform-origin: 0 0; }
+  .view.current, #stage[data-mode="parts"] .view { display: flex; justify-content: center; align-items: center; min-height: 100%; transform-origin: 0 0; }
   /* --ratio is the width of the whole view divided by its height, so the pages fit before they load. */
   .page { position: relative; overflow: clip; flex: none; height: min(100cqh, 100cqw / var(--ratio)); background: var(--raised); }
   #stage[data-mode="width"] { overflow: hidden auto; }
+  /* Panel by panel: the pages lie side by side, the ones beside almost black. On the page being read a panel is lit and the
+     rest is dimmed, but not more than lets its text be read, because a panel found wrong can leave a bubble out. */
+  #stage[data-mode="parts"] { background: #000; } /* the navy of the reader is lighter than a dimmed page */
+  #stage[data-mode="parts"] .view { position: absolute; inset: 0; }
+  #stage[data-mode="parts"] .page::after { content: ""; position: absolute; inset: 0; background: rgb(0 0 0 / .85); transition: opacity .25s ease-out; pointer-events: none; }
+  #stage[data-mode="parts"] .current .page::after { opacity: 0; }
+  #stage:not([data-mode="parts"]) .light { display: none; }
+  .light { --soft: calc(6px / var(--zoom, 1)); --dark: rgb(0 0 0 / .6); position: absolute; box-sizing: content-box; margin: calc(-1 * var(--soft)); padding: var(--soft); box-shadow: inset 0 0 var(--soft) var(--soft) var(--dark), 0 0 0 200vmax var(--dark); pointer-events: none; transition: .25s cubic-bezier(.2, .8, .2, 1); transition-property: left, top, width, height, opacity; animation: light .25s ease-out; }
+  @keyframes light { from { opacity: 0; } }
   #stage[data-mode="width"] .page { width: 100%; height: auto; }
   /* The slider: one segment for a page, red up to the place in the comic; the pages on the screen are cream and tall. A finding
      opened from the report does not move the place. An amber dot on a line of its own marks a page with findings.
@@ -367,7 +378,9 @@
   #stage:not(.zoomed) .page:last-child::after { inset: 0 0 0 auto; }
   #stage:not(.zoomed) .page:only-child::before, #stage:not(.zoomed) .page:only-child::after { width: 12%; }
   #stage.zoomed { overflow: hidden; cursor: grab; touch-action: none; }
-  #stage.dragging { cursor: grabbing; }
+  #stage[data-mode="parts"] { cursor: default; }
+  #stage[data-mode="parts"].turns { cursor: pointer; }
+  #stage.dragging { cursor: grabbing !important; }
   /* The zoom level, while the page is zoomed. */
   #zoom-level { grid-area: 1 / 1; z-index: 1; align-self: start; justify-self: end; margin: .75rem; padding: .3rem .7rem; background: var(--deep); font: var(--label); font-variant-numeric: tabular-nums; pointer-events: none; }
   /* What the page has to say, one under another above the bar of the reader. */
@@ -387,7 +400,7 @@
   .version { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; will-change: opacity; }
   #stage[data-lang="pl"] .en, #stage[data-lang="en"] .pl { opacity: 0; }
   /* Around the reported bubble; amber between two dark lines shows on any artwork. */
-  .frame { position: absolute; box-sizing: content-box; margin: -13px; padding: 7px; border: 6px solid var(--amber); outline: 2px solid var(--navy); box-shadow: inset 0 0 0 2px var(--navy); border-radius: 10px; pointer-events: none; }
+  .frame { position: absolute; z-index: 1; box-sizing: content-box; margin: -13px; padding: 7px; border: 6px solid var(--amber); outline: 2px solid var(--navy); box-shadow: inset 0 0 0 2px var(--navy); border-radius: 10px; pointer-events: none; }
   .frame p { position: absolute; width: max-content; max-width: 18rem; margin: 0; padding: .35rem .65rem 0; border-bottom: .35rem solid var(--amber); background: var(--amber); color: var(--navy); font-size: var(--small); line-height: 1.3; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; } /* short, so it hides little beside the bubble */
   .frame .below { top: calc(100% + .75rem); } .frame .above { bottom: calc(100% + .75rem); }
   .frame .right { left: -6px; } .frame .left { right: -6px; }
@@ -417,7 +430,7 @@
   /* The bar lies over the bottom of the pages and goes away when the mouse rests, in a window and on a full screen alike. */
   #bar { grid-area: 1 / 1 / 2 / -1; z-index: 2; align-self: end; display: grid; grid-template-columns: minmax(min-content, 1fr) auto minmax(max-content, 1fr); align-items: center; gap: 0 1rem; padding: .2rem .75rem .45rem; background: var(--deep); transition: opacity .2s ease-out; }
   #reader.idle:not(:has(#bar:hover, #bar :focus-visible, #grid:not([hidden]), #end:not([hidden]), #keys[open])) #bar { opacity: 0; }
-  #reader.idle #stage:not(.zoomed), #reader.idle #stage:not(.zoomed) * { cursor: none; }
+  #reader.idle #stage:is(:not(.zoomed), [data-mode="parts"]), #reader.idle #stage:not(.zoomed) * { cursor: none; }
   #bar > div { display: flex; align-items: center; gap: .5rem; min-width: 0; }
   #bar > div:last-child { justify-content: flex-end; }
   #bar button, #position, #only { font: var(--label); letter-spacing: .1em; text-transform: uppercase; }
@@ -439,6 +452,7 @@
   #position { min-width: 7rem; text-align: center; font-variant-numeric: tabular-nums; }
   #modes { display: flex; }
   #modes button { color: var(--muted); }
+  #modes span { display: none; } /* a word instead of the pictures on a phone */
   #modes button[aria-pressed="true"] { color: var(--cream); background: linear-gradient(var(--red-text) 0 0) center bottom .2rem / 1.25rem 3px no-repeat; }
   #fullscreen, #report-switch, #mark-polish, #translate { flex: none; white-space: nowrap; }
   #bar #translate { background: var(--red); color: #fff; }
@@ -452,7 +466,7 @@
   /* With the bar gone, the title and the page are in the corner, as wide as the empty margin beside the pages; without a margin only the page number is left. */
   #marker { display: none; position: fixed; left: 0; bottom: 0; width: max(6.5rem, (100vw - var(--panel) - 100vh * var(--ratio)) / 2); container-type: inline-size; pointer-events: none; }
   #reader.idle:not(:has(#bar:hover, #bar :focus-visible, #grid:not([hidden]), #end:not([hidden]), #keys[open])) #marker { display: block; }
-  #stage[data-mode="width"] + #marker { width: 6.5rem !important; }
+  #stage:is([data-mode="width"], [data-mode="parts"]) + #marker { width: 6.5rem !important; }
   #marker p { margin: 0; padding: .2rem .9rem; max-width: 18rem; background: var(--deep); overflow-wrap: anywhere; }
   #marker p:last-child { font: 700 1.2rem/1.5 "Courier Prime", monospace; white-space: nowrap; }
   @container (max-width: 11rem) { #marker p:first-child { display: none; } #marker p:last-child { font-size: var(--small); padding: .2rem .4rem; width: fit-content; } }
@@ -481,6 +495,10 @@
     #report { grid-area: 1 / 1 / 2 / -1; z-index: 3; padding-bottom: 1rem; scroll-padding-block: 4rem 1rem; }
     #stage { touch-action: none; }
     #zoom-level, #stage[data-mode="parts"] + #marker, #reader.idle #stage[data-mode="parts"] + #marker { display: none !important; }
+    /* A handle where a tap brings the bar back; see tapped. */
+    #reader.idle:not(:has(#grid:not([hidden]), #end:not([hidden]), #keys[open]))::after {
+      content: ""; position: fixed; z-index: 2; bottom: 6px; left: 50%; translate: -50%; width: 3.5rem; height: 5px; border-radius: 3px; background: var(--cream); box-shadow: 0 0 0 1.5px #000a; opacity: .75; pointer-events: none;
+    }
     #hint { width: max-content; max-width: calc(100% - 2rem); margin-top: .75rem; text-align: center; }
     /* The frame and what it says keep their size whatever the zoom. */
     .frame { margin: calc(-19px / var(--zoom, 1)); padding: calc(11px / var(--zoom, 1)); border-width: calc(8px / var(--zoom, 1)); outline-width: calc(3px / var(--zoom, 1)); box-shadow: inset 0 0 0 calc(3px / var(--zoom, 1)) var(--navy); }
@@ -488,11 +506,13 @@
     #bar { justify-content: space-between; gap: 0; padding: .2rem .5rem .35rem; }
     #bar > div:not(#seek) { display: contents; }
     #bar::before { content: ""; flex: 0 0 100%; order: 1; } /* the second row starts here */
-    #bar :is(#position, #grid-switch, #modes, #report-switch, #fullscreen, #keys-switch) { order: 2; }
+    #bar :is(#position, #grid-switch, #modes, #whole-first, #report-switch, #keys-switch) { order: 2; }
     #seek { flex: 0 0 100%; height: 2rem; }
     #bar button { min-width: 2.5rem; min-height: 2.75rem; padding-inline: .3rem; letter-spacing: .04em; }
     #bar .icon { vertical-align: middle; }
-    #previous, #next, #only { display: none; }
+    #previous, #next, #only, #modes [data-mode="one"], #modes .icon { display: none; } /* "Panele" alone turns the panels on and off */
+    #modes span { display: inline; }
+    #modes button[aria-pressed="true"] { background: none; }
     #title { flex: 1 1 6rem; padding-inline: .25rem .5rem; }
     #position { min-width: 3.5rem; letter-spacing: 0; }
     #touch { display: block; }
@@ -543,7 +563,7 @@
   <symbol id="icon-two" viewBox="0 0 24 24"><path d="M3 5h9v14H3zM12 5h9v14h-9z"/></symbol>
   <symbol id="icon-one" viewBox="0 0 24 24"><path d="M7 5h10v14H7z"/></symbol>
   <symbol id="icon-favorite" viewBox="0 0 24 24"><path d="M12 3l2.7 5.8 6.3.8-4.6 4.4 1.2 6.3-5.6-3.1-5.6 3.1 1.2-6.3L3 9.6l6.3-.8z" fill="currentColor"/></symbol>
-  <symbol id="icon-parts" viewBox="0 0 24 24"><path d="M4 4h16v16H4zM4 11h16M13 11v9"/></symbol>
+  <symbol id="icon-parts" viewBox="0 0 24 24"><path d="M4 4h16v16H4zM4 11h16M13 11v9"/><path d="M4 11h9v9H4z" fill="currentColor"/></symbol>
   <symbol id="icon-full" viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></symbol>
   <symbol id="icon-width" viewBox="0 0 24 24"><path d="M3 5v14M21 5v14M6 12h12M9 9l-3 3 3 3M15 9l3 3-3 3"/></symbol>
 </svg>
@@ -625,11 +645,12 @@
     </div>
     <div>
       <div id="modes" role="group" aria-label="Widok">
-        <button data-mode="parts" aria-label="Panel po panelu" title="Panel po panelu (V: następny widok)" hidden><svg class="icon"><use href="#icon-parts"/></svg></button>
         <button data-mode="two" aria-label="Dwie strony" title="Dwie strony (V: następny widok)"><svg class="icon"><use href="#icon-two"/></svg></button>
         <button data-mode="one" aria-label="Jedna strona" title="Jedna strona (V: następny widok)"><svg class="icon"><use href="#icon-one"/></svg></button>
         <button data-mode="width" aria-label="Szerokość okna" title="Szerokość okna (V: następny widok)"><svg class="icon"><use href="#icon-width"/></svg></button>
+        <button data-mode="parts" aria-label="Panel po panelu" title="Panel po panelu (V: następny widok)" hidden><svg class="icon"><use href="#icon-parts"/></svg><span>Panele</span></button>
       </div>
+      <button id="whole-first" aria-label="Całość na początku strony" title="Najpierw cała strona, potem panele" hidden>Całość</button>
       <button id="report-switch" aria-pressed="false">Raport</button>
       <button id="fullscreen" aria-pressed="false" aria-label="Pełny ekran" title="Pełny ekran (F)"><svg class="icon"><use href="#icon-full"/></svg></button>
       <button id="keys-switch" aria-label="Pomoc" title="Pomoc i skróty (?)">?</button>
@@ -662,10 +683,11 @@
   <section id="touch">
   <h3>Czytanie na telefonie</h3>
   <dl>
-    <dt>Stuknięcie</dt><dd>z prawej: następny panel, z lewej: poprzedni, w środku: pokazuje i chowa pasek</dd>
+    <dt>Stuknięcie</dt><dd>z prawej: następny panel, z lewej: poprzedni, w środku albo na samym dole: pokazuje i chowa pasek</dd>
     <dt>Jeden palec</dt><dd>przesuwa stronę; szybkie machnięcie w bok przechodzi do następnego albo poprzedniego panelu</dd>
     <dt>Dwa palce</dt><dd>zmieniają wielkość paneli, także następnych</dd>
-    <dt>Dwa stuknięcia</dt><dd>w środku: cała strona albo panel</dd>
+    <dt>Dwa stuknięcia</dt><dd>w środku: cała strona albo panel; to samo robi „Panele” na pasku</dd>
+    <dt>Całość</dt><dd>na pasku: czy każda strona ma się zaczynać od widoku całej strony</dd>
   </dl>
   </section>
   <details id="keys-list">
@@ -695,7 +717,8 @@
   </dl>
   <h3>Widok</h3>
   <dl>
-    <dt>V</dt><dd>następny widok: dwie strony, jedna strona, szerokość okna</dd>
+    <dt>V</dt><dd>następny widok: dwie strony, jedna strona, szerokość okna, panel po panelu</dd>
+    <dt>Panel po panelu</dt><dd>← →, kółko albo kliknięcie z lewej lub z prawej: poprzedni i następny panel; dwuklik w środku: cała strona i z powrotem; „Całość” na pasku: czy strona ma się zaczynać od widoku całości</dd>
     <dt>F</dt><dd>pełny ekran</dd>
     <dt>Ctrl + kółko, + −</dt><dd>powiększa i pomniejsza stronę; przesuwa się ją myszą</dd>
     <dt>0, dwuklik</dt><dd>zwykła wielkość; dwuklik też powiększa</dd>
@@ -728,9 +751,9 @@
   "use strict";
   const $ = (id) => document.getElementById(id);
   const LANGUAGES = { pl: "Po polsku", en: "Oryginał" };
-  // On a phone a whole page is too small to read, so it is shown panel by panel.
+  // On a phone a whole page is too small to read, so at first it is shown panel by panel.
   const phone = matchMedia("(pointer: coarse) and (max-width: 30rem), (pointer: coarse) and (max-height: 30rem)");
-  const modes = () => (phone.matches ? ["parts", "one"] : ["two", "one", "width"]);
+  const modes = () => (phone.matches ? ["parts", "one"] : ["two", "one", "width", "parts"]);
   const stage = $("stage");
 
   // The view, and whether the peek was explained, in a cookie, not localStorage: editors forward the server under a changing port, and cookies ignore ports.
@@ -746,8 +769,9 @@
   let chosen = loadSettings().mode; // the view, once chosen
   let indexed = !!loadSettings().indexed; // the index of the series is open
   let partSize = Number(loadSettings().panel) || 1000; // the height in pixels of a page on a phone, large enough to read
+  let wholeFirst = loadSettings().whole !== false; // panel by panel, a page is first seen whole
   function saveSettings() {
-    document.cookie = `inkshift-view=${encodeURIComponent(JSON.stringify({ mode: chosen, panel: partSize, hinted, indexed }))}; path=/; max-age=31536000; SameSite=Strict`;
+    document.cookie = `inkshift-view=${encodeURIComponent(JSON.stringify({ mode: chosen, panel: partSize, whole: wholeFirst, hinted, indexed }))}; path=/; max-age=31536000; SameSite=Strict`;
   }
 
   // Only turning pages moves the place in the comic. Opening it, or looking at a finding of the report, does not.
@@ -894,7 +918,7 @@
     return view;
   }
 
-  function show() {
+  function show(first = 0) { // first: the panel to begin with, -1 is the last one
     const all = views(), index = current();
     const wanted = [index, index + 1, index - 1].filter((number) => all[number]);
     for (const [number, view] of drawn)
@@ -903,8 +927,11 @@
         drawn.delete(number);
       }
     for (const number of wanted) if (!drawn.has(number)) drawn.set(number, drawView(all[number]));
-    for (const [number, view] of drawn) view.classList.toggle("current", number === index);
-    mode === "parts" ? toPart((start = 0)) : resetZoom();
+    for (const [number, view] of drawn) {
+      view.classList.toggle("current", number === index);
+      view.inert = number !== index; // panel by panel, the pages beside are seen too
+    }
+    mode === "parts" ? toPart((start = first)) : resetZoom();
 
     ended = false;
     $("end").hidden = true;
@@ -933,6 +960,8 @@
       button.hidden = !modes().includes(button.dataset.mode);
       button.setAttribute("aria-pressed", button.dataset.mode === mode);
     }
+    $("whole-first").hidden = mode !== "parts";
+    $("whole-first").setAttribute("aria-pressed", wholeFirst);
   }
 
   function drawFrame() {
@@ -1124,8 +1153,8 @@
 
   // A turned page slides in from its side, but not when pages fly by (a held key, a quick next turn) or are zoomed.
   let turned = -Infinity, held = false; // held: the key that turns is repeating
-  function turn(step) {
-    if (ended) return step < 0 && show(); // back to the last page
+  function turn(step, first = 0) {
+    if (ended) return step < 0 && show(-1); // back to the last page
     const index = current(), all = views(), pages = all[index + step];
     // The end counts as read when the reader comes to it page by page, not when a jump leads there.
     const reading = !jump && all[index].includes(place);
@@ -1135,13 +1164,13 @@
       return showEnd();
     }
     const now = performance.now();
-    const slides = !held && !still.matches && (zoom.scale === 1 || mode === "parts") && now - turned >= 250;
+    const slides = !held && !still.matches && zoom.scale === 1 && mode !== "parts" && now - turned >= 250;
     turned = now;
     marked = null;
     page = pages[0];
     if (jump && ++jump.turns >= 3) jump = null; // reading goes on here
     if (!jump?.looking && !done) savePlace(reading && index + step === all.length - 1);
-    show();
+    mode === "parts" ? glide(() => show(first), 350) : show();
     stage.scrollTop = 0;
     if (slides) drawn.get(current()).animate([{ translate: `${step * 3}rem 0`, opacity: 0.4 }, { translate: "0 0", opacity: 1 }], { duration: 160, easing: "cubic-bezier(.2, .8, .2, 1)" });
   }
@@ -1154,7 +1183,7 @@
       event.preventDefault();
       return zoomAt(zoom.scale * Math.exp((-event.deltaY * pixels) / 500), event.clientX, event.clientY);
     }
-    if (zoom.scale > 1) {
+    if (zoom.scale > 1 && mode !== "parts") {
       event.preventDefault();
       return moveZoom(-event.deltaX * pixels, -event.deltaY * pixels);
     }
@@ -1175,44 +1204,47 @@
     scrollOn(step);
   }
   const leftToScroll = (step) => (step > 0 ? stage.scrollHeight - stage.clientHeight - stage.scrollTop : stage.scrollTop);
-  function scrollOn(step) {
+  function scrollOn(by) {
     const before = page;
-    turn(step);
-    if (step < 0 && page !== before) stage.scrollTop = stage.scrollHeight; // going back continues from the bottom
+    step(by);
+    if (by < 0 && page !== before) stage.scrollTop = stage.scrollHeight; // going back continues from the bottom
   }
   // Page Up and Page Down: a screen at a time, and at the edge of the page the next one; a held key stops there.
-  function byScreen(step, held) {
-    const height = step * stage.clientHeight * 0.9;
-    if (zoom.scale > 1) return moveZoom(0, -height);
-    if (mode !== "width") return turn(step);
-    if (leftToScroll(step) > 1) return stage.scrollBy(0, height);
-    if (!held) scrollOn(step);
+  function byScreen(by, held) {
+    const height = by * stage.clientHeight * 0.9;
+    if (zoom.scale > 1 && mode !== "parts") return moveZoom(0, -height);
+    if (mode !== "width") return step(by);
+    if (leftToScroll(by) > 1) return stage.scrollBy(0, height);
+    if (!held) scrollOn(by);
   }
 
   // The current view can be zoomed up to 4 times around a point and moved; showing another view sets it back.
   let zoom = { scale: 1, x: 0, y: 0 };
+  const movable = () => zoom.scale > 1 || mode === "parts";
   function drawZoom() {
-    const view = drawn.get(current());
-    for (const other of drawn.values()) if (other !== view) other.style.transform = "";
-    view?.style.setProperty("--zoom", zoom.scale);
-    if (view) view.style.transform = zoom.scale > 1 ? `translate(${zoom.x}px, ${zoom.y}px) scale(${zoom.scale})` : "";
-    stage.classList.toggle("zoomed", zoom.scale > 1);
-    $("zoom-level").hidden = zoom.scale === 1;
+    const index = current();
+    for (const [number, view] of drawn) {
+      view.style.transform = mode === "parts" || (number === index && zoom.scale > 1) ? seenFrom(index, zoom, number) : "";
+      if (number === index) view.style.setProperty("--zoom", zoom.scale);
+    }
+    stage.classList.toggle("zoomed", movable());
+    $("zoom-level").hidden = zoom.scale === 1 || mode === "parts";
     $("zoom-level").textContent = `${Math.round(zoom.scale * 100)}% · 0 przywraca`;
   }
   function resetZoom() {
     zoom = { scale: 1, x: 0, y: 0 };
     drawZoom();
+    light(null);
   }
 
-  // Panel by panel: a step goes to the next panel of the page in reading order. A panel too large to read at once is
-  // shown part by part, from left to right and down, and so is a page with no panels found.
+  // Panel by panel: first the whole page, to see how it is composed, then a step goes to its next panel in reading order.
+  // A panel too large to read at once is shown part by part, from left to right and down, and so is a page with no panels found.
   const panels = new Map(); // of the comic being read: page -> boxes as shares of the page, null when not known
   let at = 0; // the part on the screen
   let start = 0; // the part a page opened with, until the reader moves: its panels may come a moment later
   let seen = { x: 0, y: 0 }; // the point of the page in the middle of the window, as shares of its size
   function findPanels(number) {
-    if (!phone.matches || panels.has(number) || !comic.sizes[number - 1]) return;
+    if (!(phone.matches || mode === "parts") || panels.has(number) || !comic.sizes[number - 1]) return;
     const opened = comic;
     panels.set(number, null);
     get("/api/panels?" + new URLSearchParams({ path, number })).then(
@@ -1220,17 +1252,47 @@
         if (comic !== opened) return;
         panels.set(number, answer.panels);
         if (page !== number || mode !== "parts" || ended) return;
-        start === null ? (at = nearest()) : toPart(start);
+        if (start !== null) return glide(() => toPart(start));
+        at = nearest();
+        if (!marked) light(parts()[at].box);
       },
       () => {}, // without them the page is one large panel
     );
   }
-  function sheet() {
-    const width = stage.clientWidth, height = stage.clientHeight, ratio = Number(drawn.get(current()).style.getPropertyValue("--ratio"));
+  function sheet(index = current()) {
+    const width = stage.clientWidth, height = stage.clientHeight, size = comic.sizes[index] || [2, 3], ratio = size[0] / size[1];
     const tall = Math.min(height, width / ratio), wide = tall * ratio; // before the zoom
     return { width, height, tall, wide, left: (width - wide) / 2, top: (height - tall) / 2 };
   }
-  const readable = ({ tall }) => Math.min(Math.max(partSize / tall, 1), 8);
+  const readable = ({ tall }) => (phone.matches ? Math.min(Math.max(partSize / tall, 1), 8) : 1); // on a computer a whole page is readable
+  // Where a page lies for the eye set by `zoom` on the page `from`: the pages stand in a row.
+  function seenFrom(from, { scale, x, y }, number) {
+    let away = 0;
+    for (let index = Math.min(from, number); index < Math.max(from, number); index++) {
+      const one = sheet(index), next = sheet(index + 1);
+      away += (one.left + one.wide + 12 - next.left) * Math.sign(number - from);
+    }
+    return `translate(${x + away * scale}px, ${y}px) scale(${scale})`;
+  }
+  // Move the eye smoothly to where `move` sets it, also to another page, and from the middle of a move still going on.
+  function glide(move, duration = 250) {
+    const from = current(), { a: scale, e: x, f: y } = new DOMMatrix(getComputedStyle(drawn.get(from)).transform);
+    move();
+    if (still.matches || held) return;
+    for (const [number, view] of drawn)
+      view.animate([{ transform: seenFrom(from, { scale, x, y }, number) }, { transform: view.style.transform }], { duration, easing: "cubic-bezier(.2, .8, .2, 1)" });
+  }
+  // Light one panel and dim the rest of the page; null lights the whole page.
+  function light(box) {
+    const sheet = drawn.get(current())?.firstElementChild;
+    let lit = sheet?.querySelector(".light");
+    if (lit) lit.style.opacity = box ? 1 : 0;
+    if (!box || !sheet) return;
+    const [left, top, right, bottom] = box.map((side) => side * 100);
+    if (!lit) lit = element("div", { className: "light" });
+    Object.assign(lit.style, { left: `${left}%`, top: `${top}%`, width: `${right - left}%`, height: `${bottom - top}%` });
+    if (!lit.isConnected) sheet.append(lit);
+  }
   function parts() {
     const { width, height, tall, wide, left, top } = sheet(), enough = readable({ tall }), found = panels.get(page);
     const along = (size, visible, start) => {
@@ -1238,61 +1300,67 @@
       const count = Math.max(Math.ceil((size / visible - 0.15) / 0.85), 2); // the parts overlap, so a bubble cut in one is whole in the other
       return Array.from({ length: count }, (_, index) => (index * (visible - size)) / (count - 1) - start);
     };
-    return (found?.length ? found : [[0, 0, 1, 1]]).flatMap((box) => {
-      const [x, y, right, bottom] = box.map((side, index) => Math.min(Math.max(side + (index < 2 ? -0.01 : 0.01), 0), 1)); // with its frame
+    const all = (found?.length ? found : [[0, 0, 1, 1]]).flatMap((panel) => {
+      const box = panel.map((side, index) => side + (index < 2 ? -0.01 : 0.01)); // with its frame
+      const [x, y, right, bottom] = box.map((side) => Math.min(Math.max(side, 0), 1));
       const whole = Math.min(width / (right - x) / wide, height / (bottom - y) / tall);
-      const scale = whole < enough * 0.85 ? enough : Math.min(whole, enough * 1.6); // a small panel is not blown up to the whole window
+      // A small panel is not blown up to the whole window, and on a computer there is some of the page around a large one.
+      const scale = whole < enough * 0.85 ? enough : phone.matches ? Math.min(whole, enough * 1.6) : Math.max(Math.min(whole * 0.94, 2), 1);
       const across = along((right - x) * wide * scale, width, (left + x * wide) * scale);
       return along((bottom - y) * tall * scale, height, (top + y * tall) * scale).flatMap((y) =>
-        across.map((x) => ({ scale, x: fit(x, left * scale, wide * scale, width), y: fit(y, top * scale, tall * scale, height) })),
+        across.map((x) => ({ scale, x, y, box: found?.length ? box : null })),
       );
     });
+    // Not twice, when the only part is hardly larger than the page.
+    return wholeFirst && (all.length > 1 || all[0].scale > 1.15) ? [{ scale: 1, x: 0, y: 0, box: null, whole: true }, ...all] : all;
   }
   function toPart(index) {
     const all = parts();
     at = index < 0 ? all.length - 1 : Math.min(index, all.length - 1);
-    zoom = { ...all[at] };
+    const { box, scale, x, y } = all[at];
+    zoom = { scale, x, y };
     fitZoom();
+    light(box);
   }
+  // The part with the middle nearest to the middle of the window; the whole page is near to everything, so it does not count.
   function nearest() {
     const { width, height, tall, wide, left, top } = sheet();
-    const far = parts().map(({ scale, x, y }) => Math.hypot(width / 2 - x - (left + seen.x * wide) * scale, height / 2 - y - (top + seen.y * tall) * scale) / scale);
+    const far = parts().map(({ scale, x, y, whole }) => whole ? Infinity : Math.hypot(width / 2 - x - (left + seen.x * wide) * scale, height / 2 - y - (top + seen.y * tall) * scale) / scale);
     return far.indexOf(Math.min(...far));
   }
   function centreOn({ x, y }) {
-    const { width, height, tall, wide, left, top } = sheet(), scale = readable({ tall });
+    const { width, height, tall, wide, left, top } = sheet(), scale = Math.max(readable({ tall }), 1.5);
     zoom = { scale, x: width / 2 - (left + x * wide) * scale, y: height / 2 - (top + y * tall) * scale };
     fitZoom();
     start = null;
     at = nearest();
+    light(null); // the place may lie outside the panels
   }
   function step(by) {
     if (phone.matches) rest(), ($("hint").hidden = true); // they would cover the next panel
     if (mode !== "parts" || ended) return turn(by);
-    const before = page;
-    if (!parts()[at + by]) {
-      turn(by);
-      if (by < 0 && page !== before) toPart((start = -1)); // going back continues from the end
-      return;
-    }
-    const view = drawn.get(current()), from = view.style.transform;
+    if (by > 0 && wholeFirst && start === 0 && panels.get(page) === null) return void (start = 1); // its panels are on the way: then the first one; a second step does not wait
+    if (!parts()[at + by]) return turn(by, by < 0 ? -1 : 0); // going back continues from the end
     start = null;
-    toPart(at + by);
-    if (!still.matches) view.animate([{ transform: from }, { transform: view.style.transform }], { duration: 250, easing: "cubic-bezier(.2, .8, .2, 1)" });
+    glide(() => toPart(at + by));
   }
 
-  // Keep the zoomed view over the whole stage: no empty margin beside it.
+  // Keep the zoomed view over the whole stage: no empty margin beside it. Panel by panel any point of the page can be in the middle.
   const fit = (value, start, size, visible) => (size <= visible ? (visible - size) / 2 - start : Math.min(Math.max(value, visible - size - start), -start));
   function fitZoom() {
+    if (mode === "parts") {
+      const { width, height, tall, wide, left, top } = sheet(), { scale } = zoom;
+      seen = {
+        x: Math.min(Math.max((width / 2 - zoom.x - left * scale) / (wide * scale), 0), 1),
+        y: Math.min(Math.max((height / 2 - zoom.y - top * scale) / (tall * scale), 0), 1),
+      };
+      zoom.x = width / 2 - (left + seen.x * wide) * scale;
+      zoom.y = height / 2 - (top + seen.y * tall) * scale;
+      return drawZoom();
+    }
     const view = drawn.get(current());
     zoom.x = fit(zoom.x, view.offsetLeft - stage.scrollLeft, view.offsetWidth * zoom.scale, stage.clientWidth);
     zoom.y = fit(zoom.y, view.offsetTop - stage.scrollTop, view.offsetHeight * zoom.scale, stage.clientHeight);
-    if (mode === "parts") {
-      const { width, height, tall, wide, left, top } = sheet(), { scale } = zoom;
-      zoom.x = fit(zoom.x, left * scale, wide * scale, width);
-      zoom.y = fit(zoom.y, top * scale, tall * scale, height);
-      seen = { x: (width / 2 - zoom.x - left * scale) / (wide * scale), y: (height / 2 - zoom.y - top * scale) / (tall * scale) };
-    }
     drawZoom();
   }
   function zoomAt(scale, clientX, clientY) {
@@ -1311,35 +1379,39 @@
     zoomAt(zoom.scale * factor, box.left + box.width / 2, box.top + box.height / 2);
   }
   function moveZoom(x, y) {
+    start = null;
     zoom.x += x;
     zoom.y += y;
     fitZoom();
   }
-  // Left and right move a zoomed view to its edge, and only then turn the page.
-  function sideways(step) {
-    if (zoom.scale === 1) return turn(step);
+  // Left and right go from panel to panel, or move a zoomed view to its edge, and only then turn the page.
+  function sideways(by) {
+    if (zoom.scale === 1 || mode === "parts") return step(by);
     const before = zoom.x;
-    moveZoom(-step * 100, 0);
-    if (zoom.x === before) turn(step);
+    moveZoom(-by * 100, 0);
+    if (zoom.x === before) turn(by);
   }
 
   // The mouse or a finger moves a zoomed page. A quick swipe goes on, and so does a slow one with nothing more to the side; two fingers zoom.
   const grips = new Map();
+  let dragged = false; // a click that ends a move of the mouse is not a click
   let swipe = null, pinched = 0; // pinched: the zoom before two fingers changed it
   stage.addEventListener("pointerdown", (event) => {
     const mouse = event.pointerType === "mouse", at = { x: event.clientX, y: event.clientY };
-    if (event.button !== 0 || (mouse ? zoom.scale === 1 : mode === "width")) return;
+    if (event.button !== 0 || (mouse ? !movable() : mode === "width")) return;
+    dragged = false;
     if (mouse) stage.setPointerCapture(event.pointerId);
     grips.set(event.pointerId, at);
-    swipe = mouse || grips.size > 1 ? null : { ...at, from: zoom.x, time: event.timeStamp };
-    if (zoom.scale > 1) stage.classList.add("dragging");
+    swipe = grips.size > 1 ? null : { ...at, time: event.timeStamp, edges: edges() };
+    if (movable()) stage.classList.add("dragging");
   });
   stage.addEventListener("pointermove", (event) => {
     const was = grips.get(event.pointerId), at = { x: event.clientX, y: event.clientY };
     if (!was) return;
     grips.set(event.pointerId, at);
     start = null;
-    if (grips.size === 1) return zoom.scale > 1 && moveZoom(at.x - was.x, at.y - was.y);
+    if (swipe && Math.hypot(at.x - swipe.x, at.y - swipe.y) > 4) dragged = true;
+    if (grips.size === 1) return movable() && moveZoom(at.x - was.x, at.y - was.y);
     const other = [...grips].find(([id]) => id !== event.pointerId)[1];
     const gap = (point) => Math.max(Math.hypot(point.x - other.x, point.y - other.y), 1);
     if (phone.matches) mode = "parts";
@@ -1347,18 +1419,34 @@
     zoomAt((zoom.scale * gap(at)) / gap(was), (at.x + other.x) / 2, (at.y + other.y) / 2);
     if (zoom.scale > 1) moveZoom((at.x - was.x) / 2, (at.y - was.y) / 2);
   });
+  function edges() {
+    const box = drawn.get(current()).getBoundingClientRect(), pages = [...drawn.get(current()).children].map((page) => page.getBoundingClientRect());
+    return pages.length ? { left: pages[0].left, right: pages.at(-1).right } : box;
+  }
   const endDrag = (event) => {
     if (!grips.delete(event.pointerId) || grips.size) return;
     stage.classList.remove("dragging");
     if (pinched && phone.matches) keepSize();
-    else if (!pinched && swipe && event.type === "pointerup") {
+    else if (!pinched && swipe && event.pointerType !== "mouse" && event.type === "pointerup") {
       const x = event.clientX - swipe.x, y = event.clientY - swipe.y;
-      if (Math.abs(x) > 50 && Math.abs(x) > 1.5 * Math.abs(y) && (event.timeStamp - swipe.time < 300 || Math.abs(zoom.x - swipe.from) < 2)) step(x < 0 ? 1 : -1);
+      if (Math.abs(x) > 50 && Math.abs(x) > 1.5 * Math.abs(y) && (event.timeStamp - swipe.time < 300 || (x < 0 ? swipe.edges.right <= stage.clientWidth + 2 : swipe.edges.left >= -2))) step(x < 0 ? 1 : -1);
+      else if (phone.matches && Math.hypot(x, y) < 12 && event.timeStamp - swipe.time < 500) tap(event);
     }
     pinched = 0;
   };
   stage.addEventListener("pointerup", endDrag);
   stage.addEventListener("pointercancel", endDrag);
+  // On a phone a tap is known from the finger, as Chrome sends no click for the first tap after a swipe. This stops the click, which would land on the bar just shown.
+  stage.addEventListener("touchend", (event) => phone.matches && event.cancelable && event.preventDefault());
+  let lastTap = null;
+  function tap(event) {
+    const { clientX: x, clientY: y, timeStamp: time } = event, twice = lastTap && time - lastTap.time < 300 && Math.hypot(x - lastTap.x, y - lastTap.y) < 40;
+    lastTap = twice ? null : { x, y, time };
+    if (tapped(event)) return step(tapped(event));
+    if ($("reader").classList.contains("idle")) wake();
+    else rest();
+    if (twice) doubleTap(event);
+  }
   // The size set with two fingers stays for the next pages; pinched to a whole page, it is the view of one page.
   function keepSize() {
     if (zoom.scale < 1.15) {
@@ -1368,24 +1456,32 @@
       // Not the size on the screen, as each panel has its own, but how much it was changed.
       partSize = Math.round(Math.min(Math.max(pinched === 1 ? sheet().tall * zoom.scale : (partSize * zoom.scale) / pinched, 500), 3000));
       at = nearest();
+      light(parts()[at].box);
     }
     chosen = mode;
     saveSettings();
     drawModes();
   }
-  // On a phone a tap on the left goes back, on the right goes on, and in the middle shows or hides the bar.
-  const tapped = ({ clientX }) => (clientX < innerWidth * 0.3 ? -1 : clientX > innerWidth * 0.6 ? 1 : 0);
+  // Panel by panel, and always on a phone, a tap on the left goes back and on the right goes on. In the middle a tap shows or hides the bar,
+  // and on a phone also along the whole bottom edge, where the bar comes from.
+  const atBottom = ({ clientY }) => phone.matches && clientY > innerHeight - 64;
+  const tapped = (event) => (atBottom(event) ? 0 : side(event));
+  const side = ({ clientX }) => (clientX < stage.clientWidth * 0.3 ? -1 : clientX > stage.clientWidth * 0.6 ? 1 : 0);
   function doubleTap(event) {
-    if (tapped(event)) return;
-    if (mode === "parts") return setMode("one");
+    if (tapped(event) || atBottom(event)) return;
+    if (!phone.matches && zoom.scale > 1) return glide(resetZoom); // the whole page for a moment
+    if (!phone.matches && !parts()[at].whole) return glide(() => toPart(at));
+    if (phone.matches && mode === "parts") return setMode("one");
     const { left, top, wide, tall } = sheet();
-    setMode("parts");
-    centreOn({ x: (event.clientX - left) / wide, y: (event.clientY - top) / tall });
-    toPart(at);
+    glide(() => {
+      if (mode !== "parts") setMode("parts");
+      centreOn({ x: (event.clientX - left) / wide, y: (event.clientY - top) / tall });
+      toPart(at);
+    });
   }
 
   stage.addEventListener("dragstart", (event) => event.preventDefault()); // the pictures would be dragged out
-  stage.addEventListener("dblclick", (event) => (phone.matches ? doubleTap(event) : zoom.scale > 1 ? resetZoom() : edgeAt(event) || zoomAt(2.5, event.clientX, event.clientY)));
+  stage.addEventListener("dblclick", (event) => (phone.matches ? null : mode === "parts" ? doubleTap(event) : zoom.scale > 1 ? resetZoom() : edgeAt(event) || zoomAt(2.5, event.clientX, event.clientY)));
   // A click beside the pages or at their outer edges turns them: -1, 1, or 0 in the middle, where a double click zooms.
   function edgeAt({ clientX: x, target }) {
     const pages = [...stage.querySelectorAll(".view.current .page")].map((page) => page.getBoundingClientRect());
@@ -1395,11 +1491,13 @@
     return x < left + edge ? -1 : x > right - edge ? 1 : 0;
   }
   stage.addEventListener("click", (event) => {
-    if (phone.matches) return tapped(event) ? step(tapped(event)) : $("reader").classList.contains("idle") ? wake() : rest();
+    if (!phone.matches && mode === "parts") return dragged || (tapped(event) && step(tapped(event)));
+    if (phone.matches) return tap(event); // of a mouse
     const side = zoom.scale > 1 ? 0 : edgeAt(event);
     if (side) turn(side);
   });
-  new ResizeObserver(() => comic && (mode === "parts" ? toPart(nearest()) : resetZoom())).observe(stage); // a new window size, or the report opened beside
+  stage.addEventListener("pointermove", (event) => stage.classList.toggle("turns", tapped(event) !== 0));
+  new ResizeObserver(() => comic && (mode === "parts" ? toPart(at && nearest()) : resetZoom())).observe(stage); // a new window size, or the report opened beside
   narrow.onchange = () => comic && mode === "two" && !$("report").hidden && redraw();
 
   // Small pictures of the pages, in the version being read; the browser keeps them like the pages.
@@ -1642,7 +1740,7 @@
   // A short message at the bottom of the window, wherever the page is scrolled. An error or a question waits until it is closed.
   let toastTimer = 0, toastAbout = "";
   const hideToast = () => ($("toast").hidden = true);
-  function say(text, { failed = false, stays = failed, actions = [], about = "" } = {}) {
+  function say(text, { failed = false, stays = failed, actions = [], about = "", time = 8000 } = {}) {
     toastAbout = about;
     const close = element("button", { className: "close", ariaLabel: "Zamknij", onclick: hideToast }, symbol("icon-close", "icon"));
     $("toast").role = failed ? "alert" : "status";
@@ -1652,7 +1750,7 @@
     clearTimeout(toastTimer);
     // Not while it is under the mouse or has the focus.
     const expire = () => ($("toast").matches(":hover, :focus-within") ? (toastTimer = setTimeout(expire, 1000)) : hideToast());
-    if (!stays) toastTimer = setTimeout(expire, 8000);
+    if (!stays) toastTimer = setTimeout(expire, time);
   }
 
   // A question in the look of the page; Esc and "Anuluj" mean no.
@@ -2198,11 +2296,13 @@
     if (searching) groups[0]?.shelf.append(...hits.sort((a, b) => later(a) - later(b) || byName(a, b)).map(({ tile }) => tile));
     else if ($("shown").classList.contains("searching")) for (const { shelf, series } of groups) shelf.append(...series.map(({ tile }) => tile));
     // Shelves without a match disappear; the others count what is left on them.
-    for (const { series, part, entry } of groups) {
-      const left = series.filter(({ tile }) => !tile.hidden), found = series.reduce((sum, { found }) => sum + found, 0);
+    for (const { series, part } of groups) {
+      const left = series.filter(({ tile }) => !tile.hidden);
       part.hidden = searching ? !part.querySelector(".tile:not([hidden])") : !left.length;
       part.querySelector("h2").dataset.count = `${seriesText(left.length)} · ${issuesText(left.reduce((sum, { found }) => sum + found, 0))}`;
-      if (!entry) continue;
+    }
+    for (const { series, entry } of dirs.values()) {
+      const found = series.reduce((sum, { found }) => sum + found, 0);
       entry.hidden = !found;
       entry.querySelector(".number").textContent = found;
     }
@@ -2327,7 +2427,7 @@
   }
   addEventListener("popstate", () => !comic && location.hash.length < 2 && followAddress());
 
-  // The index of all series beside the list. Large folders fold in it, and stay as they were left until a reload.
+  // The index of all series beside the list, in folders as on the disk. They fold, and stay as they were left until a reload.
   const narrowIndex = matchMedia("(max-width: 60rem)");
   const unfolded = new Set();
   // Where the list was before the index opened and where it went then. Closing goes back, also when the covers changed
@@ -2369,8 +2469,8 @@
   };
   // The open series is seen in the index.
   function unfold() {
-    const series = openSeries(), group = groups.find((group) => group.entry && group.series.includes(series));
-    if (group) group.entry.firstElementChild.open = true;
+    const open = openSeries();
+    for (const { series, entry } of dirs.values()) if (series.includes(open)) entry.firstElementChild.open = true;
   }
   // Tab stops once in the index too, and the arrows go up and down.
   function stopInIndex() {
@@ -2380,6 +2480,7 @@
   }
   $("index").addEventListener("focusin", stopInIndex);
 
+  let dirs = new Map(); // path -> a folder with series in the folders below it: { name, depth, up, series, inside, entry }
   function drawIndex() {
     const label = (name) => [element("span", { className: "label" }, name), element("span", { className: "number" })];
     const link = (dir, name) => {
@@ -2388,16 +2489,36 @@
       entry.dataset.path = anchor.dataset.dir = dir;
       return entry;
     };
-    for (const series of library) series.entry = link(series.dir, series.name);
-    for (const group of groups.filter(({ key }) => key)) {
-      const details = element("details", { open: unfolded.has(group.key) }, element("summary", {}, symbol("icon-next", "icon"), ...label(group.name)), element("ul", {}, ...group.series.map(({ entry }) => entry)));
-      details.ontoggle = () => (details.open ? unfolded.add(group.key) : unfolded.delete(group.key), stopInIndex());
-      group.entry = element("li", {}, details);
-      group.entry.dataset.path = group.key;
+    dirs = new Map();
+    const above = (series) => series.dir.slice(0, series.dir.lastIndexOf("/"));
+    for (const { dir, subfolder } of library) {
+      const names = subfolder.split("/"), base = dir.slice(0, dir.length - subfolder.length - 1);
+      let up = "";
+      for (let depth = 0; depth < names.length - 1; depth++) {
+        const path = [base, ...names.slice(0, depth + 1)].join("/");
+        if (!dirs.has(path)) dirs.set(path, { path, name: names[depth], depth, up, series: [], inside: [] });
+        up = path;
+      }
     }
-    const all = link("", "Wszystkie serie");
-    const entries = groups.flatMap((group) => (group.key ? [group] : group.series)).sort(byName);
-    $("index").replaceChildren(element("ul", {}, all, ...entries.map(({ entry }) => entry)));
+    const outside = [];
+    for (const series of library) {
+      // Issues that lie beside folders with series stand first in the same folder as these.
+      const home = dirs.get(series.dir) || (series.subfolder.includes("/") ? dirs.get(above(series)) : undefined);
+      series.entry = link(series.dir, series.name);
+      series.entry.style.setProperty("--depth", home ? home.depth + 1 : 0);
+      (home?.inside || outside).push(series);
+      for (let dir = home; dir; dir = dirs.get(dir.up)) dir.series.push(series);
+    }
+    for (const dir of dirs.values()) (dirs.get(dir.up)?.inside || outside).push(dir);
+    for (const dir of [...dirs.values()].reverse()) { // a folder is made after those in it
+      const inside = dir.inside.sort((a, b) => (b.dir === dir.path) - (a.dir === dir.path) || byName(a, b));
+      const details = element("details", { open: unfolded.has(dir.path) }, element("summary", {}, symbol("icon-next", "icon"), ...label(dir.name)), element("ul", {}, ...inside.map(({ entry }) => entry)));
+      details.ontoggle = () => (details.open ? unfolded.add(dir.path) : unfolded.delete(dir.path), stopInIndex());
+      dir.entry = element("li", {}, details);
+      dir.entry.style.setProperty("--depth", dir.depth);
+      dir.entry.dataset.path = `${dir.path}/`; // not the same as of its own issues
+    }
+    $("index").replaceChildren(element("ul", {}, link("", "Wszystkie serie"), ...outside.sort(byName).map(({ entry }) => entry)));
   }
 
   // Tab stops once on every shelf; the arrows go from cover to cover, and Tab on one goes through its own buttons.
@@ -2804,7 +2925,7 @@
     show();
     stage.scrollTop = 0;
     wake(); // the bar is seen for a moment, then the pages have the screen
-    if (phone.matches) hint("Stuknij z prawej: następny panel, z lewej: poprzedni, w środku: pasek");
+    if (phone.matches) hint("Stuknij z prawej: następny panel, z lewej: poprzedni, na dole albo w środku: pasek");
     if (comic.problem) say(comic.problem, { failed: true, actions: comic.mismatched ? [element("button", { onclick: again }, "Przetłumacz ponownie")] : [] });
     if (flag === "raport" && comic.report) openReport();
   }
@@ -2838,7 +2959,16 @@
   $("keys-switch").onclick = $("help").onclick = openKeys;
   for (const button of $("switch").children) button.onclick = () => language !== button.dataset.lang && switchLanguage();
   $("grid-close").onclick = closeGrid;
-  for (const button of $("modes").children) button.onclick = () => setMode(button.dataset.mode);
+  for (const button of $("modes").children) button.onclick = () => setMode(phone.matches && mode === "parts" ? "one" : button.dataset.mode);
+  $("whole-first").onclick = () => {
+    const before = parts().length;
+    wholeFirst = !wholeFirst;
+    at = Math.max(at + parts().length - before, 0); // the same panel; from the whole page to the first one
+    if (!marked) glide(() => toPart(at));
+    saveSettings();
+    drawModes();
+    say(wholeFirst ? "Każda strona zacznie się od całości" : "Każda strona zacznie się od pierwszego panelu", { time: 4000 });
+  };
   $("translate").onclick = () => active() || startTranslation(path);
   $("job-stop").onclick = stopJob;
   $("mark-polish").onclick = () => markPolish(path, comic.title);
@@ -2903,12 +3033,12 @@
     "?": openKeys,
     ArrowLeft: () => sideways(-1),
     ArrowRight: () => sideways(1),
-    ArrowUp: () => (zoom.scale > 1 ? moveZoom(0, 100) : stage.scrollBy(0, -100)),
-    ArrowDown: () => (zoom.scale > 1 ? moveZoom(0, -100) : stage.scrollBy(0, 100)),
+    ArrowUp: () => (movable() ? moveZoom(0, 100) : stage.scrollBy(0, -100)),
+    ArrowDown: () => (movable() ? moveZoom(0, -100) : stage.scrollBy(0, 100)),
     "+": () => zoomBy(1.25),
     "=": () => zoomBy(1.25),
     "-": () => zoomBy(1 / 1.25),
-    0: () => resetZoom(),
+    0: () => (mode === "parts" ? glide(() => toPart(at)) : resetZoom()),
     Backspace: goBack,
     Home: () => goTo(1),
     End: () => goTo(comic.pages),
@@ -2964,7 +3094,7 @@
       if (event.repeat || event.ctrlKey || event.altKey || event.metaKey) return; // a held arrow must not fall into the next issue
       // Pages turned quickly one after another stop at the card.
       if (key === "ArrowRight") paused && openNext();
-      else if (key === "ArrowLeft" || (key === "PageUp" && !target.closest("#report"))) show();
+      else if (key === "ArrowLeft" || (key === "PageUp" && !target.closest("#report"))) show(-1);
       else if (key === "Backspace") goBack();
       else if (key === "Escape") $("report").hidden ? leave() : closeReport();
       else if (key === "?") openKeys();
@@ -2973,7 +3103,7 @@
     }
     if (key === "Escape" && !document.fullscreenElement) {
       event.preventDefault();
-      if (zoom.scale > 1) return resetZoom();
+      if (zoom.scale > 1 && mode !== "parts") return resetZoom();
       return $("report").hidden ? leave() : closeReport();
     }
     if (event.ctrlKey || event.altKey || event.metaKey || !Object.hasOwn(KEYS, key)) return;

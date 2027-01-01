@@ -382,7 +382,80 @@ def test_the_views_are_switched_by_their_buttons_and_a_key(page: Page, folder: P
     expect(stage).to_have_attribute("data-mode", "width")
     expect(chosen).to_have_accessible_name("Szerokość okna")
     page.keyboard.press("v")
+    expect(stage).to_have_attribute("data-mode", "parts")
+    expect(chosen).to_have_accessible_name("Panel po panelu")
+    page.keyboard.press("v")
     expect(stage).to_have_attribute("data-mode", "two")
+
+
+def test_panel_by_panel_on_a_computer(page: Page, folder: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    boxes = [(0.1, 0.05, 0.9, 0.3), (0.05, 0.35, 0.5, 0.95), (0.5, 0.35, 0.95, 0.95)]
+    monkeypatch.setattr("inkshift.web.find_panels", lambda data: boxes)
+    open_comic(page, make_cbz(folder / "a.cbz", {f"{number}.png": png((200, 300)) for number in (1, 2)}))
+    position, window = page.locator("#position"), page.viewport_size
+    assert window
+    page.get_by_role("button", name="Panel po panelu").click()
+
+    def is_lit(index: int, text: str) -> None:
+        """The panel is in the middle of the window, and it is the one that is not dimmed."""
+        expect(position).to_have_text(text)
+        wait_until(page, lambda: page.evaluate("at") == index + 1 and page.locator(".current .light").count() == 1)
+        light, sheet = page.locator(".current .light").bounding_box(), page.locator(".current .page").bounding_box()
+        assert light and sheet
+        left, top, right, bottom = boxes[index]
+        middle = light["x"] + light["width"] / 2, light["y"] + light["height"] / 2
+        assert middle == pytest.approx((window["width"] / 2, window["height"] / 2), abs=1)
+        assert middle == pytest.approx((sheet["x"] + (left + right) / 2 * sheet["width"], sheet["y"] + (top + bottom) / 2 * sheet["height"]), abs=1)
+
+    expect(page.locator(".current .light")).to_have_count(0)  # the whole page first
+    page.keyboard.press("ArrowRight")
+    is_lit(0, "1 / 2")
+    page.keyboard.press("ArrowRight")
+    is_lit(1, "1 / 2")
+    page.mouse.move(700, 300)
+    page.mouse.wheel(0, 100)
+    is_lit(2, "1 / 2")
+    page.mouse.click(window["width"] - 100, 300)
+    expect(position).to_have_text("2 / 2")
+    assert page.evaluate("[at, zoom.scale]") == [0, 1]
+    first = page.locator(".view:not(.current) .page").bounding_box()  # the page before lies beside
+    second = page.locator(".current .page").bounding_box()
+    assert first and second and first["x"] + first["width"] < second["x"]
+    page.mouse.click(100, 300)
+    is_lit(2, "1 / 2")
+
+    page.mouse.move(window["width"] - 100, 300)  # a move of the page is not a click
+    page.mouse.down()
+    page.mouse.move(window["width"] - 200, 340)
+    page.mouse.up()
+    expect(position).to_have_text("1 / 2")
+    assert page.evaluate("at") == 3
+    page.keyboard.press("0")
+    is_lit(2, "1 / 2")
+    page.mouse.dblclick(window["width"] * 0.45, 300)  # the whole page, and back
+    wait_until(page, lambda: page.evaluate("zoom.scale") == 1)
+    page.mouse.dblclick(window["width"] * 0.45, 300)
+    is_lit(2, "1 / 2")
+
+    whole = page.get_by_role("button", name="Całość na początku")
+    expect(whole).to_have_attribute("aria-pressed", "true")
+    whole.click()
+    expect(whole).to_have_attribute("aria-pressed", "false")
+    assert page.evaluate("at") == 2  # the same panel, now the third of three
+    expect(page.locator("#toast")).to_contain_text("od pierwszego panelu")
+    expect(page.locator("#toast")).to_be_hidden(timeout=4500)
+    page.keyboard.press("ArrowRight")
+    expect(position).to_have_text("2 / 2")
+    expect(page.locator(".current .light")).to_have_count(1)  # at once the first panel
+    page.reload()
+    expect(whole).to_have_attribute("aria-pressed", "false")
+    page.keyboard.press("Home")
+    whole.click()
+    assert page.evaluate("at") == 1
+    page.get_by_role("button", name="Jedna strona").click()
+    expect(whole).to_be_hidden()
+    page.keyboard.press("Escape")
+    expect(page.locator("#reader")).to_be_hidden()
 
 
 def test_switch_shows_both_versions(page: Page, folder: Path) -> None:
@@ -1091,12 +1164,15 @@ def test_a_phone_shows_a_page_part_by_part(phone: Page, folder: Path) -> None:
         assert box and abs(box["height"] - size) < 2
         return round(box["x"]), round(box["y"])
 
-    size, seen = 1000, []
+    size, seen = 576, []
     phone.touchscreen.tap(190, 300)  # hides the bar shown after the opening
+    assert corner() == (0, 62)  # the whole page first
+    phone.touchscreen.tap(350, 400)
+    size = 1000
     for _ in range(4):
         seen.append(corner())
         expect(position).to_have_text("1 / 3")
-        phone.touchscreen.tap(350, 690)  # also where the hidden bar lies
+        phone.touchscreen.tap(350, 600)  # also where the hidden bar lies
     right, bottom = 384 - round(size * 2 / 3), 700 - size
     assert seen == [(0, 0), (right, 0), (0, bottom), (right, bottom)]
     expect(position).to_have_text("2 / 3")
@@ -1109,22 +1185,35 @@ def test_a_phone_shows_a_page_part_by_part(phone: Page, folder: Path) -> None:
     fingers(phone, ((340, 400), (40, 410)))
     fingers(phone, ((340, 400), (40, 410)))  # nothing more on this side: goes on
     expect(position).to_have_text("2 / 3")
+    phone.touchscreen.tap(350, 400)  # from the whole page to its first part; Chrome sends no click after a swipe
+    assert phone.evaluate("at") == 1
 
     fingers(phone, ((150, 300), (110, 300)), ((230, 300), (270, 300)))  # the new size stays for the next pages, also after a reload
     size = phone.evaluate("partSize")
     assert size > 1500
     phone.reload()
     expect(position).to_have_text("2 / 3")
+    phone.touchscreen.tap(350, 400)
     corner()
     expect(stage).to_have_attribute("data-mode", "parts")
 
-    phone.touchscreen.tap(190, 200)  # the bar was seen after the opening
+    expect(bar).to_have_css("opacity", "0")  # it went away with the first step
+    phone.touchscreen.tap(350, 690)  # the bottom edge brings it back, and stays on the same part
+    expect(bar).to_have_css("opacity", "1")
+    assert phone.evaluate("at") == 1
+    phone.touchscreen.tap(190, 200)
     expect(bar).to_have_css("opacity", "0")
+    phone.wait_for_timeout(600)  # not a double tap
     phone.touchscreen.tap(190, 200)
     expect(bar).to_have_css("opacity", "1")
-    phone.locator('#modes [data-mode="one"]').tap()
+    phone.get_by_role("button", name="Panel po panelu").tap()
+    expect(stage).to_have_attribute("data-mode", "one")
     fingers(phone, ((340, 200), (40, 210)))
     expect(position).to_have_text("3 / 3")
+    phone.touchscreen.tap(190, 690)  # the swipe took the bar away
+    expect(bar).to_have_css("opacity", "1")
+    phone.get_by_role("button", name="Panel po panelu").tap()
+    expect(stage).to_have_attribute("data-mode", "parts")
 
 
 def test_a_phone_goes_from_panel_to_panel(phone: Page, folder: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -1135,12 +1224,16 @@ def test_a_phone_goes_from_panel_to_panel(phone: Page, folder: Path, monkeypatch
     phone.touchscreen.tap(190, 300)  # hides the bar shown after the opening
     phone.wait_for_function("panels.get(1)?.length === 4 && panels.get(2)?.length === 4")
 
+    expect(phone.locator(".current .light")).to_have_count(0)  # the whole page first
+    phone.touchscreen.tap(350, 400)
     seen = set()
     for _ in range(20):
         if position.text_content() != "1 / 2":
             break
         page = phone.locator(".view.current .page").bounding_box()
         assert page
+        light = phone.locator(".current .light").bounding_box()
+        assert light and light["x"] < 192 < light["x"] + light["width"] and light["y"] < 350 < light["y"] + light["height"]
         for index, (left, top, right, bottom) in enumerate(boxes):
             x, y = page["x"] + (left + right) / 2 * page["width"], page["y"] + (top + bottom) / 2 * page["height"]
             if 0 <= x <= 384 and 0 <= y <= 700:
@@ -1156,7 +1249,7 @@ def test_a_phone_goes_from_panel_to_panel(phone: Page, folder: Path, monkeypatch
 def test_the_settings_are_kept_beside_the_code_of_a_phone(phone: Page, server: ReaderServer, folder: Path) -> None:
     phone.context.add_cookies([{"name": "inkshift", "value": "kod", "url": f"http://127.0.0.1:{server.server_port}", "httpOnly": True}])
     open_comic(phone, make_cbz(folder / "a.cbz", {"1.png": png((200, 300))}))
-    phone.locator('#modes [data-mode="one"]').tap()
+    phone.get_by_role("button", name="Panel po panelu").tap()
     phone.reload()
     expect(phone.locator("#stage")).to_have_attribute("data-mode", "one")
 
@@ -1252,6 +1345,39 @@ def test_the_index_of_series_is_closed_until_asked_for(page: Page, folder: Path)
     for width in (1920, 1280, 1000, 700, 360):
         page.set_viewport_size({"width": width, "height": 800})
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), width
+
+
+def test_the_index_shows_folders_in_folders(page: Page, folder: Path) -> None:
+    for name in ("Marvel/Magneto", "Marvel/Spider/Amazing", "Marvel/Spider/Amazing/Special", "Marvel/Spider/Scarlet", "Zorro"):
+        (folder / name).mkdir(parents=True, exist_ok=True)
+        for number in (1, 2):
+            make_cbz(folder / name / f"{number}.cbz", {"1.png": png()})
+    make_cbz(folder / "Marvel" / "Spider" / "Scarlet" / "1-PL.cbz", {"1.png": png()})
+    make_cbz(folder / "Marvel" / "Spider" / "Scarlet" / "2-PL.cbz", {"1.png": png()})
+    page.goto("/")
+    page.get_by_role("button", name="Spis serii").click()
+    index = page.locator("#index")
+    labels, folders = index.locator(".label:visible"), index.locator("summary")
+    expect(labels).to_have_text(["Wszystkie serie", "Marvel", "Zorro"])
+    folders.filter(has_text="Marvel").click()
+    expect(labels).to_have_text(["Wszystkie serie", "Marvel", "Magneto", "Spider", "Zorro"])
+    folders.filter(has_text="Spider").click()
+    expect(labels).to_have_text(["Wszystkie serie", "Marvel", "Magneto", "Spider", "Amazing", "Scarlet", "Zorro"])
+    folders.filter(has_text="Amazing").click()
+    expect(labels).to_have_text(["Wszystkie serie", "Marvel", "Magneto", "Spider", "Amazing", "Amazing", "Special", "Scarlet", "Zorro"])
+    expect(index.locator(".number:visible")).to_have_text(["10 zeszytów", "8", "2", "6", "4", "2", "2", "2", "2"])  # a folder counts all below it
+    left = [label.bounding_box() for label in labels.all()]
+    assert all(box for box in left)
+    marvel, magneto, spider, amazing, own = (box["x"] for box in left[1:6] if box)
+    assert marvel < magneto == spider < amazing < own
+
+    page.get_by_role("button", name="Do przetłumaczenia").click()  # Scarlet is in Polish
+    expect(labels.filter(has_text="Scarlet")).to_have_count(0)
+    page.get_by_role("button", name="Do przetłumaczenia").click()
+    index.get_by_text("Special").click()
+    page.reload()
+    expect(index.locator('[aria-current="page"] .label')).to_have_text("Special")  # its folders are open
+    expect(index.locator('[aria-current="page"]')).to_be_visible()
 
 
 def report_of(*pages: int) -> bytes:
